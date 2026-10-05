@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "source_system": "synthetic.fixture",
+  "source_record_id": "confirmation-001",
+  "version": "1",
+  "case_id": "urn:catalyst:demo:nomination:001",
+  "item_ids": [
+    "urn:catalyst:demo:nomination:001:item:01"
+  ],
+  "action_code": "DEMO_CONFIRMED",
+  "action_text": "The Demonstration Senate confirmed Example Occupant Alpha for the Demonstration Director Seat. This record does not state when service began.",
+  "occurred_on": "2026-01-07"
+}

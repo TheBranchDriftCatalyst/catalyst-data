@@ -4,3 +4,22 @@
 *.db
 .beads-credential-key
 .beads/proxieddb/
+
+# Stray tool artifacts
+.playwright-mcp/
+~/
+.DS_Store
+
+# Fetched authority snapshots — large, re-fetchable, checksummed in MANIFEST.json
+docs/grounding/authorities/*.zip
+docs/grounding/authorities/opm-plum-all.csv
+docs/grounding/authorities/govman/
+
+# Python / Node
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+dist/

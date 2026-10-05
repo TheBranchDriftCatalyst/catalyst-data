@@ -1,0 +1,1555 @@
+{
+  "reconciled_at": "2026-10-05T21:46:31Z",
+  "scope": {
+    "proposals_read": [
+      "docs/grounding/proposals/chart-00.json",
+      "docs/grounding/proposals/chart-01.json",
+      "docs/grounding/proposals/chart-02.json",
+      "docs/grounding/proposals/chart-03.json",
+      "docs/grounding/proposals/chart-04.json",
+      "docs/grounding/proposals/chart-05.json",
+      "docs/grounding/proposals/chart-06.json",
+      "docs/grounding/proposals/chart-07.json"
+    ],
+    "occurrences_covered": {
+      "nodes": 232,
+      "relations": 166,
+      "proposed_view_groups": 40,
+      "cross_chart_candidate_rows": 76
+    },
+    "authorities_snapshot": "docs/grounding/authorities/MANIFEST.json, retrieved_at 2026-10-05T20:48:57Z",
+    "status": "PROPOSAL FOR HUMAN REVIEW. Nothing in this file is verified, accepted or authoritative. Every merge, refusal and resolution below is an interpretation offered to the owner, who is the accepting authority."
+  },
+  "merges": [
+    {
+      "canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+      "canonical_name": "Executive branch of the United States federal government",
+      "occurrence_ids": [
+        "chart-00:line-15:node-EXEC",
+        "chart-01:line-107:node-EXEC",
+        "chart-02:line-165:node-EXEC",
+        "chart-03:line-286:node-EXEC"
+      ],
+      "basis": "Four agents independently minted the identical URN and the identical InstitutionalScope type for these four occurrences, so no reconciliation of identifiers is needed; what is confirmed here is that the four occurrences denote one referent. Independently verified in this pass: GOVMAN carries NO <Entity> whose <AgencyName> is 'Executive Branch'; the string appears only as a <Category> classifier prefix ('Executive Branch: Departments', 'Executive Branch: Independent Agencies and Government Corporations'), i.e. the Manual treats it as a classification over entities, not as an entity. Likewise a full scan of the 473-record Federal Register registry returns no record named 'Executive Branch'. A scope with no entity record and no head is exactly SPEC 3.2's InstitutionalScope. The chart-00 and chart-02 labels additionally carry the 'Article II' provenance fragment. THIS MERGE EXPLICITLY EXCLUDES chart-07:line-758:node-EXEC - see refused_merges.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> values on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; and a scan of all <AgencyName> elements for the exact string 'Executive Branch'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that 'Executive Branch' occurs in GOVMAN only as a Category classifier prefix on entities and never as an AgencyName, so the Manual supplies no organization record for the executive branch itself. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name and short_name fields of all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no registry record is named 'Executive Branch'. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": true,
+      "review_note": "SPEC 3.1 requires an explicit, sourced identity decision rather than an inferred one, and chart-00 left open whether a scope-to-scope relation between a federal apex scope and the three branch scopes is expressible at all (SPEC 4 provides no Scope->Scope predicate). The merge itself is low-risk; the owner must still accept it."
+    },
+    {
+      "canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+      "canonical_name": "Judicial branch of the United States federal government",
+      "occurrence_ids": [
+        "chart-00:line-16:node-JUD",
+        "chart-01:line-111:node-JUD",
+        "chart-02:line-260:node-JUD",
+        "chart-04:line-481:node-JUD"
+      ],
+      "basis": "All four agents minted the identical URN. chart-00, chart-01 and chart-04 label the node 'Judicial Branch'; chart-02 labels it 'Federal Judiciary'. The merge of the chart-02 occurrence rests on referent-set identity, not on label similarity: GOVMAN files exactly three top-level entities under <Category>Judicial Branch</Category> that are institutions - EntityId 80 (The Supreme Court of the United States), EntityId 81 (Lower Courts) and EntityId 88 (Special Courts) - and chart-04's court inventory enumerates members of 81 and 88. 'Federal Judiciary' and 'Judicial Branch' therefore range over the same published set.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Top-level <Entity> nodes with <Category>Judicial Branch</Category>: EntityId 80 'The Supreme Court of the United States', EntityId 81 'Lower Courts', EntityId 88 'Special Courts'; and the SubEntityLevelOne children of 81 (82, 83, 84, 85, 86, 87) and of 88 (89, 90, 92)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual's published judicial-branch entity set, which is the referent set both labels range over. Does NOT establish that 'Federal Judiciary' is a formally equivalent legal term. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of all 473 records for a record named 'Judicial Branch' or 'Federal Judiciary'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the registry carries no such record, consistent with InstitutionalScope rather than Organization. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": true,
+      "review_note": "CONTESTED. chart-01 itself rated this candidate only 'medium', warning that 'Federal Judiciary' may denote a narrower court-system aggregate rather than the Article III branch scope - and the branch scope arguably also covers judicial-branch support bodies that are not courts (the Administrative Office, the Federal Judicial Center, the U.S. Sentencing Commission, all three drawn in chart-04). No retrieved source defines 'Federal Judiciary' as a term of art. The owner should decide whether chart-02's occurrence merges here or becomes a separate narrower aggregate; I did not find a source that settles it."
+    },
+    {
+      "canonical_id": "urn:catalyst:scope:us-federal:legislative-branch",
+      "canonical_name": "Legislative branch of the United States federal government",
+      "occurrence_ids": [
+        "chart-00:line-14:node-LEG",
+        "chart-01:line-62:node-LEG"
+      ],
+      "basis": "Both agents minted the identical URN and type. The two source labels are byte-identical including the '<br/>Article I' provenance fragment. GOVMAN uses 'Legislative Branch' only as a <Category> value, never as an AgencyName, and the Federal Register registry carries no such record - so the referent is a scope, not an organization, and there is only one of it.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category>Legislative Branch</Category> on top-level entities including EntityId 70 'Congress'; and a scan of all <AgencyName> elements for 'Legislative Branch'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes 'Legislative Branch' is a GOVMAN category classifier, not an entity name. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of all 473 records for a record named 'Legislative Branch'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries no such record. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:scope:us-federal:united-states-government",
+      "canonical_name": "United States Government",
+      "occurrence_ids": [
+        "chart-00:line-10:node-US",
+        "chart-05:line-549:node-US",
+        "chart-06:line-661:node-US"
+      ],
+      "basis": "Three occurrences of one chart-root concept that three agents gave THREE DIFFERENT URNs - see id_collisions. All three carry the source label 'U.S. Federal Government' (chart-00's differs only by a leading flag emoji), all three were typed InstitutionalScope, and all three occupy the same structural position: the unparented root from which the chart's top-level edges originate. Structural corroboration beyond the label: chart-00 carries navigation nodes IND_DETAIL and GSE_DETAIL whose targets are the expansions that chart-05 and chart-06 draw, so those two charts are expansions of chart-00's root neighbourhood. Independently verified: neither authority carries an organization record for the federal government as a whole, which is why the type is a scope.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records for 'Federal Government' / 'United States Government'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes no registry record exists for the federal government as a whole. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "ParentId attribute on every top-level <Entity> of govman/GOVMAN-2025-12-31.xml",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual's hierarchy has no node above its top-level entities, so it supplies no organization record for the whole government. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        }
+      ],
+      "requires_human_review": true,
+      "review_note": "CONTESTED AND BLOCKED ON AN OPEN DESIGN QUESTION. chart-00 itself asked whether this apex node should exist at all, or whether 'us-federal' should be a namespace/attribute on the three branch scopes with no apex entity - SPEC 4 provides no Scope->Scope predicate, so an apex scope cannot be connected to the branch scopes by any registered relation. All three chart-00 US->branch edges were dispositioned 'unresolved' for exactly that reason. If the owner drops the apex, all three occurrences become view roots instead and this merge row must be re-dispositioned. Do not publish the chosen URN until that decision is made."
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:congress-of-the-united-states",
+      "canonical_name": "Congress of the United States",
+      "occurrence_ids": [
+        "chart-01:line-64:node-CONGRESS",
+        "chart-02:line-259:node-CONGRESS",
+        "chart-04:line-518:node-CONGRESS"
+      ],
+      "basis": "One referent, three occurrences, and two URNs minted - see id_collisions. All three agents independently proposed the SAME canonical_name 'Congress of the United States' and the same Organization type, which is strong convergent evidence that they resolved to one entity; only the slug differed. Independently verified: GOVMAN carries exactly one <Entity> named 'Congress' (EntityId 70, ParentId 0, Category 'Legislative Branch'), with the Senate and the House as its only two SubEntityLevelOne children. The Federal Register registry carries NO record for Congress at all, so no competing namesake can exist there either. There is one Congress of the United States.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity EntityId=\"70\" ParentId=\"0\" SortOrder=\"1\">, <Category>Legislative Branch</Category>, <AgencyName>Congress</AgencyName>; its <Childrens> wrapper containing SubEntityLevelOne EntityId=202 'The Senate' (ParentId 70) and EntityId=72 'The House of Representatives' (ParentId 70)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes exactly one Congress entity in the official handbook, with two chambers nested beneath it. Does NOT establish current membership or officers. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of all 473 records for a record named 'Congress'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries no Congress record, so the registry supplies no agency identity and no namesake. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": true,
+      "review_note": "The merge is secure; the slug choice is the reviewable part. See id_collisions for the recommended resolution and its reasoning."
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:united-states-senate",
+      "canonical_name": "United States Senate",
+      "occurrence_ids": [
+        "chart-01:line-67:node-SENATE",
+        "chart-04:line-517:node-SENATE",
+        "chart-07:line-755:node-SENATE"
+      ],
+      "basis": "One referent, three node occurrences, two URNs minted - see id_collisions. GOVMAN publishes exactly one Senate (SubEntityLevelOne EntityId 202, ParentId 70, AgencyName 'The Senate'); the Federal Register registry carries no Senate record at all, so there is no namesake to confuse. The merge also reconciles five relation rows that reference the chamber as the subject of a CONSENTS_FOR capability (chart-00:line-32, chart-01:line-117, chart-01:line-118, chart-04:line-521, chart-07:line-807) and which currently split across the same two URNs.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "SubEntityLevelOne EntityId=\"202\" ParentId=\"70\" SortOrder=\"1\", <AgencyName>The Senate</AgencyName>, <Category>Legislative Branch</Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes exactly one Senate entity in the official handbook, nested under Congress. Does NOT establish current membership or presiding officers. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of all 473 records for a record named 'Senate'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries no Senate record. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": true,
+      "review_note": "Merge secure; slug contested. See id_collisions."
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:united-states-house-of-representatives",
+      "canonical_name": "United States House of Representatives",
+      "occurrence_ids": [
+        "chart-01:line-66:node-HOUSE",
+        "chart-07:line-754:node-HOUSE"
+      ],
+      "basis": "One referent, two occurrences, two URNs minted - see id_collisions. GOVMAN publishes exactly one House (SubEntityLevelOne EntityId 72, ParentId 70, 'The House of Representatives'); the Federal Register registry carries exactly one matching record (id 502, 'U.S. House of Representatives', short_name HOUSE). Two independent authorities, one record each, no namesake.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "SubEntityLevelOne EntityId=\"72\" ParentId=\"70\" SortOrder=\"2\", <AgencyName>The House of Representatives</AgencyName>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes exactly one House entity in the official handbook, nested under Congress. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=502, name='U.S. House of Representatives', short_name='HOUSE', parent_id=null, child_ids=[]",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes exactly one House record in the registry. NOTE the parent_id is null: the registry does NOT nest the House under Congress, because it carries no Congress record at all. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": true,
+      "review_note": "Merge secure; the canonical NAME and slug are contested. Neither authority writes 'United States House of Representatives' in full - the registry writes 'U.S. House of Representatives' and GOVMAN writes 'The House of Representatives'. The recommended slug in id_collisions is chosen for symmetry with the Senate decision, not because a source spells it that way. The owner should settle the house style for chamber names in one pass."
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:supreme-court-of-the-united-states",
+      "canonical_name": "Supreme Court of the United States",
+      "occurrence_ids": [
+        "chart-01:line-112:node-SCOTUS",
+        "chart-04:line-483:node-SCOTUS",
+        "chart-07:line-761:node-SCOTUS"
+      ],
+      "basis": "All three agents minted the identical URN and the Organization type. The merge rests on constitutional singularity rather than label similarity: Article III, section 1 creates 'one supreme Court', and GOVMAN publishes exactly one entity for it (EntityId 80, ParentId 0, 'The Supreme Court of the United States', Category 'Judicial Branch'). No federal namesake is possible.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity EntityId=\"80\" ParentId=\"0\">, <Category>Judicial Branch</Category>, <AgencyName>The Supreme Court of the United States</AgencyName>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes exactly one Supreme Court entity in the official handbook. Does NOT establish the Court's composition or any current Justice. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of all 473 records for 'Supreme Court'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries no Supreme Court record, so it supplies no competing identity. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+      "canonical_name": "President of the United States",
+      "occurrence_ids": [
+        "chart-01:line-108:node-POTUS",
+        "chart-02:line-167:node-POTUS",
+        "chart-04:line-516:node-POTUS",
+        "chart-07:line-757:node-POTUS"
+      ],
+      "basis": "All four agents independently minted the identical URN AND the identical entity type (Seat), which is the agreement chart-07 flagged as the risk - it warned the occurrences had to be confirmed as the Seat and not as the Executive Office of the President. They are. One constitutional office; Article II, section 1 vests the executive power in a single President. Eleven relation rows across charts 00, 02, 04 and 07 already reference this one URN as the subject of NOMINATES_FOR / APPOINTS_TO capabilities.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity EntityId=\"96\" ParentId=\"0\" SortOrder=\"14\">, <AgencyName>The President</AgencyName>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual publishes exactly one entity for the presidency. NOTE a modelling tension the owner should see: GOVMAN publishes 'The President' as an Entity record, i.e. in the same slot it uses for agencies; all four groundings nonetheless typed it Seat, which SPEC 3.2 and 3.3 require for a durable individually-identifiable office. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=538, name='Executive Office of the President', short_name='EOP', parent_id=null, child_ids=[2, 92, 93, 390, 611, 612, 613]",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Executive Office of the President is a distinct registry organization with its own id and children, which is the entity the President Seat must NOT be merged with. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": "No occupant is asserted by this row. SPEC 11.4 applies: the seat's occupant is unknown, not vacant."
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+      "canonical_name": "Department of Health and Human Services",
+      "occurrence_ids": [
+        "chart-01:line-138:node-HHS",
+        "chart-02:line-187:node-HHS",
+        "chart-03:line-293:node-HHS"
+      ],
+      "basis": "Three agents minted the identical URN. Verified against a shared Federal Register agency id: record 221, 'Health and Human Services Department', short_name HHS, parent_id null, 21 child_ids - exactly one such record in the registry. chart-01's label 'HHS / Actual Executive Parent' is an editorial annotation about containment, not a different entity. This is the merge INPUT_REVIEW's cross-chart section warns about from the other direction: the AGENCIES in chart-01's cross-reference group do merge with chart-03's HHS components, but the GROUPS do not merge with each other or with this department - see refused_merges.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=221, name='Health and Human Services Department', short_name='HHS', parent_id=null, len(child_ids)=21",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a single registry identity for the department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity> with <AgencyName>Department of Health and Human Services</AgencyName>, <Category>Executive Branch: Departments</Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Corroborates one departmental entity in the official handbook. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:centers-for-disease-control-and-prevention",
+      "canonical_name": "Centers for Disease Control and Prevention",
+      "occurrence_ids": [
+        "chart-01:line-131:node-CDC",
+        "chart-03:line-294:node-CDC"
+      ],
+      "basis": "The health-agency pair INPUT_REVIEW's cross-chart section singles out: one occurrence sits in chart-01's 'Health Agencies - Cross Reference' display group, the other in chart-03's HHS department group. Both agents minted the identical URN. The merge basis is a SHARED FEDERAL REGISTER AGENCY ID, not label similarity: record id=44 with parent_id=221, and the id is reciprocated in record 221's child_ids (verified both directions in this pass). The display groups themselves stay distinct - see refused_merges.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=44, parent_id=221; and 44 present in record 221's child_ids array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this agency and its immediate parent, reciprocated by the parent record. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": "Note on the canonical NAME for CDC: chart-03's source label spells out 'Centers for Disease Control', omitting 'and Prevention'. The formal name is taken from the registry record, not from either chart label."
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:food-and-drug-administration",
+      "canonical_name": "Food and Drug Administration",
+      "occurrence_ids": [
+        "chart-01:line-132:node-FDA",
+        "chart-03:line-295:node-FDA"
+      ],
+      "basis": "The health-agency pair INPUT_REVIEW's cross-chart section singles out: one occurrence sits in chart-01's 'Health Agencies - Cross Reference' display group, the other in chart-03's HHS department group. Both agents minted the identical URN. The merge basis is a SHARED FEDERAL REGISTER AGENCY ID, not label similarity: record id=199 with parent_id=221, and the id is reciprocated in record 221's child_ids (verified both directions in this pass). The display groups themselves stay distinct - see refused_merges.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=199, parent_id=221; and 199 present in record 221's child_ids array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this agency and its immediate parent, reciprocated by the parent record. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:national-institutes-of-health",
+      "canonical_name": "National Institutes of Health",
+      "occurrence_ids": [
+        "chart-01:line-133:node-NIH",
+        "chart-03:line-296:node-NIH"
+      ],
+      "basis": "The health-agency pair INPUT_REVIEW's cross-chart section singles out: one occurrence sits in chart-01's 'Health Agencies - Cross Reference' display group, the other in chart-03's HHS department group. Both agents minted the identical URN. The merge basis is a SHARED FEDERAL REGISTER AGENCY ID, not label similarity: record id=353 with parent_id=221, and the id is reciprocated in record 221's child_ids (verified both directions in this pass). The display groups themselves stay distinct - see refused_merges.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=353, parent_id=221; and 353 present in record 221's child_ids array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this agency and its immediate parent, reciprocated by the parent record. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-the-treasury",
+      "canonical_name": "Department of the Treasury",
+      "occurrence_ids": [
+        "chart-02:line-188:node-TREAS",
+        "chart-03:line-308:node-TREAS"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=497, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=497, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-labor",
+      "canonical_name": "Department of Labor",
+      "occurrence_ids": [
+        "chart-02:line-191:node-DOL",
+        "chart-03:line-321:node-DOL"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=271, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=271, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+      "canonical_name": "Department of Homeland Security",
+      "occurrence_ids": [
+        "chart-02:line-192:node-DHS",
+        "chart-03:line-334:node-DHS"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=227, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=227, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+      "canonical_name": "Department of Commerce",
+      "occurrence_ids": [
+        "chart-02:line-194:node-DOC",
+        "chart-03:line-353:node-DOC"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=54, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=54, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-transportation",
+      "canonical_name": "Department of Transportation",
+      "occurrence_ids": [
+        "chart-02:line-198:node-DOT",
+        "chart-03:line-368:node-DOT"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=492, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=492, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-agriculture",
+      "canonical_name": "Department of Agriculture",
+      "occurrence_ids": [
+        "chart-02:line-199:node-USDA",
+        "chart-03:line-379:node-USDA"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=12, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=12, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-the-interior",
+      "canonical_name": "Department of the Interior",
+      "occurrence_ids": [
+        "chart-02:line-200:node-DOI",
+        "chart-03:line-390:node-DOI"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=253, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=253, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+      "canonical_name": "Department of Justice",
+      "occurrence_ids": [
+        "chart-02:line-203:node-DOJ",
+        "chart-03:line-403:node-DOJ"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=268, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=268, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+      "canonical_name": "Department of Defense",
+      "occurrence_ids": [
+        "chart-02:line-202:node-DOD",
+        "chart-03:line-426:node-DOD"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=103, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=103, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-energy",
+      "canonical_name": "Department of Energy",
+      "occurrence_ids": [
+        "chart-02:line-189:node-DOE",
+        "chart-03:line-445:node-DOE"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=136, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=136, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-state",
+      "canonical_name": "Department of State",
+      "occurrence_ids": [
+        "chart-02:line-190:node-STATE",
+        "chart-03:line-446:node-STATE"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=476, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=476, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-education",
+      "canonical_name": "Department of Education",
+      "occurrence_ids": [
+        "chart-02:line-195:node-EDUCATION",
+        "chart-03:line-447:node-EDUCATION"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=126, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=126, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-veterans-affairs",
+      "canonical_name": "Department of Veterans Affairs",
+      "occurrence_ids": [
+        "chart-02:line-196:node-VA",
+        "chart-03:line-448:node-VA"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=520, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=520, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:department-of-housing-and-urban-development",
+      "canonical_name": "Department of Housing and Urban Development",
+      "occurrence_ids": [
+        "chart-02:line-197:node-HUD",
+        "chart-03:line-449:node-HUD"
+      ],
+      "basis": "chart-02 and chart-03 both drew this department and both agents minted the identical URN. Merge basis is a shared Federal Register agency id - record id=228, parent_id=null - of which the registry carries exactly one. Acronym matching is NOT the basis: chart-02 itself logged 'DOE' as an explicit anti-merge because the acronym has been used for both Energy (short_name DOE, record 136) and Education (short_name ED, record 126); each occurrence here resolves through its spelled-out label and its registry record, not its acronym.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=228, parent_id=null; sole record of that name in the 473-record array",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one registry identity for this department. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": false,
+      "review_note": ""
+    },
+    {
+      "canonical_id": "urn:catalyst:org:us-federal:federal-home-loan-mortgage-corporation",
+      "canonical_name": "Federal Home Loan Mortgage Corporation",
+      "occurrence_ids": [
+        "chart-06:line-693:node-FREDDIE",
+        "chart-06:line-697:node-FHLM"
+      ],
+      "basis": "A WITHIN-chart merge (both occurrences sit in chart-06's Housing / Mortgage Finance group), carried here because it is the only merged_alias disposition in the eight proposals and because it must not be confused with the three deliberate NON-merges next to it (see refused_merges: FHLB, Fannie, Ginnie). chart-06 grounded the merge on an explicit definitional equation in current federal regulation, 12 CFR 1201.1 ('Freddie Mac means the Federal Home Loan Mortgage Corporation and any affiliate thereof'), plus a single charter at 12 U.S.C. 1452(a)(1) - a definitional equation, not label similarity. The chart therefore over-counts this display group by one entity.",
+      "evidence": [
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-06.json",
+          "locator": "nodes[occurrence_id='chart-06:line-693:node-FREDDIE'].rationale and nodes[occurrence_id='chart-06:line-697:node-FHLM'].rationale, citing 12 CFR 1201.1 and 12 U.S.C. 1452(a)(1)",
+          "observed_on": "2026-10-05",
+          "establishes": "Records the basis the chart-06 agent cited. IMPORTANT LIMITATION: I did NOT re-retrieve 12 CFR 1201.1 or 12 U.S.C. 1452(a)(1) in this reconciliation pass. This evidence item attests to what the prior proposal claims, not to the regulation's text."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of all 473 records for 'Freddie' and for 'Federal Home Loan Mortgage'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries no record under either label, so the registry can neither confirm nor refute the identity. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ],
+      "requires_human_review": true,
+      "review_note": "The merge is plausible and well-argued but its load-bearing citation was not independently re-retrieved in this pass. Confirm 12 CFR 1201.1 before publishing the merge."
+    }
+  ],
+  "refused_merges": [
+    {
+      "occurrence_ids": [
+        "chart-07:line-758:node-EXEC",
+        "chart-00:line-15:node-EXEC",
+        "chart-01:line-107:node-EXEC",
+        "chart-02:line-165:node-EXEC",
+        "chart-03:line-286:node-EXEC"
+      ],
+      "why_distinct": "THE SINGLE MOST DANGEROUS FALSE MERGE IN THE SET, and three separate agents (chart-01, chart-03, chart-07) independently flagged it. The chart-local id 'EXEC' is reused across five charts for TWO DIFFERENT CONCEPTS. In charts 00, 01, 02 and 03 the label is 'Executive Branch' (charts 00 and 02 add 'Article II') - a constitutional branch, typed InstitutionalScope. In chart-07 the label is 'Executive Departments & Agencies' - an aggregate standing for dozens of organizations, typed Taxon (urn:catalyst:taxon:us-federal:executive-agency, 5 U.S.C. 105). A scope and a class of organizations are not the same referent. Merging them on the shared Mermaid id would fabricate an institution that supervises the agencies, which is precisely the error SPEC 3.2 and INPUT_REVIEW forbid. It also has a hard consequence: a Taxon can never be the object of REGULATES, GOVERNS, REVIEWS_DECISIONS_OF or any other authority predicate, so the five chart-07 edges incident on that node cannot be published as authority edges, whereas IN_SCOPE edges legitimately terminate on the scope.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> values across the 105 top-level entities; no <AgencyName> equals 'Executive Branch'; the categories partition into 'Executive Branch: Departments' and 'Executive Branch: Independent Agencies and Government Corporations'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that GOVMAN itself distinguishes a branch-level classification from the entities it classifies. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-07.json",
+          "locator": "cross_chart_candidates entry source_local_id='EXEC', confidence='high', 'DO NOT MERGE with chart-00 EXEC, chart-01 EXEC, chart-02 EXEC or chart-03 EXEC'",
+          "observed_on": "2026-10-05",
+          "establishes": "Records that the chart-07 agent itself raised this as its most important cross-chart finding, and that chart-01 and chart-03 independently logged the same anti-merge."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-07:line-760:node-COURTS",
+        "chart-04:line-485:node-CIRCUIT",
+        "chart-04:line-486:node-DISTRICT",
+        "chart-04:line-499:node-TERRITORIAL",
+        "chart-04:line-483:node-SCOTUS",
+        "chart-04:line-481:node-JUD"
+      ],
+      "why_distinct": "Four different KINDS of object whose labels all concern courts: a branch scope (chart-04 JUD), a single court Organization (chart-04 SCOTUS), three narrow court-class Taxa (chart-04 CIRCUIT, DISTRICT, TERRITORIAL) and one broad court-class Taxon (chart-07 COURTS). None are aliases. The correct relation among the Taxa is BROADER_THAN, which is taxonomy structure only and confers no authority; the correct relation between the Taxa and the courts is CLASSIFIED_AS. A FURTHER FINDING THE OWNER NEEDS, which neither agent could see alone: chart-07's canonical_name derives the broad Taxon from GOVMAN's published 'Lower Courts' grouping, but its rationale also describes the node as denoting 'the non-Supreme federal courts'. Verified in this pass, those are NOT the same set. GOVMAN's Lower Courts (EntityId 81) has exactly six children - 82 United States Courts of Appeals, 83 Court of Appeals for the Federal Circuit, 84 United States District Courts, 85 Territorial Courts, 86 Court of International Trade, 87 Judicial Panel on Multidistrict Litigation. 'Special Courts' is a SEPARATE top-level entity (EntityId 88) holding 89 Court of Federal Claims, 90 Court of Appeals for the Armed Forces and 92 Court of Appeals for Veterans Claims - three of the courts chart-04 places in its own SPECIAL display group. So the GOVMAN-derived Taxon excludes three non-Supreme federal courts that chart-04 draws, and the two readings of chart-07's node must be separated before either is published.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity EntityId=\"81\" ParentId=\"0\"> AgencyName 'Lower Courts' with SubEntityLevelOne children EntityId 82, 83, 84, 85, 86, 87; and the separate <Entity EntityId=\"88\"> AgencyName 'Special Courts' with SubEntityLevelOne children EntityId 89, 90, 92",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Manual's 'Lower Courts' grouping excludes the Court of Federal Claims, the Court of Appeals for the Armed Forces and the Court of Appeals for Veterans Claims, which it files under a separate 'Special Courts' grouping. Establishes the groupings are publication structures, not courts. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of all 473 records for 'Court of Appeals' and 'District Court'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries no record for any federal court of appeals or district court, so it cannot adjudicate court identity at all. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-05:line-577:node-FIN",
+        "chart-06:line-714:node-FIN"
+      ],
+      "why_distinct": "The exact trap INPUT_REVIEW's cross-chart section names. 'FIN' is a CHART-LOCAL Mermaid display id reused for two different functional display groups. chart-05's FIN is labelled 'Finance / Economic System' and holds FED, FCA, FHFA. chart-06's FIN is labelled 'Financial / Development' and holds FDIC, EXIM, FFB, ICO, PENSION, DFC. Different labels, DISJOINT membership (verified from the two proposals' view-group member lists), different charts. Both are editorial categories, never supervisors and never institutions. They stay as two per-chart namespaced view groups: view.chart-05.finance-economic-system and view.chart-06.financial-development. Both agents independently logged this as an explicit non-merge.",
+      "evidence": [
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-05.json",
+          "locator": "proposed_view_groups[view_id='view.chart-05.finance-economic-system'].members = ['FED','FCA','FHFA']; cross_chart_candidates entry source_local_id='FIN' marked 'DO NOT MERGE'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes chart-05's FIN membership and that its agent refused the merge."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-06.json",
+          "locator": "proposed_view_groups[view_id='view.chart-06.financial-development'].members = ['FDIC','EXIM','FFB','ICO','PENSION','DFC']; cross_chart_candidates entry source_local_id='FIN' marked 'EXPLICIT NON-MERGE'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes chart-06's FIN membership is disjoint from chart-05's and that its agent refused the merge."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-05:line-635:node-OTHER",
+        "chart-06:line-727:node-OTHER"
+      ],
+      "why_distinct": "The second display-id reuse INPUT_REVIEW names. chart-05's OTHER is 'Other Independent Bodies' (members DNFSB, FMC); chart-06's OTHER is 'Other' (member UNICOR). Two residual catch-all boxes with different labels and disjoint membership. A shared Mermaid id for two residual boxes is an artefact of drawing, not a shared concept, and a residual box is the least merge-worthy object in a diagram - its membership is defined by exclusion from the sibling groups, which differ in each chart.",
+      "evidence": [
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-05.json",
+          "locator": "proposed_view_groups[view_id='view.chart-05.other-independent-bodies'].members = ['DNFSB','FMC']",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes chart-05's residual group membership."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-06.json",
+          "locator": "proposed_view_groups[view_id='view.chart-06.other'].members = ['UNICOR']",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes chart-06's residual group membership is disjoint."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-00:line-18:node-IND",
+        "chart-05:line-551:node-IND",
+        "chart-00:line-37:node-IND_DETAIL"
+      ],
+      "why_distinct": "REFUSING A MERGE BOTH AGENTS PROPOSED AT 'high' CONFIDENCE. chart-00 and chart-05 each concluded these two occurrences 'should resolve to the SAME view construct'. SPEC 3.4 forbids that: display IDs are namespaced per view, and two different charts' display groups are two different view definitions even when they carry the same label - their membership differs (chart-00's IND has no members at all; chart-05's IND contains seven sub-groups). Keep view.chart-00.independent-semi-independent-agencies and view.chart-05.independent-and-semi-independent-agencies distinct, and record the chart-00 IND -> IND_DETAIL arrow as a NAVIGATION LINK in view configuration pointing at chart-05 - which is what it is - rather than as an identity. A third refusal is bundled here: the navigation node IND_DETAIL is neither of the two groups and is never an institution. SEPARATE WARNING ON THE LABEL ITSELF: 'semi-independent' is unattested - a full scan of the name, short_name and description fields of all 473 Federal Register records returns zero occurrences - so the label should be corrected in both view definitions before display, and must never become a taxonomy term.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records for the string 'semi-independent'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the term is unattested in the registry. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-05.json",
+          "locator": "proposed_view_groups[view_id='view.chart-05.independent-and-semi-independent-agencies'].members = ['REG','FIN','SCI','LABOR','GOVOPS','SECURITY','OTHER']; and chart-00 proposed_view_groups[view_id='view.chart-00.independent-semi-independent-agencies'].members = ['IND']",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the two display groups have different membership structures, so they are not one view definition."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-00:line-19:node-GSE",
+        "chart-06:line-663:node-GSE",
+        "chart-00:line-38:node-GSE_DETAIL"
+      ],
+      "why_distinct": "Same refusal as the IND pair, with an additional reason that makes it stronger: the two occurrences were not even given the same DISPOSITION. chart-00's GSE is view_only (a display group). chart-06's GSE is 'split' into several Taxa - government corporation, with narrower wholly-owned and mixed-ownership variants (31 U.S.C. 9101(2)-(3)), plus government-sponsored enterprise (2 U.S.C. 622(8)) - plus a chart-local view hub. A display group and a set of taxonomy concepts are different kinds of object and cannot share one id. GSE_DETAIL is a third object again: a navigation control.",
+      "evidence": [
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-06.json",
+          "locator": "nodes[occurrence_id='chart-06:line-663:node-GSE'].proposed_disposition='split', proposed_entity_type='Taxon', proposed_canonical_id=null, rationale enumerating the target taxa",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes chart-06 refused to make this occurrence a single entity or a single group, which is incompatible with chart-00's view_only grouping."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-00.json",
+          "locator": "nodes[occurrence_id='chart-00:line-19:node-GSE'].proposed_disposition='view_only'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes chart-00 treated the same label as a display grouping."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-05:line-578:node-FED"
+      ],
+      "why_distinct": "The aggregate-versus-component trap. One chart node, at least four distinct entities, and NO merge may be made among them: (1) the FEDERAL RESERVE SYSTEM, the aggregate the node's canonical id names; (2) the BOARD OF GOVERNORS OF THE FEDERAL RESERVE SYSTEM, which is where the presidentially appointed, Senate-confirmed seats actually sit; (3) the TWELVE FEDERAL RESERVE BANKS, with their own boards and presidents, none of which is a presidential appointment; (4) the FEDERAL OPEN MARKET COMMITTEE. Independently verified in this pass that the sources separate them and that the Federal Register registry CANNOT adjudicate the split: record 188 is named 'Federal Reserve System' (short_name FRS) with parent_id null and child_ids EMPTY, and a full scan returns no record for the Board of Governors and none for the Federal Open Market Committee. GOVMAN does separate them, as three distinct leadership-table headings under one entity: I observed <Heading>Board of Governors</Heading>, <Heading>Federal Open Market Committee (FOMC)</Heading> and <Heading>Federal Reserve Banks</Heading> inside <Entity EntityId=\"147\">. Because GOVMAN models them as leadership tables rather than as sub-entities, the component ORGANIZATIONS are not established by either registry and rest on statute only.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=188, name='Federal Reserve System', short_name='FRS', parent_id=null, child_ids=[]; plus a full-array scan returning no record named 'Board of Governors' and none containing 'Open Market'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries the aggregate only and supplies no component identities. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity EntityId=\"147\" ParentId=\"0\" SortOrder=\"51\">, <Category>Executive Branch: Independent Agencies and Government Corporations</Category>, <AgencyName>Federal Reserve System</AgencyName>; and the <Heading> values of its four <LeaderShipTable> elements, of which three are 'Board of Governors', 'Federal Open Market Committee (FOMC)' and 'Federal Reserve Banks'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the official handbook attaches the branch classification to the SYSTEM entity and publishes the Board, the FOMC and the Reserve Banks as three separate leadership groupings beneath it. Does NOT establish them as separate organization records, and does NOT establish any current member. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-05:line-628:node-ITC",
+        "chart-04:line-500:node-CIT"
+      ],
+      "why_distinct": "A cross-chart namesake trap, independently verified here. The United States International Trade COMMISSION is GOVMAN <Entity EntityId=\"182\" ParentId=\"0\"> with Category 'Executive Branch: Independent Agencies and Government Corporations' (registry record 262, short_name ITC, parent_id null). The United States Court of International TRADE is GOVMAN SubEntityLevelOne EntityId 86, ParentId 81, Category 'Judicial Branch'. Two bodies in two different branches whose labels share the words 'International Trade'. A third member of the same namesake cluster exists and belongs in no chart: the International Trade ADMINISTRATION, GOVMAN SubEntityLevelOne EntityId 262 ParentId 113 under Commerce, registry record 261 short_name ITA parent_id 54. Note the hazard in the registry itself: ITA is registry id 261 while ITC is registry id 262 AND GOVMAN EntityId 262 - the same integer means different bodies in different source systems, which is exactly why SPEC 3.1 namespaces external identifiers as (source_system, namespace, value).",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity EntityId=\"182\" ParentId=\"0\" SortOrder=\"88\"> AgencyName 'United States International Trade Commission', Category 'Executive Branch: Independent Agencies and Government Corporations'; SubEntityLevelOne EntityId=\"86\" ParentId=\"81\" AgencyName 'United States Court of International Trade', Category 'Judicial Branch'; SubEntityLevelOne EntityId=\"262\" ParentId=\"113\" AgencyName 'International Trade Administration', Category 'Executive Branch: Departments'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes three distinct entities in two different branches, published separately by the statutory publisher. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=262, short_name='ITC', name='International Trade Commission', parent_id=null; record id=261, short_name='ITA', name='International Trade Administration', parent_id=54 (Commerce Department)",
+          "observed_on": "2026-10-05",
+          "establishes": "Corroborates the commission and the administration as two distinct registry records with different parents. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-03:line-410:node-OSC"
+      ],
+      "why_distinct": "The identity INPUT_REVIEW requires be resolved, and the resolution is verified. The label resolves to the INDEPENDENT agency, not to any Department of Justice-appointed special counsel, and the independent agency's canonical id must NEVER be reused for one. Verified in this pass from both authorities: Federal Register record 473 ('Special Counsel Office', short_name OSC) has parent_id NULL and is NOT present in the Justice Department's child_ids - I enumerated record 268's child_ids as [19, 23, 116, 149, 160, 183, 204, 232, 269, 270, 349, 351, 401, 437, 512] and 473 is absent. GOVMAN files it as <Entity EntityId=\"168\" ParentId=\"0\"> 'United States Office of Special Counsel' under Category 'Executive Branch: Independent Agencies and Government Corporations'. Both authorities therefore place it outside DOJ, which is why the chart's DOJ containment arrow was rightly rejected (chart-03:line-418:edge). There is no cross-chart merge to make here: no other chart contains an Office of Special Counsel occurrence - I scanned all 232 node occurrences. chart-03's own cross-chart row anticipated a chart-05 occurrence; there is none.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=473, name='Special Counsel Office', short_name='OSC', slug='special-counsel-office', parent_id=null, child_ids=[]; and record id=268 ('Justice Department') child_ids=[19, 23, 116, 149, 160, 183, 204, 232, 269, 270, 349, 351, 401, 437, 512], which does not contain 473",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the agency is a registry root and is not a registry child of the Department of Justice. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity EntityId=\"168\" ParentId=\"0\" SortOrder=\"89\">, <Category>Executive Branch: Independent Agencies and Government Corporations</Category>, <AgencyName>United States Office of Special Counsel</AgencyName>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the official handbook publishes it as an independent agency, not a DOJ component. NOTE A NAMING DISCREPANCY the owner should settle: the proposals use canonical_name 'Office of Special Counsel', which matches neither authority's form - the registry writes 'Special Counsel Office' and GOVMAN writes 'United States Office of Special Counsel'. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-03:line-429:node-NAVY",
+        "chart-03:line-428:node-ARMY",
+        "chart-03:line-430:node-AF",
+        "chart-03:line-431:node-MARINES",
+        "chart-03:line-432:node-SPACE"
+      ],
+      "why_distinct": "The department-versus-service distinction INPUT_REVIEW requires. chart-03 resolved it by splitting three of the five arrows into a department claim and a service claim, which introduces three organizations that no chart draws (urn:catalyst:org:us-federal:united-states-army, :united-states-navy, :united-states-air-force). Those service entities must NOT be merged with the military departments that the same rows name. Verified in this pass: the Federal Register registry carries ONLY the departments - record 32 'Army Department' parent_id 103, record 378 'Navy Department' parent_id 103, record 13 'Air Force Department' parent_id 103 - and carries NO record for any of the services as such, nor for the Marine Corps, nor for the Space Force. GOVMAN likewise carries 'Department of the Navy' (SubEntityLevelOne EntityId 205, ParentId 114) and no 'United States Navy' entity. So neither administrative registry can adjudicate the department/service split; it rests on statute alone. ALSO NOTE the five display siblings do not resolve to a peer set: three resolve to departments, two to services, and three further service organizations are introduced - so view.chart-03.defense-group must not be read as a set of peers.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=32 'Army Department' parent_id=103; record id=378 'Navy Department' parent_id=103; record id=13 'Air Force Department' parent_id=103, all reciprocated in record 103's child_ids; and full-array scans returning no record for 'United States Navy', 'United States Army', 'United States Air Force', 'Marine Corps' (as a military service) or 'Space Force'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry models the three military departments and not the services. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "SubEntityLevelOne EntityId=\"205\" ParentId=\"114\" AgencyName 'Department of the Navy'; and its nested SubEntityLevelTwo EntityId=\"275\" ParentId=\"205\" AgencyName 'United States Marine Corps'; and a full-file search for 'Space Force' returning zero occurrences",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes GOVMAN places the Marine Corps INSIDE the Department of the Navy - so the Marine Corps is a sibling of the Navy service, not the Navy - and establishes GOVMAN 2025 contains no mention of the Space Force at all. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-03:line-404:node-AG",
+        "chart-02:line-203:node-DOJ",
+        "chart-03:line-403:node-DOJ"
+      ],
+      "why_distinct": "A seat and the organization it leads are never aliases. urn:catalyst:seat:us-federal:attorney-general is a Seat; urn:catalyst:org:us-federal:department-of-justice is an Organization. Both agents modelled the link correctly and consistently - chart-03:line-412 as SEAT_OF plus LEADS(leadership_kind=executive_head), chart-02:line-221 as LEADS plus MEMBER_OF(Cabinet) - and both referenced the identical seat URN, so no reconciliation is needed beyond recording the refusal. The same refusal applies to the fourteen other department secretary seats that chart-02 introduces: each is a Seat distinct from its department.",
+      "evidence": [
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-03.json",
+          "locator": "relations[occurrence_id='chart-03:line-412:edge'].proposed_assertions: SEAT_OF(seat:attorney-general -> org:department-of-justice) and LEADS(same pair, leadership_kind=executive_head)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the two charts used the same seat URN and connected it to the department by SEAT_OF and LEADS rather than by identity."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-02.json",
+          "locator": "relations[occurrence_id='chart-02:line-221:edge'].proposed_assertions: LEADS(seat:attorney-general -> org:department-of-justice) and MEMBER_OF(seat:attorney-general -> org:cabinet)",
+          "observed_on": "2026-10-05",
+          "establishes": "Corroborates the same seat URN used in a second chart with a leadership predicate, not an identity."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-02:line-168:node-VP",
+        "chart-02:line-228:node-OVP"
+      ],
+      "why_distinct": "A seat and the office-organization beside it. urn:catalyst:seat:us-federal:vice-president-of-the-united-states is the constitutional office; urn:catalyst:org:us-federal:office-of-the-vice-president is a reporting unit. They must stay distinct, and a second refusal rides along: chart-02 logged that the SAME Vice-Presidential office holds the Senate presiding role (President of the Senate), which is a second LEADERSHIP RELATION of one seat, not a second entity and not a merge with the Senate. Note for the owner: the OVP organization is the weakest-sourced node in chart-02 by its own account, and I confirmed the registry gap - a full scan of all 473 records returns no record named 'Office of the Vice President' and none containing 'Vice President'. It rests on PLUM reporting-unit structure only.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name field of all 473 records for 'Vice President'; and record id=538 ('Executive Office of the President') child_ids=[2, 92, 93, 390, 611, 612, 613], which contains no Office of the Vice President",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries no Office of the Vice President record and does not list one among the EOP's children. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-02.json",
+          "locator": "nodes[occurrence_id='chart-02:line-228:node-OVP'].rationale: 'the weakest-sourced node in this chart: no statute and no Federal Register registry record naming it was found'; and nodes[occurrence_id='chart-02:line-168:node-VP'].rationale on the Senate presiding role",
+          "observed_on": "2026-10-05",
+          "establishes": "Records the chart-02 agent's own sourcing caveat and its separate finding that the Vice-Presidency straddles the executive and legislative scopes."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-01:line-98:node-AOC"
+      ],
+      "why_distinct": "A within-chart namesake recorded here because it is the same class of error the cross-chart checks guard against, and because any later chart or source naming 'Architect of the Capitol' will tempt a merge. The string names BOTH an Organization (Federal Register record 27, short_name AOC, parent_id null) and a Seat (the office of the Architect). SPEC 3.3 requires them to be separate entities. The occurrence resolves to the AGENCY. A SUBSTANTIVE CAVEAT chart-01 raised that the owner must independently verify before relying on it: chart-01 reports that 2 U.S.C. 1801 (presidential appointment with Senate consent) was REPEALED by Pub. L. 118-31 and replaced by 2 U.S.C. 1801a (appointment by majority vote of a congressional commission, 10-year term), and that OPM's PLUM register still codes the position PAS, which would be inconsistent with the current statute. I did NOT re-retrieve either section in this pass.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=27, name='Architect of the Capitol', short_name='AOC', parent_id=null",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes an organization record exists under this name. Does NOT establish anything about the office or its appointment method. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-01.json",
+          "locator": "nodes[occurrence_id='chart-01:line-98:node-AOC'].rationale, citing 2 U.S.C. 1801a and Pub. L. 118-31 div. E tit. LVII sec. 5702(d)(1)",
+          "observed_on": "2026-10-05",
+          "establishes": "Records the statutory claim the chart-01 agent made. LIMITATION: not independently re-retrieved in this reconciliation pass; treat the appointment-method claim as unverified here."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-01:line-130:node-HEALTH_XREF",
+        "chart-03:line-292:node-SG_HHS",
+        "chart-01:line-138:node-HHS",
+        "chart-02:line-187:node-HHS",
+        "chart-03:line-293:node-HHS"
+      ],
+      "why_distinct": "Three kinds of object with overlapping membership, exactly the configuration INPUT_REVIEW warns about. (1) view.chart-01.health-agencies-cross-reference is a cross-reference annotation in a LEGISLATIVE chart, holding CDC, FDA, NIH. (2) view.chart-03.hhs-group is a DEPARTMENTAL display container holding HHS plus the same three agencies. (3) urn:catalyst:org:us-federal:department-of-health-and-human-services is the actual institution. The two view groups are not aliases of each other (different charts, different purposes, different membership - chart-03's group also contains HHS itself), and NEITHER is an alias of the department: a display container that happens to be titled after a department is not that department, and treating it as one would make a drawing artefact into a parent. The containment that is real - CDC/FDA/NIH COMPONENT_OF HHS - is carried by assertions on chart-01:line-139/140/141 and chart-03:line-298/299/300, not by group membership. Both agents independently refused this merge (chart-01 rated it 'low' and said 'They must not be merged').",
+      "evidence": [
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-01.json",
+          "locator": "cross_chart_candidates entry source_local_id='HEALTH_XREF', confidence='low': 'Both are Mermaid subgraphs containing CDC, FDA and NIH, but they are different display groupings with different purposes ... They must not be merged'",
+          "observed_on": "2026-10-05",
+          "establishes": "Records that the chart-01 agent refused the view-group merge on SPEC 3.4 grounds."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=221 with child_ids containing 44, 199 and 353",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the real containment the display groups only depict, so the institutional fact survives without merging any group. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-06:line-705:node-FAMC",
+        "chart-05:line-579:node-FCA",
+        "chart-06:line-706:node-FARMER_MAC"
+      ],
+      "why_distinct": "A three-way separation that two agents independently logged as explicit non-merges. (a) The FARM CREDIT SYSTEM (chart-06 FAMC, label 'Farm Credit System') is a statutory aggregate of chartered institutions. (b) The FARM CREDIT ADMINISTRATION (chart-05 FCA) is the System's external REGULATOR - a REGULATES candidate, not an identity. (c) The FEDERAL AGRICULTURAL MORTGAGE CORPORATION (chart-06 FARMER_MAC) is a single corporation. A fourth entity in the cluster, the Farm Credit System Insurance Corporation, appears in no chart and must also stay separate. Verified in this pass: the registry carries the Farm Credit Administration as record 154 (parent_id null) and the Farm Credit System Insurance Corporation as record 156 (parent_id null), and carries NO record for the Farm Credit System itself. A SEPARATE HAZARD WORTH THE OWNER'S ATTENTION: the chart-local id 'FAMC' would normally abbreviate the Federal Agricultural Mortgage Corporation, yet chart-06 attached it to the node labelled 'Farm Credit System'. The label governs and the id is disregarded - a live demonstration that chart-local ids are not identities.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=154, name='Farm Credit Administration', short_name='FCA', parent_id=null; record id=156, name='Farm Credit System Insurance Corporation', short_name='FCSIC', parent_id=null; and a full-array scan returning no record named 'Farm Credit System'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the regulator and the insurance corporation as separate registry roots and establishes the registry carries no entity for the System. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-06.json",
+          "locator": "cross_chart_candidates entry source_local_id='FAMC' marked 'EXPLICIT NON-MERGE', citing 12 U.S.C. 2002(a) that System institutions 'shall be chartered by and subject to regulation by the Farm Credit Administration'; and the matching chart-05 entry for 'FCA'",
+          "observed_on": "2026-10-05",
+          "establishes": "Records that both agents independently refused the merge and identified a REGULATES relation instead. LIMITATION: 12 U.S.C. 2002(a) was not re-retrieved in this pass."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-06:line-696:node-FHLB",
+        "chart-06:line-697:node-FHLM",
+        "chart-06:line-693:node-FREDDIE",
+        "chart-06:line-692:node-FANNIE",
+        "chart-06:line-694:node-GINNIE",
+        "chart-05:line-580:node-FHFA"
+      ],
+      "why_distinct": "Five housing-finance entities whose labels overlap heavily, plus their regulator, all of which must stay distinct. (a) FEDERAL HOME LOAN BANKS must NOT merge with the FEDERAL HOME LOAN MORTGAGE CORPORATION despite the shared 'Federal Home Loan' prefix - chart-06 cites separate statutes, separate corporate forms and separate enumeration at 12 U.S.C. 4502(20). (b) GINNIE MAE and FANNIE MAE must NOT merge even though chart-06 reports they share one statutory PREDECESSOR: 12 U.S.C. 1717(a)(2) partitioned the single pre-1968 Federal National Mortgage Association into two bodies corporate. SPEC 3.1 is explicit that an abolition plus successors is not a rename, and a shared predecessor is the opposite of an identity. (c) the FEDERAL HOUSING FINANCE AGENCY is the REGULATOR of Fannie, Freddie and the Home Loan Banks - a REGULATES candidate that neither chart draws, never an identity. Verified: a full scan of all 473 registry records returns no record for Fannie Mae, Freddie Mac, Ginnie Mae or the Federal Home Loan Banks, so the registry cannot adjudicate any of these and the separations rest on the statutes the chart-06 agent cited.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full-array scans for 'Federal National Mortgage', 'Federal Home Loan Mortgage', 'Government National Mortgage', 'Federal Home Loan Bank' and 'Freddie'/'Fannie'/'Ginnie'; and record id=174 'Federal Housing Finance Agency'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries the regulator but none of the four regulated entities, so registry ids cannot be used as merge or non-merge evidence for them. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-06.json",
+          "locator": "cross_chart_candidates entries for FANNIE and GINNIE and the nodes' rationales, citing 12 U.S.C. 1717(a)(2), 12 U.S.C. 4502(10) and (20), and the Federal Home Loan Bank Act versus the Federal Home Loan Mortgage Corporation Act",
+          "observed_on": "2026-10-05",
+          "establishes": "Records the statutory bases the chart-06 agent cited for each separation. LIMITATION: none of these sections was re-retrieved in this pass."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-02:line-237:node-OPE"
+      ],
+      "why_distinct": "An abolition-plus-successors case that must not become a rename. chart-02 dispositioned the Office of Policy Development 'historical' and recorded an explicit anti-merge: it is NOT the Domestic Policy Council and NOT the National Economic Council, because the registry's own description says the office was SPLIT into those two councils. SPEC 3.1 is directly on point - a legal abolition and a successor organization do not automatically constitute a rename, and one predecessor split into two successors can be identical to neither. Verified in this pass: registry record 391 'Office of Policy Development' still exists with parent_id null, which is consistent with the registry's documented practice of retaining defunct bodies with no status flag - so the record's existence is NOT evidence that the office currently operates.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=391, name='Office of Policy Development', parent_id=null, child_ids=[]",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry retains a record under this name with no parent and no status flag. Per the registry caveat this proves neither current operation nor dissolution. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-02.json",
+          "locator": "cross_chart_candidates entry source_local_id='OPE', confidence='low': 'NOT the Domestic Policy Council and NOT the National Economic Council'; node disposition 'historical'",
+          "observed_on": "2026-10-05",
+          "establishes": "Records the anti-merge and the historical disposition. LIMITATION: the chart-02 agent stated the Executive Order text establishing the split was NOT retrieved, so the dissolution instrument and its date remain unestablished. Do not publish a dissolution date."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-05:line-569:node-PRC"
+      ],
+      "why_distinct": "A namesake inside a single authority, which would be invisible to any per-chart pass. The Federal Register registry carries TWO records with short_name 'PRC': record 409 'Postal Regulatory Commission' and record 564 'Postal Rate Commission', both with parent_id null. Verified in this pass. chart-05 reports that record 409's description calls the Postal Regulatory Commission 'the successor agency to the Postal Rate Commission'. Successor is not identity (SPEC 3.1), so the occurrence must bind to ONE of the two records and the continuity question must be settled explicitly before seeding. This case also disproves short_name as an identity key: SPEC 3.1's rule that acronyms are not canonical identity keys has a concrete counter-example here. chart-05 separately logged a REGULATES / REVIEWS_DECISIONS_OF candidate from this commission to the Postal Service (registry record 410) that the chart does not draw - a relation, not an identity.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=409, name='Postal Regulatory Commission', short_name='PRC', parent_id=null; record id=564, name='Postal Rate Commission', short_name='PRC', parent_id=null; record id=410, name='Postal Service', short_name='USPS', parent_id=null",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes two distinct registry records sharing the short_name 'PRC', so the acronym cannot identify either. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-06:line-720:node-DFC"
+      ],
+      "why_distinct": "Succession, not identity. chart-06 logged that the U.S. International Development Finance Corporation is linked to the Overseas Private Investment Corporation by a statutory SUBSTITUTION in the 31 U.S.C. 9101 wholly-owned-corporation list plus a publisher's consolidation statement - evidence of succession, which SPEC 3.1 forbids treating as a rename. Verified in this pass that the registry still carries record 397 for the Overseas Private Investment Corporation, which under the registry's documented retention of defunct bodies is not evidence either way about its current existence.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=397 (Overseas Private Investment Corporation) still present in the array; and the record for the United States International Development Finance Corporation",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes both names are carried by the registry as separate records. Per the registry caveat, the continued presence of a record proves nothing about current operation. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-06.json",
+          "locator": "cross_chart_candidates entry source_local_id='DFC', confidence='medium', 'SUCCESSION candidate, not an alias', citing Pub. L. 115-254 amendment notes to 31 U.S.C. 9101",
+          "observed_on": "2026-10-05",
+          "establishes": "Records the succession claim. LIMITATION: Pub. L. 115-254 was not re-retrieved in this pass; the dissolution or transfer instrument and its effective date remain unestablished."
+        }
+      ]
+    },
+    {
+      "occurrence_ids": [
+        "chart-02:line-177:node-CABINET",
+        "chart-01:line-109:node-CABINET"
+      ],
+      "why_distinct": "TWO AGENTS MODELLED THE SAME SOURCE CONCEPT AS TWO INCOMPATIBLE KINDS OF OBJECT, so no merge may be performed in either direction until the owner decides. chart-02 minted urn:catalyst:org:us-federal:cabinet as an ORGANIZATION and emitted ADVISES plus fifteen MEMBER_OF assertions into it. chart-01 dispositioned its CABINET occurrence 'split', refused to create any entity, and proposed urn:catalyst:view:chart-01:cabinet as a display concept plus the fifteen departments. Both agents independently verified the same negative - no registry record and no GOVMAN entity - which I re-confirmed in this pass: a scan of all 473 registry records returns NO record whose name or short_name contains 'cabinet', and GOVMAN contains no <AgencyName> containing 'Cabinet'. GOVMAN's Cabinet text sits inside <Entity EntityId=\"96\"> 'The President' as narrative, and describes the body as 'a creation of custom and tradition' that 'functions at the pleasure of the President'. TWO FURTHER FINDINGS neither agent could see alone, both bearing on chart-02's membership set: GOVMAN's own sentence is 'The Cabinet comprises the VICE PRESIDENT and the heads of the 15 executive departments', yet chart-02's fifteen MEMBER_OF assertions cover only the department-head seats and omit the Vice President; and a second, administration-specific GOVMAN paragraph under the same entity extends the membership much further (White House Chief of Staff, U.N. Ambassador, Director of National Intelligence, U.S. Trade Representative, and the heads of EPA, OMB, CEA, OSTP and SBA), which is a DATED observation tied to a named administration and must not be seeded as durable membership.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name and short_name fields of all 473 records for 'cabinet' - zero matches",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries no Cabinet organization record. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Inside <Entity EntityId=\"96\" ParentId=\"0\" SortOrder=\"14\"> AgencyName 'The President': ProgramAndActivities <Detail> paragraphs reading 'The Cabinet comprises the Vice President and the heads of the 15 executive departments...' and 'The Cabinet, which is a creation of custom and tradition and which dates back to the administration of President George Washington, functions at the pleasure of the President.'; plus a separate <Header>Cabinet</Header> paragraph naming a broader administration-specific membership; and a scan of all <AgencyName> elements for 'Cabinet' returning zero matches",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the official handbook describes the Cabinet only as narrative under the presidency, describes it as customary rather than statutory, includes the Vice President in its membership sentence, and publishes a separate administration-specific and therefore dated membership list. Establishes the handbook supplies NO entity record for the Cabinet. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        }
+      ]
+    }
+  ],
+  "id_collisions": [
+    {
+      "urn": "urn:catalyst:org:us-federal:congress AND urn:catalyst:org:us-federal:congress-of-the-united-states",
+      "conflict": "DIFFERENT URNs FOR ONE ENTITY. chart-02:line-259:node-CONGRESS minted urn:catalyst:org:us-federal:congress; chart-01:line-64:node-CONGRESS and chart-04:line-518:node-CONGRESS minted urn:catalyst:org:us-federal:congress-of-the-united-states. All three set canonical_name to 'Congress of the United States'. The short URN is also referenced by a relation: chart-02:line-262:edge emits FUNDS with urn:catalyst:org:us-federal:congress as subject, and chart-01:line-101:edge emits COMPONENT_OF(congressional-budget-office -> congress-of-the-united-states), so the collision already fragments the graph across predicates.",
+      "resolution": "Adopt urn:catalyst:org:us-federal:congress-of-the-united-states and retire urn:catalyst:org:us-federal:congress to an alias. Reasons: two of three agents chose it; all three chose the matching canonical_name; the task brief requires slugs derived from the formal name rather than a chart label, and Article I, section 1 names 'a Congress of the United States'. Rewrite chart-02:line-262:edge's FUNDS subject to the adopted URN. RECOMMENDATION ONLY - the owner is the accepting authority."
+    },
+    {
+      "urn": "urn:catalyst:org:us-federal:senate AND urn:catalyst:org:us-federal:united-states-senate",
+      "conflict": "DIFFERENT URNs FOR ONE ENTITY, across node rows AND relation rows. Nodes: chart-01:line-67 used ':senate'; chart-04:line-517 and chart-07:line-755 used ':united-states-senate'. Relations: chart-01:line-117 and chart-01:line-118 emit CONSENTS_FOR with ':senate' as subject while chart-00:line-32, chart-04:line-521 and chart-07:line-807 emit the same CONSENTS_FOR capability with ':united-states-senate' as subject. Left unresolved this would publish the Senate's constitutional consent capability twice, under two entities.",
+      "resolution": "Adopt urn:catalyst:org:us-federal:united-states-senate and retire ':senate' to an alias. Reasons: it is used by three of four node occurrences and by three of five consent assertions; and the bare slug 'senate' is ambiguous in a namespace whose 'us-federal' segment is itself provisional under ADR-0005 (fifty state senates share the bare word). Then de-duplicate the CONSENTS_FOR assertions, which currently differ in object granularity as well as in subject - see predicate_inconsistencies. RECOMMENDATION ONLY."
+    },
+    {
+      "urn": "urn:catalyst:org:us-federal:house-of-representatives AND urn:catalyst:org:us-federal:united-states-house-of-representatives",
+      "conflict": "DIFFERENT URNs FOR ONE ENTITY. chart-01:line-66 used ':house-of-representatives' and is also the object of COMPONENT_OF on chart-01:line-70:edge; chart-07:line-754 used ':united-states-house-of-representatives'.",
+      "resolution": "CONTESTED - FLAGGED FOR THE OWNER RATHER THAN DECIDED. No authority writes either form exactly: the Federal Register registry writes 'U.S. House of Representatives' (record 502) and GOVMAN writes 'The House of Representatives' (EntityId 72). I recommend ':united-states-house-of-representatives' purely for symmetry with the Senate resolution above, which is a house-style argument and not a source-based one. The owner should settle chamber naming style once and apply it to both chambers in the same decision."
+    },
+    {
+      "urn": "urn:catalyst:scope:us-federal:united-states-government AND urn:catalyst:scope:us-federal:federal-government AND urn:catalyst:scope:us-federal:united-states-federal-government",
+      "conflict": "THREE DIFFERENT URNs FOR ONE REFERENT - the widest identifier divergence in the set. chart-00:line-10 minted ':united-states-government'; chart-05:line-549 minted ':federal-government'; chart-06:line-661 minted ':united-states-federal-government'. All three carry the same source label and the same InstitutionalScope type.",
+      "resolution": "Provisionally adopt urn:catalyst:scope:us-federal:united-states-government, the only one of the three whose agent cited a basis for the name (statutory usage in 2 U.S.C. 622(4)(A), per chart-00; not re-retrieved in this pass), and retire the other two to aliases. BUT DO NOT PUBLISH YET: chart-00 opened a prior question - whether this apex scope should exist at all, given that SPEC 4 provides no Scope->Scope predicate and all three of chart-00's US->branch edges were therefore dispositioned 'unresolved'. If the owner drops the apex, all three occurrences become view roots and no entity URN is minted. Resolve the existence question first, the slug second."
+    },
+    {
+      "urn": "urn:catalyst:taxon:us-federal:united-states-court-of-appeals AND urn:catalyst:org:us-federal:united-states-courts-of-appeals",
+      "conflict": "DIFFERENT URNs AND INCOMPATIBLE ENTITY TYPES FOR ONE REFERENT, and neither agent could see the other. Both resolve to GOVMAN SubEntityLevelOne EntityId 82, AgencyName 'United States Courts of Appeals'. chart-04 typed it a TAXON (a class of thirteen separate courts) and deliberately refused to let it be the object of an authority predicate, instantiating REVIEWS_DECISIONS_OF per court instead and deferring the twelve regional circuits. chart-07 typed it an ORGANIZATION and published a single aggregate REVIEWS_DECISIONS_OF against it (chart-07:line-797:edge). One referent cannot be both a Taxon and an Organization, and SPEC 4 restricts REVIEWS_DECISIONS_OF to Organization -> Organization, so only the Organization reading can carry chart-07's assertion - which is exactly the reading chart-04 argues fabricates an institution with no judges, no docket and no seat.",
+      "resolution": "Adopt chart-04's model: keep urn:catalyst:taxon:us-federal:united-states-court-of-appeals as a Taxon, do NOT mint urn:catalyst:org:us-federal:united-states-courts-of-appeals as an Organization, and re-disposition chart-07:line-797:edge from 'corrected' to 'unresolved' pending enumeration of the twelve regional courts of appeals from 28 U.S.C. 41, after which it duplicates chart-04:line-489:edge and should be dropped rather than published alongside it. Reasons: a class-level appellate edge asserts something false (not every court of appeals reviews every district court, and the Federal Circuit's jurisdiction over district courts is limited by subject matter), and GOVMAN EntityId 82 is a publication grouping - the Manual files the Federal Circuit as a SEPARATE sibling (EntityId 83), which it would not do if 82 were one court. BOTH AGENTS FLAGGED THEIR OWN SIDE FOR REVIEW; this is a recommendation for the owner, not an accepted fact."
+    },
+    {
+      "urn": "urn:catalyst:org:us-federal:cabinet AND urn:catalyst:view:chart-01:cabinet",
+      "conflict": "ONE SOURCE CONCEPT, TWO INCOMPATIBLE MODELS AND TWO NAMESPACES. chart-02 minted an Organization URN in the entity namespace and hung an ADVISES edge and fifteen MEMBER_OF edges on it. chart-01 refused to create an entity and proposed a view-namespace URN instead. The Cabinet is therefore simultaneously an institution and a display concept in the current proposal set.",
+      "resolution": "DO NOT AUTO-RESOLVE. Escalate to the owner as a single decision with three consequences. If the Cabinet is NOT an entity, chart-02's ADVISES edge and all fifteen MEMBER_OF edges lose their object and must be re-dispositioned; if it IS an entity, SPEC 3.1's requirement of a sourced identity decision must be met from GOVMAN narrative alone, because neither registry carries a record (verified: zero matches in 473 registry records and no GOVMAN AgencyName). Whichever way it goes, two further corrections verified in this pass must be applied: GOVMAN's membership sentence includes the VICE PRESIDENT, whom chart-02's fifteen assertions omit; and GOVMAN's broader membership list is explicitly tied to a named administration and is a dated observation, not durable membership."
+    }
+  ],
+  "view_group_integrity": {
+    "ok": false,
+    "issues": [
+      {
+        "issue": "TWO SPELLINGS PER DISPLAY GROUP - the main view-namespace defect, affecting 21 groups across six charts",
+        "detail": "Every chart emits its display groups twice: once as a node row's proposed_canonical_id and once as a proposed_view_groups[].view_id, and in six of seven charts the two spellings differ. All 40 proposed_view_groups entries use the bare form view.chart-NN.slug (which is the literal form SPEC 3.4 prescribes), while node rows in charts 00, 01, 03, 04 and 06 use urn:catalyst:view:chart-NN:slug (the form the task brief's example uses) and chart-03 additionally substitutes a DOT for the colon after the chart segment (urn:catalyst:view:chart-03.hhs-group). Only chart-05's node rows already match the group spelling. Example of the duplication: node chart-00:line-18:node-IND carries urn:catalyst:view:chart-00:independent-semi-independent-agencies while the same group is declared as view.chart-00.independent-semi-independent-agencies.",
+        "affected": [
+          "urn:catalyst:view:chart-00:independent-semi-independent-agencies",
+          "urn:catalyst:view:chart-00:government-owned-sponsored-enterprises",
+          "urn:catalyst:view:chart-01:health-agencies-cross-reference",
+          "urn:catalyst:view:chart-01:legislative-support-agencies",
+          "urn:catalyst:view:chart-03.hhs-group",
+          "urn:catalyst:view:chart-03.treasury-group",
+          "urn:catalyst:view:chart-03.labor-group",
+          "urn:catalyst:view:chart-03.homeland-security-group",
+          "urn:catalyst:view:chart-03.commerce-group",
+          "urn:catalyst:view:chart-03.transportation-group",
+          "urn:catalyst:view:chart-03.agriculture-group",
+          "urn:catalyst:view:chart-03.interior-group",
+          "urn:catalyst:view:chart-03.justice-group",
+          "urn:catalyst:view:chart-03.defense-group",
+          "urn:catalyst:view:chart-04:other-judicial-courts-and-offices",
+          "urn:catalyst:view:chart-06:transportation-infrastructure",
+          "urn:catalyst:view:chart-06:media-culture-civic",
+          "urn:catalyst:view:chart-06:housing-mortgage-finance",
+          "urn:catalyst:view:chart-06:agricultural-farm-credit",
+          "urn:catalyst:view:chart-06:financial-development",
+          "urn:catalyst:view:chart-06:other"
+        ],
+        "resolution": "Pick ONE form and rewrite both emission sites. SPEC 3.4 says 'Namespace display IDs as view.*'; the task brief's example is urn:catalyst:view:chart-05:regulatory-governance. The URN form satisfies both readings (its type segment is literally 'view') and keeps view ids in the same identifier scheme as entity ids, which is what ADR-0005's open URN-versus-IRI decision will govern. Recommended: urn:catalyst:view:chart-NN:slug everywhere, with chart-03's dot separator normalised to a colon. Owner decision."
+      },
+      {
+        "issue": "chart-02's seven display groups have no backing node occurrence",
+        "detail": "chart-02 declares seven proposed_view_groups - four subgraph containers (presidential-structure, cabinet-departments, eop-components, cross-branch) and three Mermaid classDef groupings (class-executive, class-legislative, class-judicial) - but all 33 of its node rows are entities and none is dispositioned view_only. Every other chart that declares subgraph groups also has a view_only node occurrence for each container. chart-02's groups are therefore synthesized with no occurrence_id to anchor them in the coverage ledger.",
+        "affected": [
+          "view.chart-02.presidential-structure",
+          "view.chart-02.cabinet-departments",
+          "view.chart-02.eop-components",
+          "view.chart-02.cross-branch",
+          "view.chart-02.class-executive",
+          "view.chart-02.class-legislative",
+          "view.chart-02.class-judicial"
+        ],
+        "resolution": "Not a correctness defect - no entity was fabricated and no authority edge was created - but it is a LEDGER GAP: SPEC 11.2 requires every source occurrence to carry a disposition, and these groups are not traceable to an occurrence row. Confirm against input/source-nodes.csv whether chart-02's subgraph definitions were extracted as node occurrences at all; if they were, locate and disposition them, and if they were not, record the three classDef groupings as synthesized view metadata explicitly. Note chart-00 handled the analogous case correctly by labelling its navigation-links group '(no source label - synthesized container)'."
+      },
+      {
+        "issue": "chart-02's view group 'eop-components' shares its display label with an entity node",
+        "detail": "view.chart-02.eop-components carries the label 'EOP', which is also the source label of chart-02:line-178:node-EOP, the Executive Office of the President Organization. The IDs do not collide, so SPEC 3.4's hard requirement is met, but the labels do.",
+        "affected": [
+          "view.chart-02.eop-components",
+          "chart-02:line-178:node-EOP"
+        ],
+        "resolution": "Cosmetic but worth fixing before display: retitle the group to something that cannot be mistaken for the institution, e.g. 'Executive Office of the President (display group)'. The same pattern recurs in chart-03, where ten subgraph containers are titled after the departments they display; those are correctly dispositioned view_only and correctly refused as aliases of the departments (see refused_merges), but the labels invite the same confusion."
+      },
+      {
+        "issue": "No view id collides with an entity id, and no view id is reused across charts - both checks PASS",
+        "detail": "Programmatic check over all 232 node occurrences and all 40 proposed_view_groups entries: (a) the intersection of the view-id set and the entity-canonical-id set is EMPTY, satisfying SPEC 3.4's requirement that display IDs must not collide with entity IDs; (b) no proposed_view_groups view_id appears in more than one chart, so every display group is per-chart namespaced; (c) in particular the two reused Mermaid ids INPUT_REVIEW names, FIN and OTHER, resolve to four distinct namespaced view ids - view.chart-05.finance-economic-system, view.chart-06.financial-development, view.chart-05.other-independent-bodies and view.chart-06.other - and none of them became a government institution.",
+        "affected": [],
+        "resolution": "No action. Recorded so the owner has the negative result on the record."
+      }
+    ]
+  },
+  "predicate_inconsistencies": [
+    {
+      "relationship": "Supreme Court review of the decisions of the federal courts of appeals",
+      "occurrence_ids": [
+        "chart-04:line-489:edge",
+        "chart-07:line-797:edge"
+      ],
+      "predicates_used": [
+        "REVIEWS_DECISIONS_OF (chart-04, per-court, one object bound and one deliberately deferred)",
+        "REVIEWS_DECISIONS_OF (chart-07, one aggregate object typed Organization)"
+      ],
+      "resolution": "Same predicate, incompatible granularity and incompatible object TYPE for the same referent - see the matching id_collisions entry. Adopt chart-04's per-court decomposition and re-disposition chart-07:line-797:edge to 'unresolved'; publishing both would double-count the same constitutional relation and the aggregate form asserts something false at the class level. Both agents flagged their own side for review."
+    },
+    {
+      "relationship": "Judicial review of executive action",
+      "occurrence_ids": [
+        "chart-00:line-31:edge",
+        "chart-02:line-266:edge",
+        "chart-07:line-800:edge"
+      ],
+      "predicates_used": [
+        "REVIEWS_DECISIONS_OF with an unbound object, scoped to statutory review of final agency action (chart-00, within a 'split')",
+        "none - dispositioned 'unresolved' (chart-02)",
+        "none - dispositioned 'process_only' (chart-07)"
+      ],
+      "resolution": "Three charts drew the same real relationship and three agents treated it three different ways. None of the three publishes an edge, so there is no contradiction in the output today - but the owner must record that these are ONE requirement so it is not later satisfied twice. The blocking defect is shared and must be fixed once: REVIEWS_DECISIONS_OF is Organization -> Organization under SPEC 4, so a branch SCOPE can be neither its subject nor its object, and the real subject is a specific court. Recommended single treatment: keep all three rows non-publishing, and open one derived requirement to bind scoped review assertions from named courts to named agencies when the court and agency inventories exist. Do NOT promote chart-00's unbound assertion to a published edge in the meantime."
+    },
+    {
+      "relationship": "Congressional oversight of the executive branch",
+      "occurrence_ids": [
+        "chart-00:line-30:edge",
+        "chart-01:line-120:edge",
+        "chart-01:line-121:edge",
+        "chart-07:line-816:edge",
+        "chart-07:line-817:edge"
+      ],
+      "predicates_used": [
+        "none - 'split' with the oversight product named as a candidate REVIEWS_DECISIONS_OF and explicitly deferred for want of a jurisdictional source (chart-00)",
+        "none - 'unresolved' (chart-01, both chambers)",
+        "none - 'unresolved' (chart-07, both chambers)"
+      ],
+      "resolution": "CONSISTENT ACROSS ALL THREE CHARTS - recorded as a positive finding. Five occurrences of the same relationship and not one agent published an edge; all three gave the same reason, that SPEC 4 requires an explicit jurisdiction or scope on REVIEWS_DECISIONS_OF and no jurisdictional source was retrieved. No reconciliation needed beyond linking the five rows to ONE deferred requirement so that a later pass cannot satisfy it five times."
+    },
+    {
+      "relationship": "Senate advice and consent to appointments (a persisting capability, not an event)",
+      "occurrence_ids": [
+        "chart-00:line-32:edge",
+        "chart-01:line-117:edge",
+        "chart-01:line-118:edge",
+        "chart-04:line-521:edge",
+        "chart-07:line-807:edge"
+      ],
+      "predicates_used": [
+        "CONSENTS_FOR in all five rows - the predicate choice is unanimous"
+      ],
+      "resolution": "The predicate is consistent and all five agents correctly modelled a persisting CAPABILITY rather than a confirmation event, as SPEC 4 requires. Two reconciliations remain. (1) SUBJECT: three different Senate URNs are used across the five rows - see id_collisions; unify before publishing or the capability is published twice. (2) OBJECT GRANULARITY, which is genuinely contested and which I am NOT deciding: chart-01 refused to mint associate-justice seats at all, citing SPEC 3.3's prohibition on manufacturing numbered positions for a collective body, and left the object null; chart-04 minted ONE seat URN, urn:catalyst:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states, for what it states are eight positions; chart-07 left the object null and characterised the class via OPM's PAS appointment code. The owner must set one seat-identity policy for collective bodies; chart-04's single URN for eight seats would otherwise collide with any later per-seat enumeration."
+    },
+    {
+      "relationship": "Presidential nomination and appointment of officers of the United States",
+      "occurrence_ids": [
+        "chart-00:line-31:edge",
+        "chart-02:line-265:edge",
+        "chart-04:line-520:edge",
+        "chart-07:line-806:edge",
+        "chart-07:line-809:edge",
+        "chart-07:line-810:edge"
+      ],
+      "predicates_used": [
+        "NOMINATES_FOR + APPOINTS_TO (chart-00, both objects unbound)",
+        "NOMINATES_FOR only (chart-02, object unbound)",
+        "NOMINATES_FOR only, bound to two judicial seats (chart-04)",
+        "NOMINATES_FOR (chart-07, unbound) and APPOINTS_TO x3 (chart-07, unbound, split by OPM PAS versus PA appointment type)"
+      ],
+      "resolution": "All rows use the right predicates and all correctly model capabilities rather than events, but the PREDICATE SETS differ for the same constitutional clause: chart-04 emits only NOMINATES_FOR for judicial seats while chart-07 emits APPOINTS_TO for judgeships, and chart-00 and chart-07 emit both. Reconcile to one convention - recommended: emit BOTH for every appointment path, because the two capabilities have different conditions (nomination is unconditional, appointment is conditional on Senate consent) and collapsing them is what would let a rejected nominee inherit an unconditional path to office, the exact error INPUT_REVIEW's chart-07 section names. Then de-duplicate: chart-04's two bound judicial NOMINATES_FOR assertions and chart-07's unbound judicial APPOINTS_TO cover overlapping ground and must not both be published as separate facts. Note chart-07's useful refinement, which the others lack: it splits appointment into the PAS class (1,684 PLUM rows) and the PA class (539 PLUM rows) as two DISTINCT capabilities rather than one weaker form of the other."
+    },
+    {
+      "relationship": "Branch placement of organizations",
+      "occurrence_ids": [
+        "chart-01:line-101:edge",
+        "chart-03:line-451:edge",
+        "chart-04:line-510:edge",
+        "chart-05:line-553:edge",
+        "chart-06:line-665:edge"
+      ],
+      "predicates_used": [
+        "IN_SCOPE in every chart that asserts branch placement - 74 assertions in total, unanimous"
+      ],
+      "resolution": "CONSISTENT - recorded as a positive finding. 74 IN_SCOPE assertions resolve to exactly three scope objects (executive-branch 57, judicial-branch 10, legislative-branch 7) and no agent used COMPONENT_OF for branch placement or invented a branch organization. Two deliberate asymmetries the owner should understand rather than 'fix': chart-06 asserts IN_SCOPE for only 6 of its 29 entities, because several of the rest are by statute not agencies of the United States at all; and the fifteen executive departments receive IN_SCOPE but no COMPONENT_OF parent, which is correct - they have no organizational container. ONE SUBJECT-BINDING DEFECT, see containment_issues: chart-05's Federal Reserve row asserts IN_SCOPE for the BOARD OF GOVERNORS while citing GOVMAN's branch classification, which I verified attaches to the SYSTEM entity (EntityId 147), not to the Board."
+    },
+    {
+      "relationship": "Cabinet membership and departmental leadership",
+      "occurrence_ids": [
+        "chart-02:line-205:edge",
+        "chart-02:line-221:edge",
+        "chart-01:line-117:edge",
+        "chart-01:line-109:node-CABINET"
+      ],
+      "predicates_used": [
+        "LEADS(secretary seat -> department, leadership_kind=executive_head) + MEMBER_OF(secretary seat -> org:cabinet) x15 (chart-02)",
+        "no edge - 'split', with consent redirected to individual Seats and the Cabinet made a view concept (chart-01)"
+      ],
+      "resolution": "Both agents got the hard part right and identically: neither let an appointment-consent or leadership edge terminate on an institution called 'Cabinet', and both insisted the real objects are individual Seats - which is what INPUT_REVIEW's chart-01 note requires. The unresolved part is whether org:us-federal:cabinet exists as the object of those fifteen MEMBER_OF assertions at all; escalated in id_collisions and refused_merges. If the owner decides it does not, the fifteen MEMBER_OF assertions must be re-dispositioned while the fifteen LEADS assertions stand unaffected - they do not depend on the Cabinet."
+    }
+  ],
+  "containment_issues": [
+    {
+      "issue": "NO CYCLES AND NO DOUBLE PARENTS - the two hard acyclicity checks PASS",
+      "occurrences": [],
+      "resolution": "Programmatic check over all 47 proposed COMPONENT_OF assertions across the eight charts, assembled into one graph: zero cycles, and zero entities with more than one distinct immediate parent. SPEC 4's acyclicity requirement for immediate administrative containment is satisfied by the proposal set as it stands. Recorded so the owner has the negative result on the record. No action.",
+      "evidence": [
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-00.json",
+          "locator": "all eight proposals' relations[].proposed_assertions where predicate='COMPONENT_OF' (47 assertions), assembled and traversed",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the assembled containment graph is acyclic and single-parented across all eight charts. This is a property of the PROPOSALS, not a claim about the real government."
+        }
+      ]
+    },
+    {
+      "issue": "ALL TWENTY RETAINED chart-03 CONTAINMENT EDGES ARE CORROBORATED AT THE IMMEDIATE LEVEL BY THE REGISTRY",
+      "occurrences": [
+        "chart-03:line-298:edge",
+        "chart-03:line-299:edge",
+        "chart-03:line-300:edge",
+        "chart-03:line-312:edge",
+        "chart-03:line-313:edge",
+        "chart-03:line-325:edge",
+        "chart-03:line-326:edge",
+        "chart-03:line-341:edge",
+        "chart-03:line-342:edge",
+        "chart-03:line-343:edge",
+        "chart-03:line-344:edge",
+        "chart-03:line-345:edge",
+        "chart-03:line-359:edge",
+        "chart-03:line-360:edge",
+        "chart-03:line-371:edge",
+        "chart-03:line-382:edge",
+        "chart-03:line-394:edge",
+        "chart-03:line-395:edge",
+        "chart-03:line-414:edge",
+        "chart-03:line-415:edge",
+        "chart-03:line-416:edge",
+        "chart-03:line-417:edge"
+      ],
+      "resolution": "Independently adjudicated against the registry's parent_id in this pass, as the task requires, and every one matches at one level with no skipped intermediate: CDC 44, FDA 199, NIH 353 -> HHS 221; IRS 254, Mint 513 -> Treasury 497; OSHA 386, BLS 272 -> Labor 271; TSA 494, Secret Service 465, ICE 503, CBP 501, FEMA 166 -> DHS 227; USPTO 402, Census 42 -> Commerce 54; FAA 159 -> DOT 492; Forest Service 209 -> Agriculture 12; BLM 275, NPS 362 -> Interior 253; FBI 160, ATF 19, DEA 116, Marshals 512 -> Justice 268. No action; recorded as the positive result of the adjudication.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "parent_id on records 44, 199, 353, 254, 513, 386, 272, 494, 465, 503, 501, 166, 402, 42, 159, 209, 275, 362, 160, 19, 116, 512, each compared against the child_ids array of its asserted parent",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes immediate, reciprocated parent-child relationships in the registry for all twenty-two retained containment assertions. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ]
+    },
+    {
+      "issue": "EOP containment: only 3 of 10 proposed COMPONENT_OF edges are corroborated by the registry, and 2 target organizations the registry does not carry at all",
+      "occurrences": [
+        "chart-02:line-241:edge",
+        "chart-02:line-242:edge",
+        "chart-02:line-244:edge",
+        "chart-02:line-246:edge",
+        "chart-02:line-247:edge",
+        "chart-02:line-248:edge",
+        "chart-02:line-250:edge",
+        "chart-02:line-252:edge",
+        "chart-02:line-253:edge",
+        "chart-02:line-243:edge"
+      ],
+      "resolution": "A finding no single-chart pass surfaces, because it requires enumerating the registry's EOP children against the chart's proposed edges. Record 538's child_ids are exactly [2, 92, 93, 390, 611, 612, 613]. So of chart-02's ten COMPONENT_OF -> EOP assertions: THREE are registry-corroborated (Office of Administration = record 2, Council on Environmental Quality = 92, Office of National Drug Control Policy = 390); FOUR target organizations the registry carries with parent_id NULL (White House Office 487, OMB 280, OSTP 464, USTR 491); and TWO target organizations the registry carries NO record for at all (Council of Economic Advisers, Office of the Vice President). This is NOT a finding that chart-02 is wrong - the registry caveat cuts the other way, and a null parent_id is registry silence, demonstrated by the fact that all fifteen executive departments also carry parent_id null. It IS a finding that seven of the ten edges rest on statute and PLUM rather than on the registry, and that the two weakest (CEA, OVP) should carry the lowest confidence in the ledger. Separately, chart-02 correctly WITHHELD the eleventh edge: the NSC containment is unsupported by three authorities, which I confirmed - record 368 has parent_id null and 368 is absent from record 538's child_ids - and the row emits only ADVISES. COVERAGE NOTE for INPUT_REVIEW's 'recheck the current EOP component list': the registry lists four EOP children no chart draws - Counsel to the President (93), Intellectual Property Enforcement Coordinator Office (611), National Space Council (612) and Office of the National Cyber Director (613).",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=538 child_ids=[2, 92, 93, 390, 611, 612, 613]; record 2 parent_id=538; record 92 parent_id=538; record 390 parent_id=538; record 487 ('The White House Office') parent_id=null; record 280 ('Management and Budget Office') parent_id=null; record 464 ('Science and Technology Policy Office') parent_id=null; record 491 ('Trade Representative, Office of United States') parent_id=null; record 368 ('National Security Council') parent_id=null and absent from 538's child_ids; and full-array scans returning no record for the Council of Economic Advisers or the Office of the Vice President",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes precisely which of the proposed EOP containment edges the registry corroborates, which it is silent on, and which organizations it does not carry. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ]
+    },
+    {
+      "issue": "Chamber-to-Congress containment: GOVMAN nests the chambers, the Federal Register registry does not",
+      "occurrences": [
+        "chart-01:line-70:edge",
+        "chart-01:line-71:edge"
+      ],
+      "resolution": "An authority disagreement that only a cross-chart pass sees, because the chamber URNs differ between charts. GOVMAN nests both chambers under Congress (SubEntityLevelOne EntityId 202 ParentId 70 for the Senate, EntityId 72 ParentId 70 for the House). The registry does not and cannot: it carries the House as record 502 with parent_id null and carries no Congress record at all. Resolve in favour of GOVMAN, which the task brief names as the best authority for branch placement and the existence of units, and record the registry as silent rather than contradicting. Note the consequence of the URN collision: these two COMPONENT_OF assertions currently point at urn:catalyst:org:us-federal:congress-of-the-united-states from ':senate' and ':house-of-representatives', so they must be rewritten when the chamber URNs are unified.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "SubEntityLevelOne EntityId=\"202\" ParentId=\"70\" 'The Senate'; SubEntityLevelOne EntityId=\"72\" ParentId=\"70\" 'The House of Representatives'; Entity EntityId=\"70\" ParentId=\"0\" 'Congress'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual's nesting of both chambers under Congress. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=502 'U.S. House of Representatives' parent_id=null; full-array scans returning no record named 'Senate' and none named 'Congress'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry supplies no chamber-to-Congress containment, and no Congress record to be a parent. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ]
+    },
+    {
+      "issue": "Legislative support agencies: one of six siblings receives an immediate parent and the registry corroborates none of them",
+      "occurrences": [
+        "chart-01:line-101:edge"
+      ],
+      "resolution": "chart-01 split one arrow into six IN_SCOPE assertions plus exactly ONE COMPONENT_OF - the Congressional Budget Office to Congress - plus one narrowly scoped GOVERNS. Verified: the registry gives every one of these bodies parent_id null (CBO 81, GAO 213, GPO 217, Architect of the Capitol 27, Library of Congress 277) and carries no record for the U.S. Botanic Garden at all, so the registry corroborates the CBO containment no more than the five absences. chart-01's basis for the asymmetry is statutory and is the right kind of basis: 2 U.S.C. 601(a)(1), 'There is established an office of the Congress to be known as the Congressional Budget Office'. Resolution: accept the asymmetry as sourced rather than normalising it, and record the other five as having NO immediate parent pending their own statutory check - 31 U.S.C. 702(a) in particular, which chart-01 cites as making GAO an instrumentality independent of the executive departments, is not a containment statement about Congress. Two further items for the owner: chart-01's GOVERNS assertion introduces urn:catalyst:org:us-federal:joint-committee-on-the-library, which has no node occurrence in any chart and so no ledger row; and that assertion is correctly scoped to staff direction and personnel approval only, NOT to general control of the Botanic Garden.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=81 (CBO) parent_id=null; record id=213 (GAO) parent_id=null; record id=217 (GPO) parent_id=null; record id=27 (Architect of the Capitol) parent_id=null; record id=277 (Library of Congress) parent_id=null with 3 child_ids; full-array scan for 'Botanic' returning no record",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry assigns no parent to any of the five bodies and carries no Botanic Garden record. Per the registry caveat this neither supports nor refutes the statutory CBO containment. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        }
+      ]
+    },
+    {
+      "issue": "Two corrected skipped levels introduce intermediate organizations that no chart draws",
+      "occurrences": [
+        "chart-03:line-358:edge",
+        "chart-03:line-438:edge",
+        "chart-03:line-437:edge"
+      ],
+      "resolution": "Both corrections are sound and both are cross-chart relevant because they add entities to the spine with no occurrence row. (1) Commerce -> National Weather Service skipped NOAA; chart-03 inserted urn:catalyst:org:us-federal:national-oceanic-and-atmospheric-administration and I corroborated the intermediate level - registry record 361 (NOAA) has parent_id 54 (Commerce). Note the registry's limit, which chart-03 stated honestly: it carries NO record for the National Weather Service and lists NOAA's child_ids as empty, so the registry under-represents sub-bureau depth and its silence is not a denial. (2) Defense -> Space Force skipped the Department of the Air Force, and separately mis-typed the Space Force as a military department; chart-03 corrected it to COMPONENT_OF the Department of the Air Force. I independently confirmed chart-03's stated sourcing gap: the string 'Space Force' appears ZERO times in the entire 7.8 MB GOVMAN 2025 XML and no registry record exists for it, so this entity and this edge rest on statute alone (chart-03 cites 10 U.S.C. 9081(a); not re-retrieved here). (3) Defense -> Marine Corps likewise skipped the Department of the Navy, and GOVMAN corroborates the correction directly: the Marine Corps is SubEntityLevelTwo EntityId 275 with ParentId 205, the Department of the Navy. ACTION: give NOAA its own entity row in the seed - it is now a parent in the containment graph with no occurrence backing it - and flag the Space Force row as the lowest-confidence containment assertion in the set.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=361 'National Oceanic and Atmospheric Administration' parent_id=54 (Commerce Department), child_ids=[]; full-array scan for 'Weather' returning no record; full-array scan for 'Space Force' returning no record",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes NOAA's immediate parent, and establishes the registry carries neither the National Weather Service nor the Space Force. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "SubEntityLevelTwo EntityId=\"275\" ParentId=\"205\" AgencyName 'United States Marine Corps', nested under SubEntityLevelOne EntityId=\"205\" ParentId=\"114\" 'Department of the Navy'; and a full-file search of GOVMAN-2025-12-31.xml for 'Space Force' returning zero occurrences",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Marine Corps sits inside the Department of the Navy in the official handbook, and establishes the handbook contains no mention of the Space Force. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        }
+      ]
+    },
+    {
+      "issue": "Federal Reserve: the aggregate holds the canonical id but the only placement assertion names the component, and the cited locator attaches to the aggregate",
+      "occurrences": [
+        "chart-05:line-578:node-FED",
+        "chart-05:line-553:edge"
+      ],
+      "resolution": "A subject-binding mismatch inside one chart that matters to the whole spine because it leaves an entity asserted-but-unnamed and an entity named-but-unasserted. The node declares urn:catalyst:org:us-federal:federal-reserve-system as canonical, yet the only assertion the chart emits for it is an IN_SCOPE whose SUBJECT is urn:catalyst:org:us-federal:board-of-governors-of-the-federal-reserve-system - an organization with no node occurrence anywhere in the eight charts. The assertion's qualifier cites GOVMAN's branch classification, and I verified that classification attaches to <Entity EntityId=\"147\"> whose AgencyName is 'Federal Reserve System', not to the Board, which GOVMAN publishes only as a leadership-table heading beneath it. So as drafted the branch placement is asserted of an entity the cited locator does not classify. Resolution for the owner: either re-bind the IN_SCOPE subject to the System, matching the locator, or keep the Board as subject and cite an authority that classifies the BOARD. Either way the Board needs its own entity row, since it is currently a subject with no declaration. Do not merge the two - see refused_merges.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Entity EntityId=\"147\" ParentId=\"0\" SortOrder=\"51\"> with <Category>Executive Branch: Independent Agencies and Government Corporations</Category> and <AgencyName>Federal Reserve System</AgencyName>; the Board of Governors appears beneath it only as a <LeaderShipTable><Heading>Board of Governors</Heading>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual attaches the executive-branch classification to the System entity and publishes the Board as a leadership grouping rather than as a separately classified entity. GOVMAN is the official handbook published by the Office of the Federal Register; its hierarchy is a publication structure. The 2025 edition identifier is an edition, not a per-record verification date."
+        }
+      ]
+    },
+    {
+      "issue": "Farmer Mac is drawn as a sibling of the Farm Credit System that statute places it inside, and no containment edge was emitted either way",
+      "occurrences": [
+        "chart-06:line-705:node-FAMC",
+        "chart-06:line-706:node-FARMER_MAC",
+        "chart-06:line-665:edge"
+      ],
+      "resolution": "chart-06 identified the defect and declined to assert it, which is the right order of operations, but the result is a containment GAP the owner should see: chart-06 reports that 12 U.S.C. 2002(a) enumerates the Federal Agricultural Mortgage Corporation as part of the Farm Credit System, while the chart places the two as siblings in the same display group and the proposal emits NO COMPONENT_OF between them. Resolution: open a containment requirement for FARMER_MAC -> Farm Credit System, conditional on re-retrieving 12 U.S.C. 2002(a), which I did NOT retrieve in this pass. Note the registry cannot help: it carries no record for the Farm Credit System at all, so the containment cannot be adjudicated from the registry in either direction. Also note the aggregate's own nature - chart-06 describes the System as a statutory system of chartered institutions with no single charter and no single leadership seat, so COMPONENT_OF into it should carry an explicit scope qualifier.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "full-array scan returning no record named 'Farm Credit System'; record id=154 'Farm Credit Administration' parent_id=null; record id=156 'Farm Credit System Insurance Corporation' parent_id=null",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry carries the System's regulator and insurer but not the System, so registry parent_id cannot adjudicate this containment. Registry caveat recorded in MANIFEST.json and re-confirmed here: the registry publishes no as-of date, includes abolished bodies with no status flag, and routinely carries nested bodies with parent_id=null (independently verified in this pass: CBO id 81, GAO id 213, GPO id 217, Architect of the Capitol id 27, U.S. House of Representatives id 502 and all fifteen executive departments all carry parent_id=null). Absence or a null parent is therefore registry silence, never a denial."
+        },
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-06.json",
+          "locator": "nodes[occurrence_id='chart-06:line-705:node-FAMC'].rationale quoting 12 U.S.C. 2002(a)'s enumeration, which includes the Federal Agricultural Mortgage Corporation",
+          "observed_on": "2026-10-05",
+          "establishes": "Records the statutory basis the chart-06 agent cited for the containment it declined to assert. LIMITATION: 12 U.S.C. 2002(a) was not re-retrieved in this pass."
+        }
+      ]
+    },
+    {
+      "issue": "Twenty-four entities are referenced as assertion subjects or objects with no node occurrence to carry their ledger row",
+      "occurrences": [
+        "chart-01:line-101:edge",
+        "chart-01:line-118:edge",
+        "chart-02:line-205:edge",
+        "chart-02:line-221:edge",
+        "chart-03:line-358:edge",
+        "chart-03:line-434:edge",
+        "chart-03:line-435:edge",
+        "chart-03:line-436:edge",
+        "chart-04:line-489:edge",
+        "chart-04:line-520:edge",
+        "chart-04:line-521:edge",
+        "chart-05:line-553:edge",
+        "chart-07:line-797:edge"
+      ],
+      "resolution": "Cross-chart enumeration of every canonical id that appears in a proposed assertion but in no node row. Twenty-four were found: the fourteen executive-department secretary Seats plus the Attorney General's Cabinet membership (chart-02); Chief Justice and Associate Justice Seats (chart-01, chart-04); the Joint Committee on the Library (chart-01); NOAA, the United States Army, the United States Navy and the United States Air Force (chart-03); the United States Court of Appeals for the Federal Circuit (chart-04); the Board of Governors of the Federal Reserve System (chart-05); and the aggregate United States Courts of Appeals (chart-07, which should NOT be minted - see id_collisions). This is expected for a 'split' disposition and is not an error, but SPEC 11.3's seed structure needs an entities/seats row for each one before any of these assertions can be applied, and SPEC 11.2 wants each traceable. ACTION: generate declaration rows for the twenty-three that survive, and mark each as introduced-by-split with the originating occurrence_id so provenance is not lost.",
+      "evidence": [
+        {
+          "authority": "prior-grounding-proposal",
+          "source_url": "docs/grounding/proposals/chart-02.json",
+          "locator": "set difference between all proposed_assertions[].subject_canonical_id / object_canonical_id across the eight proposals and the set of all nodes[].proposed_canonical_id",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the twenty-four introduced identifiers. This is a property of the proposal set, not a claim about the government."
+        }
+      ]
+    }
+  ],
+  "notes": "WHAT WAS DONE. All eight chart proposals were read in full (232 node occurrences, 166 relation occurrences, 40 proposed view groups, 76 cross-chart candidate rows). Every claim used here as merge or refusal evidence was re-adjudicated against the two local authority snapshots I could read directly - the 473-record Federal Register agency registry and the 7.8 MB United States Government Manual 2025 XML - rather than taken from the prior proposals' prose. Where a load-bearing claim rested on a web source I did not re-retrieve (12 CFR 1201.1, 12 U.S.C. 2002(a), 12 U.S.C. 1717(a)(2), 10 U.S.C. 9081(a), 2 U.S.C. 601(a)(1), 2 U.S.C. 1801a, Pub. L. 115-254), the evidence item says so explicitly and the entry is flagged. No officeholder, vacancy, dissolution date or litigation status is asserted anywhere in this file.\n\nHEADLINE RESULT. The eight isolated agents converged far more than they diverged: 26 canonical identifiers were independently minted identically by two or more agents, and every one of those 26 was confirmed in this pass to denote a single entity - there is NOT ONE case of two agents minting the same URN for different entities. All divergence runs the other way: six referents received more than one URN, and those are the six id_collisions rows.\n\nTHE FOUR FINDINGS THAT ONLY A CROSS-CHART PASS PRODUCES. (1) The chart-04 / chart-07 appellate conflict: the same GOVMAN record (SubEntityLevelOne EntityId 82) was typed a Taxon by one agent, who deliberately refused to hang an authority predicate on it, and an Organization by another, who published one. One referent cannot be both, and only one of the two models can carry the assertion. (2) The Cabinet conflict: chart-02 minted it as an Organization and hung sixteen assertions on it; chart-01 refused to make it an entity at all. Both verified the same negative. Escalated, not decided. (3) The EOP containment audit: enumerating registry record 538's child_ids against chart-02's ten proposed COMPONENT_OF edges shows only three corroborated, four resting on registry silence, and two targeting organizations the registry does not carry - plus four registry-listed EOP children that no chart draws. (4) The chart-07 'Lower Courts' scope error: its Taxon is named after GOVMAN's Lower Courts grouping but its rationale also describes it as the non-Supreme federal courts, and GOVMAN files three of chart-04's courts under a SEPARATE 'Special Courts' entity, so the two readings are not coextensive.\n\nTHE TRAPS INPUT_REVIEW NAMED - ALL HELD. The reused display ids FIN and OTHER stayed as four distinct per-chart namespaced view groups and none became an institution. No view id collides with any entity id and no view id is reused across charts (both checked programmatically, both pass). The aggregate-versus-component separations held: Federal Reserve System versus Board of Governors versus FOMC versus the twelve Reserve Banks; Department of the Navy versus the Navy service versus the Marine Corps; the independent Office of Special Counsel versus any DOJ-appointed special counsel; the International Trade Commission versus the Court of International Trade versus the International Trade Administration. The health agencies in chart-01's cross-reference group DO merge with chart-03's HHS components - on shared Federal Register ids 44, 199 and 353, reciprocated in record 221's child_ids - while the two display GROUPS and the department itself stay three distinct objects.\n\nWHERE I REFUSED A MERGE BOTH AGENTS WANTED. chart-00 and chart-05 both proposed at 'high' confidence that their IND display groups 'should resolve to the SAME view construct', and chart-00 and chart-06 proposed the same for GSE. I refused both: SPEC 3.4 namespaces display ids per view, the memberships differ, and in the GSE case the two occurrences were not even given the same disposition (view_only versus split-into-taxa). The chart-00 navigation arrows belong in view configuration as links to the expansion charts, which is what they are.\n\nOUT-OF-NAMESPACE IDENTIFIER, FLAGGED NOT RESOLVED. chart-00:line-12:node-Constitution proposes urn:catalyst:authority:us-federal:constitution-of-the-united-states. The type segment 'authority' is not one of SPEC 3.2's nine entity types, and the chart-00 agent said so plainly - it offered the string only to reserve a stable identifier should the owner add a legal-instrument type. Until then the Constitution's correct carriers are the authority_ref qualifier on assertions and EvidenceRecord citations, not an entity. Three charts additionally embed Article I / II / III citations inside display labels, so whatever representation the owner chooses must serve chart-00, chart-01, chart-02 and chart-04 consistently. I did not mint an alternative identifier.\n\nWHAT I DID NOT DECIDE, AND WHY. Six entries carry requires_human_review=true or an explicit escalation: the apex federal scope (blocked on whether it should exist at all, since SPEC 4 has no Scope->Scope predicate); the chart-02 'Federal Judiciary' occurrence (no source defines the term, and chart-01 itself rated it only medium); the House canonical name (no authority writes either proposed form); the Cabinet's existence as an entity; the courts-of-appeals type conflict; and the Freddie Mac merge, whose load-bearing regulation I did not re-retrieve. Deciding any of these silently would destroy identity information that is currently still recoverable. An honest escalation is the correct outcome.\n\nNEXT ACTIONS, IN DEPENDENCY ORDER. (a) Settle the apex-scope existence question, then its slug. (b) Settle the Cabinet question, since sixteen chart-02 assertions depend on it. (c) Settle the courts-of-appeals type, since it determines whether chart-07:line-797:edge publishes at all. (d) Unify the Congress, Senate and House URNs and rewrite the four relation rows that reference the losing forms. (e) Pick one view-id spelling and rewrite both emission sites for all 21 affected groups. (f) Generate declaration rows for the 23 entities currently referenced only inside split assertions. (g) Re-retrieve the seven web citations flagged above before any entry depending on them is accepted."
+}
