@@ -12,6 +12,9 @@ tested; the domain model, the seed import, the eight views and the projector's m
 written yet. See [the first acceptance gate](#the-first-acceptance-gate) for the bar that still
 has to be met.
 
+**Start here:** [`SESSION_STATUS.md`](SESSION_STATUS.md) to resume · [`ROADMAP.md`](ROADMAP.md)
+for the long arc · [`docs/adr/`](docs/adr/) for why anything is the way it is.
+
 ## What this is
 
 The repository hosts **Catalyst Spine**: a PostgreSQL-authoritative institutional spine, a
