@@ -1,7 +1,9 @@
 # Status — where the project is
 
 **Updated:** 2026-10-05
-**Phase:** pre-implementation. Decisions and grounding in progress; no application code yet.
+**Phase:** scaffold running. The health/projection-status contract, the stone-capture path, the k8s
+topology and the architectural invariants are real and tested; the domain model, the seed import, the
+eight views and the projector's mapping are not written yet.
 
 A follow-along index. For the architecture, read the [README](../README.md); for decisions, read
 [`adr/`](adr/).
@@ -28,6 +30,7 @@ A follow-along index. For the architecture, read the [README](../README.md); for
 | **Medallion layers** | stone → bronze → (iron, reserved) → silver → gold. Closed enum, missing layer is a hard error; stone is content-addressed, gold is PG rows (ADR-0012) |
 | **Ingestion** | `congress-wtf` v0 now: Dagster runs the triggers + stone capture, **outside** the spine's dependency set (ADR-0013) |
 | **Task runner** | Makefile canonical — SPEC §16 names the targets and §17.1 gates on them. No Taskfile |
+| **Web UI shape** | Modular monolith: `packages/web` is the shell, a package's UI lives at `packages/<pkg>/web`, mounted by a typed registry. `catalyst-ui` from npm at an exact version, subpaths only. Typed API client generated from a committed OpenAPI schema (ADR-0015) |
 | **Handoff dir** | To be retired after conversion ([migration plan](handoff-migration-plan.md)) |
 
 ## In flight
@@ -65,7 +68,9 @@ diffing published state** rather than hand-emitted, or second-order consequences
 | URN vs dereferenceable `https` IRI for minted IDs | ADR-0005 item 1 | **Irreversible after publication.** IDs are immutable by design. |
 | SHACL vs ShEx | ADR-0005 item 4 | Pick one; maintaining both is explicitly rejected |
 | **Three PostgreSQL roles are not provisionable** | ADR-0006 | SPEC §15 requires separate migration/app/projector roles; the CNPG claim exposes only `database`/`owner`. This is the DB-level boundary stopping the projector writing canonical rows |
-| Stage vocabularies: fold into ADR-0010 or file as ADR-0015 | open question to owner | Mechanism is settled (versioned definition + rule artifact + config activation); only the filing is open. ADR-0011 is now taken by MVP scope |
+| Stage vocabularies: fold into ADR-0010 or file under **the next free ADR number** | open question to owner | Mechanism is settled (versioned definition + rule artifact + config activation); only the filing is open. 0011 is MVP scope, **0015 is the frontend architecture**, 0016 is seat identity — so the earmark in this row is stale and the number must be re-picked when it is filed |
+| **Every API endpoint needs a Pydantic response model** | ADR-0015 §6 | All four scaffold handlers return `dict[str, Any]`, so `app.openapi()` emits zero component schemas and the generated TS client would be `Record<string, unknown>`. Due with Milestone B's endpoints; gated by `make check` |
+| **`make check` type-checks no TypeScript** | ADR-0015 §8 | `packages/web` has a `lint` script that no gate invokes, and there is no `.github/workflows/` yet. Until both are wired, the UI is unchecked in CI |
 
 **Resolved 2026-10-05:** derivation engine (parameterized SQL in-process, no engine in P0 — ADR-0009);
 interval arithmetic (pushed to the stored layer via `end_openness`); the §9.2 atomicity question
@@ -92,11 +97,17 @@ is not duplicating one.
 
 ## Not started
 
-- Any application code.
-- `packages/catalyst-spine/` — awaits the design doc and implementation plan.
-- `packages/congress-wtf/` — **v0 starts now** (ADR-0013). The *seam* is still gated on step 3; the *capture* is not.
-- `k8s/` — awaits ADR-0006.
-- `git init`. Worth doing **before** the `SPEC.md` conversion, so history preserves the original.
+- The domain model, the command boundary, the seed import, and the projector's mapping —
+  `packages/catalyst-spine/` holds the API/CLI/projector scaffold only.
+- The eight views, search, bounded expansion, inspectors, the state panel and the manual editor.
+  `packages/web/` is a health-and-revision page, deliberately not a mocked graph.
+- `packages/catalyst-spine/web/` — the spine's UI module, per ADR-0015. Not created.
+- `packages/congress-wtf/web/` — deliberately not created; ADR-0015 §3 names the trigger.
+- The generated TS API client, and the Pydantic response models it needs (ADR-0015 §6).
+- `.github/workflows/ci.yml`. Nothing runs `make check` outside a developer's shell or Tilt's
+  manual `check` button.
+- A production (static-asset) web image. The current image runs the Vite dev server, which is what
+  §17.1 needs and no more.
 
 ## The gate we are building toward
 

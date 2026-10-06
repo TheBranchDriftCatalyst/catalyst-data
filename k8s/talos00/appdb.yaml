@@ -50,7 +50,7 @@ spec:
   # 5Gi is the XRD default and is generous here: the MVP seed is 232 source node
   # occurrences and 166 arrows (docs/grounding/). The growth is in append-only history
   # — evidence records, assertions, fact versions — not in entity count.
-  storageSize: 5Gi
+  storageSize: 64Gi
   # local-path = the node's NVMe. Postgres never goes on NFS in this cluster: every
   # commit is a WAL fsync, which on NFS is a network round trip to the Synology.
   # Durability comes from streaming replication plus barman backups.
@@ -90,4 +90,4 @@ spec:
 
   resources:
     requestsCpu: 50m
-    requestsMemory: 256Mi
+    requestsMemory: 4Gi

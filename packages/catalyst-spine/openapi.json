@@ -1,0 +1,334 @@
+{
+  "components": {
+    "schemas": {
+      "GraphProbe": {
+        "description": "Neo4j reachability.\n\nDeliberately `available` rather than `ok`: this probe never gates readiness, and\nnaming it `ok` would invite someone to AND it into a health check. An unavailable\ngraph degrades the product; it does not break it (ADR-0001).",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Failure reason, credentials redacted.",
+            "title": "Error"
+          },
+          "projection_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectionState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "uri"
+        ],
+        "title": "GraphProbe",
+        "type": "object"
+      },
+      "GraphResponse": {
+        "description": "`/health/graph` \u2014 always 200, even when the graph is down.\n\nAn unavailable graph is a *reported condition*, not a failed request: the caller\nneeds to read \"unavailable\" without handling an error.",
+        "properties": {
+          "graph": {
+            "$ref": "#/components/schemas/GraphProbe"
+          }
+        },
+        "required": [
+          "graph"
+        ],
+        "title": "GraphResponse",
+        "type": "object"
+      },
+      "LiveResponse": {
+        "description": "`/health/live` \u2014 process liveness. Makes no dependency calls, by contract.",
+        "properties": {
+          "status": {
+            "description": "Always 'live' if the process is answering.",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "LiveResponse",
+        "type": "object"
+      },
+      "PostgresProbe": {
+        "description": "PostgreSQL reachability. `ok` gates readiness.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Failure reason, credentials redacted. Null when ok.",
+            "title": "Error"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "ok": {
+            "description": "True when a trivial query succeeded.",
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          }
+        },
+        "required": [
+          "ok",
+          "host"
+        ],
+        "title": "PostgresProbe",
+        "type": "object"
+      },
+      "ProjectionState": {
+        "description": "How the Neo4j projection stands relative to PostgreSQL.\n\nAn enum rather than a free string so a consumer can exhaustively switch, and so a\ntypo becomes a validation error instead of a silently-unhandled branch.",
+        "enum": [
+          "not_initialised",
+          "current",
+          "lagging",
+          "unavailable",
+          "epoch_mismatch"
+        ],
+        "title": "ProjectionState",
+        "type": "string"
+      },
+      "ProjectionStatus": {
+        "description": "`/v1/projection-status` \u2014 the two-revision contract, typed.\n\nThis is the model that makes ADR-0001 observable. Every consumer can tell \"saved\"\nfrom \"visible in the graph\" without guessing, which is what lets the UI say\n\"saved; graph updating\" instead of either lying or blocking.",
+        "properties": {
+          "authoritative_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PostgreSQL's committed revision. THE canonical one.",
+            "title": "Authoritative Revision"
+          },
+          "dataset_epoch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UUID identifying this dataset incarnation. A changed epoch invalidates cursors.",
+            "title": "Dataset Epoch"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Human-readable explanation. Never load-bearing \u2014 parse the fields, not this.",
+            "title": "Detail"
+          },
+          "lag": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "authoritative_revision - projection_revision, or null when either is unknown.",
+            "title": "Lag"
+          },
+          "projection_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The revision Neo4j has actually applied. May trail the authoritative one.",
+            "title": "Projection Revision"
+          },
+          "projection_state": {
+            "$ref": "#/components/schemas/ProjectionState"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "projection_state"
+        ],
+        "title": "ProjectionStatus",
+        "type": "object"
+      },
+      "ReadyResponse": {
+        "description": "`/health/ready` \u2014 readiness for canonical reads and commands.\n\nDepends on PostgreSQL ONLY. Neo4j is reported separately at `/health/graph` and\nmust never influence this answer.",
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "postgres": {
+            "$ref": "#/components/schemas/PostgresProbe"
+          },
+          "status": {
+            "description": "'ready' | 'not_ready'",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "postgres",
+          "note"
+        ],
+        "title": "ReadyResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "PostgreSQL is authoritative. Neo4j is a disposable, rebuildable projection. Every graph response declares both revisions so lag is visible rather than silent.",
+    "summary": "Evidence-backed institutional map of the US federal government",
+    "title": "Catalyst Spine",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health/graph": {
+      "get": {
+        "description": "Neo4j availability and projection state.\n\nAlways returns 200. An unavailable graph is a reported condition, not a failed\nrequest \u2014 the caller needs to be able to read \"unavailable\" without handling an\nerror. The UI shows the canvas as unavailable and keeps search, inspection, and\ncommands working.",
+        "operationId": "health_graph_health_graph_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Graph",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "description": "Process liveness. Makes no dependency calls, by contract.\n\nIf this touched PostgreSQL, a database blip would get the pod killed and\nrestarted, which fixes nothing and loses the in-flight work.",
+        "operationId": "health_live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Live",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Readiness for canonical reads and commands. PostgreSQL only.\n\nSPEC \u00a715: when PostgreSQL is unavailable, readiness fails and mutations fail\nwithout a receipt or a commit claim. Neo4j is reported separately and never\naffects this answer.",
+        "operationId": "health_ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Ready",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/projection-status": {
+      "get": {
+        "description": "Authoritative revision versus applied graph revision, with lag.\n\nThis endpoint is the reason ADR-0001 is implementable: every consumer can tell\n\"saved\" from \"visible in the graph\" without guessing. SPEC \u00a79.3 forbids a\nprojection timeout turning a committed command into a failed mutation, and this\nis how a caller distinguishes the two.",
+        "operationId": "projection_status_v1_projection_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectionStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Projection Status",
+        "tags": [
+          "projection"
+        ]
+      }
+    }
+  }
+}

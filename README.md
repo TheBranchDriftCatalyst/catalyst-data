@@ -74,7 +74,7 @@ gov-os/
 └── packages/
     ├── catalyst-spine/       # the spine: API, projector, CLI
     ├── congress-wtf/         # v0 — Dagster ingestion triggers + stone capture (ADR-0013)
-    └── web/                  # React + Cytoscape explorer (Vite dev server)
+    └── web/                  # React + Cytoscape explorer — the central UI shell (ADR-0015)
 ```
 
 See [`k8s/README.md`](k8s/README.md) for which overlay is applied by what, and for the
@@ -101,6 +101,7 @@ cluster-specific gotchas that are easier to read about than to rediscover.
 | [0012](docs/adr/0012-layer-vocabulary.md) | Layer vocabulary, addressing, and the upstream mapping | Proposed |
 | [0013](docs/adr/0013-congress-wtf-v0-dagster-ingestion.md) | `congress-wtf` v0: Dagster runs the ingestion triggers | Proposed |
 | [0014](docs/adr/0014-event-kinds-and-person-activity.md) | Three event kinds, and the Person-activity predicates | Proposed |
+| [0015](docs/adr/0015-modular-frontend-architecture.md) | Modular-monolith web UI: `packages/web` is the shell, packages own `packages/<pkg>/web` | Proposed |
 
 `Proposed` means the direction is settled but named specifics await verification; each such ADR
 lists its open items.

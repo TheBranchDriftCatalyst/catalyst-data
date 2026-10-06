@@ -72,13 +72,32 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: ["ALL"] }
-          readinessProbe:
-            # An open port says nothing about whether the database will answer.
+          # MEASURED, not guessed: `cypher-shell ... RETURN 1` takes 0.93-1.17s in
+          # this pod, because every invocation spawns a JVM. Kubernetes' default
+          # timeoutSeconds is 1 — so the original probe was a coin flip against its
+          # own runtime and flapped, logging "command timed out after 1s" while the
+          # database was perfectly healthy. A flapping readiness probe eventually
+          # pulls a healthy pod out of service, which is worse than no probe.
+          #
+          # The query probe is still the right check — an open port says nothing
+          # about whether the database will ANSWER. So: keep it, give it real
+          # headroom, and spawn fewer JVMs.
+          startupProbe:
+            # Owns the slow first boot, so readiness does not have to carry an
+            # arbitrary initialDelaySeconds. 30 x 10s = up to 5 minutes to start.
             exec:
               command: ["cypher-shell", "-u", "neo4j", "-p", "spine_dev_only", "RETURN 1"]
-            initialDelaySeconds: 20
             periodSeconds: 10
-            failureThreshold: 12
+            timeoutSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: ["cypher-shell", "-u", "neo4j", "-p", "spine_dev_only", "RETURN 1"]
+            # 10s against a ~1s runtime. periodSeconds 30 rather than 10 because a
+            # JVM spawn every 10s, forever, is real CPU spent to learn nothing new.
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
           resources:
             requests: { cpu: 100m, memory: 1Gi }
             limits: { cpu: "2", memory: 2Gi }

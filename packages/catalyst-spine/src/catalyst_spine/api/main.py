@@ -19,11 +19,20 @@ for a projection outage, which is exactly backwards.
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from fastapi import FastAPI, Response, status
 
 from catalyst_spine import __version__
+from catalyst_spine.api.schemas import (
+    GraphProbe,
+    GraphResponse,
+    LiveResponse,
+    PostgresProbe,
+    ProjectionState,
+    ProjectionStatus,
+    ReadyResponse,
+)
 from catalyst_spine.settings import settings
 
 app = FastAPI(
@@ -37,18 +46,18 @@ app = FastAPI(
 )
 
 
-@app.get("/health/live", tags=["health"])
-async def health_live() -> dict[str, Any]:
+@app.get("/health/live", tags=["health"], response_model=LiveResponse)
+async def health_live() -> LiveResponse:
     """Process liveness. Makes no dependency calls, by contract.
 
     If this touched PostgreSQL, a database blip would get the pod killed and
     restarted, which fixes nothing and loses the in-flight work.
     """
-    return {"status": "live", "version": __version__}
+    return LiveResponse(status="live", version=__version__)
 
 
-@app.get("/health/ready", tags=["health"])
-async def health_ready(response: Response) -> dict[str, Any]:
+@app.get("/health/ready", tags=["health"], response_model=ReadyResponse)
+async def health_ready(response: Response) -> ReadyResponse:
     """Readiness for canonical reads and commands. PostgreSQL only.
 
     SPEC §15: when PostgreSQL is unavailable, readiness fails and mutations fail
@@ -56,17 +65,17 @@ async def health_ready(response: Response) -> dict[str, Any]:
     affects this answer.
     """
     pg = await _probe_postgres()
-    if not pg["ok"]:
+    if not pg.ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    return {
-        "status": "ready" if pg["ok"] else "not_ready",
-        "postgres": pg,
-        "note": "Neo4j is reported at /health/graph and does not affect readiness (ADR-0001).",
-    }
+    return ReadyResponse(
+        status="ready" if pg.ok else "not_ready",
+        postgres=pg,
+        note="Neo4j is reported at /health/graph and does not affect readiness (ADR-0001).",
+    )
 
 
-@app.get("/health/graph", tags=["health"])
-async def health_graph() -> dict[str, Any]:
+@app.get("/health/graph", tags=["health"], response_model=GraphResponse)
+async def health_graph() -> GraphResponse:
     """Neo4j availability and projection state.
 
     Always returns 200. An unavailable graph is a reported condition, not a failed
@@ -74,11 +83,11 @@ async def health_graph() -> dict[str, Any]:
     error. The UI shows the canvas as unavailable and keeps search, inspection, and
     commands working.
     """
-    return {"graph": await _probe_neo4j()}
+    return GraphResponse(graph=await _probe_neo4j())
 
 
-@app.get("/v1/projection-status", tags=["projection"])
-async def projection_status() -> dict[str, Any]:
+@app.get("/v1/projection-status", tags=["projection"], response_model=ProjectionStatus)
+async def projection_status() -> ProjectionStatus:
     """Authoritative revision versus applied graph revision, with lag.
 
     This endpoint is the reason ADR-0001 is implementable: every consumer can tell
@@ -86,18 +95,14 @@ async def projection_status() -> dict[str, Any]:
     projection timeout turning a committed command into a failed mutation, and this
     is how a caller distinguishes the two.
     """
-    return {
-        "dataset_id": settings.dataset_id,
-        "dataset_epoch": None,
-        "authoritative_revision": None,
-        "projection_revision": None,
-        "projection_state": "not_initialised",
-        "lag": None,
-        "detail": "Scaffold: no migrations applied and no seed imported yet.",
-    }
+    return ProjectionStatus(
+        dataset_id=settings.dataset_id,
+        projection_state=ProjectionState.NOT_INITIALISED,
+        detail="Scaffold: no migrations applied and no seed imported yet.",
+    )
 
 
-async def _probe_postgres() -> dict[str, Any]:
+async def _probe_postgres() -> PostgresProbe:
     """Probe PostgreSQL. Reports the reason on failure rather than just False."""
     try:
         import psycopg
@@ -115,12 +120,12 @@ async def _probe_postgres() -> dict[str, Any]:
         ):
             cur.execute("SELECT 1")
             cur.fetchone()
-        return {"ok": True, "host": settings.postgres_host, "port": settings.postgres_port}
+        return PostgresProbe(ok=True, host=settings.postgres_host, port=settings.postgres_port)
     except Exception as exc:  # noqa: BLE001 — a probe reports, it does not raise
-        return {"ok": False, "error": _redact(exc), "host": settings.postgres_host}
+        return PostgresProbe(ok=False, host=settings.postgres_host, error=_redact(exc))
 
 
-async def _probe_neo4j() -> dict[str, Any]:
+async def _probe_neo4j() -> GraphProbe:
     """Probe Neo4j. Never raises; an outage is a reported state."""
     try:
         from neo4j import GraphDatabase
@@ -136,9 +141,13 @@ async def _probe_neo4j() -> dict[str, Any]:
                 session.run("RETURN 1").consume()
         finally:
             driver.close()
-        return {"available": True, "uri": settings.neo4j_uri, "projection_state": "not_initialised"}
+        return GraphProbe(
+            available=True,
+            uri=settings.neo4j_uri,
+            projection_state=ProjectionState.NOT_INITIALISED,
+        )
     except Exception as exc:  # noqa: BLE001
-        return {"available": False, "error": _redact(exc), "uri": settings.neo4j_uri}
+        return GraphProbe(available=False, uri=settings.neo4j_uri, error=_redact(exc))
 
 
 def _redact(exc: Exception) -> str:

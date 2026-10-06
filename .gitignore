@@ -4,7 +4,11 @@
 *.db
 .beads-credential-key
 .beads/proxieddb/
-
+.codex/
+.claude/
+.agents/
+.import_linter_cache/
+.mypy_cache/
 # Stray tool artifacts
 .playwright-mcp/
 ~/

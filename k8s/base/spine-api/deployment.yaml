@@ -48,3 +48,4 @@ metadata:
 spec:
   selector: { app.kubernetes.io/name: spine-api }
   ports: [{ name: http, port: 8000, targetPort: http }]
+

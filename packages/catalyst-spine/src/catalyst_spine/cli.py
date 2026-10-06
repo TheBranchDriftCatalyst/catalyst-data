@@ -83,6 +83,35 @@ def verify() -> None:
 
 
 @app.command()
+def openapi(
+    out: str = typer.Option("", "--out", help="Write here instead of stdout."),
+) -> None:
+    """Emit the OpenAPI schema. Runs OFFLINE — no server, no database.
+
+    This is what makes the generated TS client buildable in CI and from a clean
+    checkout (ADR-0013 §5, ADR-0015). If generation required a live spine, then CI,
+    `make check` and a fresh clone would all need a running backend, which would
+    forfeit SPEC §17.1's clean-checkout property. FastAPI can produce the document
+    from the app object without serving it, so the schema is committed and the client
+    is generated from the committed file.
+    """
+    import json
+
+    from catalyst_spine.api.main import app as fastapi_app
+
+    # sort_keys so regeneration is byte-stable and a no-op change produces no diff —
+    # the CI dirty-tree check depends on that.
+    document = json.dumps(fastapi_app.openapi(), indent=2, sort_keys=True) + "\n"
+    if out:
+        from pathlib import Path
+
+        Path(out).write_text(document)
+        typer.echo(f"wrote {out}")
+    else:
+        typer.echo(document, nl=False)
+
+
+@app.command()
 def serve(host: str = "127.0.0.1", port: int = 8000, reload: bool = False) -> None:
     """Run the API. Binds loopback by default (SPEC §15)."""
     import uvicorn

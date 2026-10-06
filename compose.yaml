@@ -71,10 +71,13 @@ services:
       # cypher-shell is the honest check — an open HTTP port says nothing about
       # whether the database will answer a query.
       test: ["CMD-SHELL", "cypher-shell -u neo4j -p spine_dev_only 'RETURN 1' || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 30s
+      # Same measurement as the k8s probe: the query takes ~1s because it spawns a
+      # JVM. 5s was survivable here but tight; 10s matches the StatefulSet so dev
+      # and cluster fail for the same reasons.
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
 
 volumes:
   # Named, not anonymous, so `docker compose down` keeps them. Destroying data
