@@ -1,0 +1,432 @@
+"""The closed vocabularies.
+
+THIS MODULE IS THE SINGLE SOURCE OF TRUTH for every finite discriminator in the
+system. SPEC §10.1 requires "finite discriminator checks" in PostgreSQL, and
+POSTGRES_PROJECTION.md §2 lists them per table. Those CHECK constraints are
+GENERATED from these enums (see `infrastructure.db.constraints`) rather than
+retyped, because a hand-written CHECK that has drifted from its Python enum is
+worse than no CHECK: the database accepts a value the application cannot read, or
+rejects one it writes, and neither failure names the enum.
+
+`StrEnum` throughout, so a member serialises as its own value in JSON, in SQL
+parameters, and in a URN segment without a `.value` at every call site.
+
+Every enum here is CLOSED. Adding a member is a migration (the CHECK constraint
+changes) and, for `Predicate`, also a registry entry and a test — SPEC §4:
+"Add a predicate only with domain/range rules, temporal behavior, evidence
+requirements, display label, and tests."
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+def values(enum: type[StrEnum]) -> tuple[str, ...]:
+    """The member values in declaration order, for generating a CHECK constraint.
+
+    Declaration order rather than sorted, so a migration diff reads as an append
+    rather than a reshuffle.
+    """
+    return tuple(member.value for member in enum)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Identity — SPEC §3.2
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+class EntityType(StrEnum):
+    """SPEC §3.2, with ADR-0010's generalisation applied.
+
+    `PROCEEDING` / `PROCEEDING_ITEM` replace the spec's `NominationCase` /
+    `NominationItem`: ADR-0010 found that nominations, bills, treaties and
+    impeachments are the same shape — a cross-institutional process with ordered
+    items — and that naming the type after one instance of it would force a second
+    parallel type per process family.
+
+    `INSTITUTIONAL_SCOPE` is deliberately NOT an organisation. SPEC §3.2 is
+    explicit: "a jurisdictional or branch-level scope; not a fabricated institution
+    with a head." The judicial branch has no office that leads it.
+    """
+
+    ORGANIZATION = "organization"
+    INSTITUTIONAL_SCOPE = "institutional_scope"
+    SEAT = "seat"
+    PERSON = "person"
+    TAXON = "taxon"
+    PROCEEDING = "proceeding"
+    PROCEEDING_ITEM = "proceeding_item"
+    INSTITUTIONAL_ACTION = "institutional_action"
+    SOURCE_SYSTEM = "source_system"
+
+
+class LifecycleStatus(StrEnum):
+    """Whether the institution itself exists, independent of who occupies it.
+
+    `UNRESOLVED` is load-bearing and not a synonym for "draft": ADR-0016 §2 leaves
+    24 referenced Seats unresolved because the organic statute establishing each
+    office was never retrieved. An unresolved entity is inspectable and is NOT
+    published — SPEC §11.2 requires exactly that, and it is why a chart drawing a
+    box is not sufficient to mint a Seat.
+    """
+
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    ABOLISHED = "abolished"
+    SUPERSEDED = "superseded"
+    PROPOSED = "proposed"
+    UNRESOLVED = "unresolved"
+
+
+class LeadershipKind(StrEnum):
+    """SPEC §3.3's controlled leadership vocabulary.
+
+    "These labels do not confer additional powers" — the label is descriptive, and
+    nothing in derivation may read `CHAIR` as implying authority that was not
+    separately asserted and evidenced.
+    """
+
+    EXECUTIVE_HEAD = "executive_head"
+    CHAIR = "chair"
+    PRESIDING_OFFICER = "presiding_officer"
+    ADMINISTRATIVE_HEAD = "administrative_head"
+    CHIEF_JUDICIAL_OFFICER = "chief_judicial_officer"
+
+
+class SelectionMethod(StrEnum):
+    """How a seat is filled. DESCRIPTIVE METADATA, and sourced when it drives behaviour.
+
+    SPEC §3.2: "Do not assume every seat uses presidential nomination and Senate
+    consent." Most federal positions do not — the 18,051 PLUM positions are
+    overwhelmingly career and Schedule C appointments, not PAS.
+
+    `UNKNOWN` is a real value, not a default to avoid. A seat whose selection
+    method has not been sourced must be able to say so rather than inheriting
+    `PRESIDENTIAL_NOMINATION_SENATE_CONSENT` by convenience.
+    """
+
+    PRESIDENTIAL_NOMINATION_SENATE_CONSENT = "presidential_nomination_senate_consent"
+    PRESIDENTIAL_APPOINTMENT = "presidential_appointment"
+    AGENCY_HEAD_APPOINTMENT = "agency_head_appointment"
+    POPULAR_ELECTION = "popular_election"
+    CHAMBER_ELECTION = "chamber_election"
+    CAREER_APPOINTMENT = "career_appointment"
+    EX_OFFICIO = "ex_officio"
+    DESIGNATION = "designation"
+    UNKNOWN = "unknown"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Predicates — SPEC §4
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+class Predicate(StrEnum):
+    """The typed relationship registry's key set.
+
+    SPEC §4 opens with the prohibition that shapes the whole set: "Every
+    relationship must answer one specific question. Do not admit an unlabeled
+    `RELATED_TO` relation into the core institutional structure." There is
+    therefore no catch-all member here, and adding one would be a design change
+    rather than a convenience.
+
+    Each member MUST have a `PREDICATES` registry entry (see `predicates.py`);
+    `test_predicates.py` fails if any member does not, which is how SPEC §4's
+    "add a predicate only with ... and tests" is enforced rather than remembered.
+    """
+
+    # Structure
+    COMPONENT_OF = "COMPONENT_OF"
+    IN_SCOPE = "IN_SCOPE"
+    SEAT_OF = "SEAT_OF"
+    LEADS = "LEADS"
+    MEMBER_OF = "MEMBER_OF"
+
+    # Occupancy — the pair, never collapsed. See `REPORTED_OCCUPANT`.
+    OCCUPIES = "OCCUPIES"
+    REPORTED_OCCUPANT = "REPORTED_OCCUPANT"
+
+    # Person activity — ADR-0014 decision 2, the same pair shape
+    SERVES_ON = "SERVES_ON"
+    REPORTED_MEMBER_OF = "REPORTED_MEMBER_OF"
+
+    # Capabilities. SPEC §4: "Capabilities and occurrences are different. A Senate
+    # consent capability can persist while an individual nomination is rejected."
+    NOMINATES_FOR = "NOMINATES_FOR"
+    CONSENTS_FOR = "CONSENTS_FOR"
+    APPOINTS_TO = "APPOINTS_TO"
+    REVIEWS_DECISIONS_OF = "REVIEWS_DECISIONS_OF"
+    ADVISES = "ADVISES"
+
+    # Scoped legal / administrative relations, each distinct
+    REGULATES = "REGULATES"
+    FUNDS = "FUNDS"
+    OWNS = "OWNS"
+    GOVERNS = "GOVERNS"
+
+    # Taxonomy — deferred to phase 2 as DATA (ADR-0011), registered as VOCABULARY now
+    CLASSIFIED_AS = "CLASSIFIED_AS"
+    BROADER_THAN = "BROADER_THAN"
+
+    # Derived only. Never accepted from a submitter; see `PREDICATES[HEADS].derived_only`.
+    HEADS = "HEADS"
+
+    # Typed literal assertions — SPEC §4 final paragraph. These produce status
+    # FIELDS, not relationships to invented literal nodes.
+    VACANCY_STATUS = "VACANCY_STATUS"
+    LIFECYCLE_STATUS = "LIFECYCLE_STATUS"
+    PROCEEDING_OUTCOME = "PROCEEDING_OUTCOME"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Claims — SPEC §5.2's four INDEPENDENT dimensions
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# SPEC §5.2: "Use separate dimensions, not `verified: true/false`." The four are
+# independent because the interesting cases are the off-diagonal ones — "An
+# LLM-extracted explicit statement can be institutionally publishable. A
+# human-entered unsupported claim may remain review-only." A single trust score
+# cannot express either.
+
+
+class ProductionMethod(StrEnum):
+    """HOW the claim was produced. A fact about process, carrying no trust implication."""
+
+    STRUCTURED_EXTRACTION = "structured_extraction"
+    LLM_EXTRACTION = "llm_extraction"
+    HUMAN_ENTRY = "human_entry"
+    RULE_DERIVATION = "rule_derivation"
+    MODEL_INFERENCE = "model_inference"
+
+
+class ClaimKind(StrEnum):
+    """WHAT KIND of statement it is.
+
+    `REPORTED_OBSERVATION` versus `INSTITUTIONAL_EVENT` is the distinction that
+    keeps a roster snapshot from becoming a tenure: SPEC §6.1, "A roster
+    observation can establish 'reported occupant as of this observation.' It
+    cannot establish the legal appointment date or the beginning of the person's
+    tenure."
+    """
+
+    REPORTED_OBSERVATION = "reported_observation"
+    INSTITUTIONAL_EVENT = "institutional_event"
+    INTERPRETATION = "interpretation"
+    HYPOTHESIS = "hypothesis"
+    FORECAST = "forecast"
+
+
+class Assessment(StrEnum):
+    """WHERE the claim stands. DERIVED, never written directly.
+
+    SPEC §5.4: "Assessment is derived from append-only decisions plus explicit
+    conflict handling." There is deliberately no setter: the only way to move a
+    claim's assessment is to append a `ReviewDecision`, which carries an actor, a
+    policy and its version. A writable `assessment` column would let a submitter
+    accept its own claim, which §5.4 forbids outright ("A submitter cannot assign
+    itself privileged acceptance by adding a field to its payload").
+    """
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    DISPUTED = "disputed"
+    REJECTED = "rejected"
+    RETRACTED = "retracted"
+    SUPERSEDED = "superseded"
+
+
+class PublicationMode(StrEnum):
+    """WHERE it may be shown. Determined by POLICY, not by the submitting agent.
+
+    SPEC §5.2: "Accepting a hypothesis for exploratory display does not make it
+    institutional fact." P0 ships only the institutional view; the other three
+    exist now so the isolation rule is designed before there is anything to
+    isolate — adding the field later would mean backfilling a mode onto facts
+    published without one.
+    """
+
+    INSTITUTIONAL = "institutional"
+    EXPLORATORY = "exploratory"
+    FORECAST = "forecast"
+    REVIEW_ONLY = "review_only"
+
+
+class DecisionKind(StrEnum):
+    """SPEC §5.4's allowed decisions. Append-only; a decision is never edited."""
+
+    ACCEPT = "accept"
+    REJECT = "reject"
+    RETRACT = "retract"
+    SUPERSEDE = "supersede"
+    DEFER = "defer"
+
+
+class ActorKind(StrEnum):
+    """Who decided. SPEC §5.4: machine acceptance requires a registered policy-service
+    identity, a policy version, and recorded checks; human acceptance identifies the
+    human principal. The two are not interchangeable and the column keeps them apart.
+    """
+
+    HUMAN = "human"
+    POLICY_SERVICE = "policy_service"
+    SEED_IMPORT = "seed_import"
+
+
+class SourceKind(StrEnum):
+    """What sort of thing the evidence is.
+
+    This drives acceptance policy, which SPEC §5.4 says is "predicate- and
+    context-specific": a statute can establish that an office exists; an agency
+    web page can establish that the agency reports a name. Collapsing them would
+    make a leadership page as good as the U.S. Code.
+    """
+
+    CONSTITUTION = "constitution"
+    STATUTE = "statute"
+    REGULATION = "regulation"
+    EXECUTIVE_ORDER = "executive_order"
+    CONGRESSIONAL_RECORD = "congressional_record"
+    OFFICIAL_PUBLICATION = "official_publication"
+    OFFICIAL_API = "official_api"
+    OFFICIAL_WEB_PAGE = "official_web_page"
+    PUBLIC_DATASET = "public_dataset"
+    MANUAL_ENTRY = "manual_entry"
+
+
+class Capacity(StrEnum):
+    """In what capacity a person occupies a seat.
+
+    SPEC §3.3: "Acting service, substantive service, and delegated performance are
+    not silently collapsed." This enum is why they cannot be. An acting official is
+    not the officeholder, and `DELEGATED_PERFORMANCE` — someone performing the
+    duties without holding the office at all — is a third thing again, common in
+    the executive branch and routinely rendered as the second.
+
+    Occupancy exclusivity (ADR-0016 §3) applies to `SUBSTANTIVE` occupancy. A
+    substantive occupant and an acting one overlapping is not a conflict; two
+    substantive occupants of a cardinality-1 seat is.
+    """
+
+    SUBSTANTIVE = "substantive"
+    ACTING = "acting"
+    DELEGATED_PERFORMANCE = "delegated_performance"
+    UNKNOWN = "unknown"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Temporal — SPEC §6
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+class TemporalKind(StrEnum):
+    """SPEC §6.1's three supported P0 forms, and only these three.
+
+    `UNKNOWN` is "retained for review; not automatically eligible for
+    current-tenure inference" — a claim with unresolvable dates is storable and
+    inspectable but cannot feed a derivation that needs an interval.
+    """
+
+    DATED_INTERVAL = "dated_interval"
+    OBSERVED_ON = "observed_on"
+    UNKNOWN = "unknown"
+
+
+class EndOpenness(StrEnum):
+    """ADR-0009: why `valid_to` is null, when it is.
+
+    The general principle, stated once in ADR-0009 and instantiated three times:
+    **when a value can be absent, the absence carries its own discriminator saying
+    why.** A bare nullable `valid_to` collapses three epistemic states that a rule
+    must treat differently, so the rule would have to guess.
+
+    Only `CONTINUES` may support a current tenure. `END_UNKNOWN` supporting one is
+    "unknown is not vacancy" inverted — it would publish a current officeholder on
+    the strength of not having looked.
+    """
+
+    CONTINUES = "continues"
+    END_UNKNOWN = "end_unknown"
+    ENDED_DATE_UNRECORDED = "ended_date_unrecorded"
+
+
+class StartOpenness(StrEnum):
+    """Why `valid_from` is null, when it is. ADR-0009's third instance.
+
+    The two values are not the same claim. A statute with a contingent effective
+    date ("upon confirmation of the first Director") has a start that is *defined
+    and not yet determined*; a roster observation has a start that was simply
+    *never observed*. A derivation that needs an interval start must be able to
+    refuse the second without refusing the first.
+    """
+
+    STARTED_DATE_UNRECORDED = "started_date_unrecorded"
+    START_CONTINGENT = "start_contingent"
+    START_UNKNOWN = "start_unknown"
+
+
+class CardinalityOpenness(StrEnum):
+    """ADR-0016 §3: why a Seat's `cardinality` is what it is.
+
+    THREE-valued, and the middle value is the entire point. "Eight, per a statute
+    we have not retrieved" (the Associate Justice seat) and "we have no idea how
+    many" are different states: the first supports eight published occupants with a
+    recorded gap in the citation, the second supports none and must surface rather
+    than silently defaulting to 1 and throwing a conflict on a commission's second
+    member.
+    """
+
+    FIXED = "fixed"
+    FIXED_BASIS_UNRETRIEVED = "fixed_basis_unretrieved"
+    UNKNOWN = "unknown"
+
+
+class OccupancyStatus(StrEnum):
+    """SPEC §6.2, returned as a field separate from freshness.
+
+    "No occupant record means `unknown`, not `explicitly_vacant`." The two values
+    exist precisely so that absence of evidence cannot render as evidence of
+    vacancy — and `EXPLICITLY_VACANT` requires a supported vacancy statement or
+    interval, not the expiry of the last known term.
+    """
+
+    OCCUPIED = "occupied"
+    REPORTED_OCCUPIED = "reported_occupied"
+    EXPLICITLY_VACANT = "explicitly_vacant"
+    UNKNOWN = "unknown"
+    DISPUTED = "disputed"
+    INACTIVE = "inactive"
+
+
+class Freshness(StrEnum):
+    """SPEC §6.2. "Stale data does not prove removal" — this is reported alongside
+    occupancy and never folded into it.
+    """
+
+    FRESH = "fresh"
+    STALE = "stale"
+    NOT_CHECKED = "not_checked"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Commands and projection — SPEC §9, §10
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+class CommitState(StrEnum):
+    """A command receipt's terminal state. `COMMITTED` means PostgreSQL committed.
+
+    SPEC §9.3: "Commit is not graph visibility." There is no `PROJECTED` member
+    here on purpose — projection progress is a separate query against
+    `dataset_state`, and folding it in would let graph lag retroactively change a
+    committed receipt.
+    """
+
+    COMMITTED = "committed"
+    NO_OP = "no_op"
+
+
+class GraphVisibility(StrEnum):
+    """What the receipt promises about Neo4j: nothing. SPEC §9.3's literal value."""
+
+    NOT_GUARANTEED = "not_guaranteed"
