@@ -205,10 +205,27 @@ the officeholding interval**, which is structurally identical to §7.1 R2:
 EffectiveMembership(person, committee, overlap) :-
     ServesOn(person, committee, m_interval, membership_id),
     Occupancy(person, seat, capacity, o_interval, occupancy_id),
-    SeatInChamber(seat, chamber), CommitteeOfChamber(committee, chamber),
+    QualifiesForCommittee(seat, committee),                % NOT a chamber match — see below
     Eligible(membership_id), Eligible(occupancy_id),
     EffectiveOverlap(m_interval, o_interval, overlap).     % pre-intersected, see Objection 1
 ```
+
+**Corrected 2026-10-05.** This rule originally read
+`SeatInChamber(seat, chamber), CommitteeOfChamber(committee, chamber)` — a chamber match.
+That is **too narrow and fails silently**, which is the worst available mode. Verified
+against the authority snapshot: five committees are typed `joint`, four of them carrying
+balanced two-chamber delegations (`JSEC` 10 Senate / 10 House, `JSLC` 5/5, `JSPR` 5/5,
+`JSTX` 5/5). A joint committee is not "of" one chamber, so the conjunct can never be
+satisfied and every joint membership derives nothing.
+
+Worse, `JCSE` (Commission on Security and Cooperation in Europe) has 9 Senate rows and
+**zero** House rows, is typed `joint`, and is really a statutory commission whose
+membership includes Executive Branch officials — a composition the source file cannot
+represent at all.
+
+So the office condition is **qualification-based**, not chamber-based.
+`QualifiesForCommittee(seat, committee)` is spine-computed input alongside `Eligible`,
+and for a statutory commission it must be able to answer *unknown* rather than *false*.
 
 When A's occupancy interval closes, the intersection closes, and the membership fact **withdraws
 because its support no longer covers the requested effective date**. No cleanup function. No

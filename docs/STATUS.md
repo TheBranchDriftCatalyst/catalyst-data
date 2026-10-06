@@ -38,7 +38,7 @@ Two research runs. Both write into the repo; neither modifies `catalyst-spine-ha
 |---|---:|---|
 | **Activity event streams** | 9 | Disambiguates the three event kinds, closes the Person-activity predicate gap, specifies the person timeline view → **ADR-0012** |
 
-### Requirement to fold into ADR-0012
+### Folded into ADR-0014 ✓
 
 **Seat succession must not propagate committee memberships.** A person does not inherit a
 predecessor's assignments: the outgoing member's memberships withdraw as a *derived consequence* of
@@ -52,6 +52,7 @@ diffing published state** rather than hand-emitted, or second-order consequences
 
 | Run | Agents | Outcome |
 |---|---:|---|
+| Activity event streams | 8 (1.76M tokens) | Three event kinds separated; `SERVES_ON`/`REPORTED_MEMBER_OF` added; ADR-0009's own rule corrected for joint committees; ADR-0014 written |
 | Medallion consistency | 7 (1.31M tokens) | Iron ≠ concordance, on the spec alone — upstream has no such split. Makefile over Taskfile. ADR-0012 written; ADR-0008 contradiction fixed |
 | Seed grounding | 14 (2.96M tokens) | All 398 occurrences dispositioned with evidence → [`grounding/REVIEW.md`](grounding/REVIEW.md). 307 on the MVP path, 11 decision classes awaiting the owner |
 | Standards alignment | 14 (2.43M tokens) | `org:Post` confirmed as the Seat model; four ORG entailment traps found; ADR-0006 written |
@@ -63,10 +64,8 @@ diffing published state** rather than hand-emitted, or second-order consequences
 |---|---|---|
 | URN vs dereferenceable `https` IRI for minted IDs | ADR-0005 item 1 | **Irreversible after publication.** IDs are immutable by design. |
 | SHACL vs ShEx | ADR-0005 item 4 | Pick one; maintaining both is explicitly rejected |
-| Person→Organization predicate for committee membership | pending ADR-0012 | `MEMBER_OF` is Seat/Org→Org; assignments follow the **person**, not the seat, so there is no home for them |
-| Is dated committee-membership *history* obtainable at all? | pending ADR-0012 | `committee-membership-current.yaml` is current-only. If no source has history, it must be accrued by differencing snapshots — another thing lost per day |
 | **Three PostgreSQL roles are not provisionable** | ADR-0006 | SPEC §15 requires separate migration/app/projector roles; the CNPG claim exposes only `database`/`owner`. This is the DB-level boundary stopping the projector writing canonical rows |
-| Stage vocabularies: fold into ADR-0010 or file separately | open question to owner | Mechanism is settled (versioned definition + rule artifact + config activation); only the filing is open. ADR-0011 is now taken by MVP scope |
+| Stage vocabularies: fold into ADR-0010 or file as ADR-0015 | open question to owner | Mechanism is settled (versioned definition + rule artifact + config activation); only the filing is open. ADR-0011 is now taken by MVP scope |
 
 **Resolved 2026-10-05:** derivation engine (parameterized SQL in-process, no engine in P0 — ADR-0009);
 interval arithmetic (pushed to the stored layer via `end_openness`); the §9.2 atomicity question

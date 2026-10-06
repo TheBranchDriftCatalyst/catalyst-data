@@ -33,11 +33,11 @@ closed, and maps to theirs once.
 
 ```python
 class Layer(StrEnum):
-    STONE  = "stone"
+    STONE = "stone"
     BRONZE = "bronze"
-    IRON   = "iron"
+    IRON = "iron"
     SILVER = "silver"
-    GOLD   = "gold"
+    GOLD = "gold"
 ```
 
 - **Closed.** Not a free `str`. A value outside the enum fails at construction.
