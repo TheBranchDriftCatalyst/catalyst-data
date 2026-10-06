@@ -18,5 +18,8 @@ resources:
   - congress-wtf/deployment.yaml
   - web/deployment.yaml
 
-commonLabels:
-  app.kubernetes.io/part-of: gov-os
+# `labels`, not the deprecated `commonLabels`.
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/part-of: gov-os

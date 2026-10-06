@@ -118,8 +118,14 @@ verify-spine: ## Canonical consistency plus graph agreement and lag
 ##@ Quality
 
 .PHONY: test
-test: ## Run all tests (needs real PostgreSQL + Neo4j per SPEC §17.3)
+test: ## Run the offline suite. No databases, no network required.
 	uv run pytest
+
+.PHONY: test-integration
+test-integration: ## Run the integration suite against real PostgreSQL + Neo4j (SPEC §17.3)
+	@docker compose ps --services --filter status=running 2>/dev/null | grep -q postgres \
+		|| { echo "✖ databases not running. Start them with:  make dev-db"; exit 1; }
+	uv run pytest -m integration
 
 .PHONY: test-spine-isolated
 test-spine-isolated: ## Prove the spine runs with congress-wtf UNINSTALLED (gov_os-iai)
@@ -151,10 +157,18 @@ test-spine-isolated: ## Prove the spine runs with congress-wtf UNINSTALLED (gov_
 
 .PHONY: check
 check: ## Lint, type-check, and verify architectural invariants
-	ruff check .
-	ruff format --check .
+	@# `uv run` on BOTH, deliberately. A bare `ruff` resolves to whatever the nix
+	@# devshell or the host PATH supplies, and the two disagreed on formatting — the
+	@# devshell shipped a newer ruff than pyproject.toml pins. CI and local must run
+	@# the same binary or `check` is advisory rather than a gate.
+	uv run ruff check .
+	uv run ruff format --check .
 	uv run mypy packages/catalyst-spine/src packages/congress-wtf/src
 	@echo "── architectural invariants ──"
+	@# import-linter operates on the whole import GRAPH, so it catches the indirect
+	@# path (spine -> helper -> congress_wtf) that ruff's banned-api cannot see.
+	@# Contracts live in pyproject.toml [tool.importlinter]. See gov_os-iai.
+	uv run lint-imports --no-logo
 	@! grep -rn 'import congress_wtf\|from congress_wtf' packages/catalyst-spine/src \
 		|| { echo "✖ ADR-0013 §5 VIOLATED: the spine imports congress_wtf"; exit 1; }
 	@test ! -d packages/contracts \

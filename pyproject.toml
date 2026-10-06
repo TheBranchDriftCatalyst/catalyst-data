@@ -23,6 +23,7 @@ dev = [
     "ruff>=0.8",
     "httpx>=0.28",            # FastAPI TestClient transport
     "testcontainers[postgres,neo4j]>=4.9",
+    "import-linter>=2.15",
 ]
 
 [tool.ruff]
@@ -68,7 +69,11 @@ quote-style = "double"
 
 [tool.pytest.ini_options]
 testpaths = ["packages/catalyst-spine/tests", "packages/congress-wtf/tests"]
-addopts = "--import-mode=importlib --strict-markers"
+# `-m "not integration"` by DEFAULT. SPEC §17.3 requires integration tests against
+# real PostgreSQL and Neo4j containers, so they must exist and be runnable — but a
+# clean checkout with no databases must still pass `pytest`, or the acceptance gate's
+# clean-checkout property is a fiction. Run them with `make test-integration`.
+addopts = '--import-mode=importlib --strict-markers -m "not integration"'
 asyncio_mode = "auto"
 markers = [
     "integration: requires real PostgreSQL and Neo4j (SPEC §17.3)",
@@ -84,3 +89,85 @@ warn_unreachable = true
 [[tool.mypy.overrides]]
 module = ["neo4j.*", "dagster.*"]
 ignore_missing_imports = true
+
+# ──────────────────────────────────────────────────────────────────────────────
+# import-linter — architectural contracts as a build-phase gate (gov_os-iai)
+#
+# `ruff`'s banned-api rule catches a direct `import congress_wtf` in spine code.
+# It cannot see an INDIRECT path: spine -> some_helper -> congress_wtf. These
+# contracts operate on the whole import graph, so a transitive violation fails too.
+#
+# Run: `uv run lint-imports` (wired into `make check`).
+# ──────────────────────────────────────────────────────────────────────────────
+
+[tool.importlinter]
+root_packages = ["catalyst_spine", "congress_wtf"]
+include_external_packages = true
+
+# ── ADR-0013 §5 — the package boundary ────────────────────────────────────────
+[[tool.importlinter.contracts]]
+name = "The two packages never import each other (ADR-0013 §5)"
+type = "independence"
+modules = ["catalyst_spine", "congress_wtf"]
+# INDEPENDENCE, not a one-way `forbidden`, and that is deliberate. The dependency
+# arrow congress-wtf -> spine is real but it lives at the HTTP/contract level: at P1
+# congress-wtf gets a client GENERATED from the spine's OpenAPI schema and commits
+# it. Generated client code does not import catalyst_spine. So at the CODE level the
+# two are independent in both directions, forever — which also forecloses the
+# `packages/contracts` shared-leaf-package shortcut ADR-0002 §3 refused.
+
+# ── ADR-0001 point 3 — the projector may not infer ────────────────────────────
+[[tool.importlinter.contracts]]
+name = "The projector cannot infer, assess, or publish (ADR-0001 point 3)"
+type = "forbidden"
+source_modules = ["catalyst_spine.projection"]
+forbidden_modules = ["catalyst_spine.application"]
+# The highest-value contract here. SPEC §10.3 and ADR-0001 point 3 forbid the
+# projector from inferring a fact, assessing a claim, or writing a canonical domain
+# row. `application/` is where derivation, assessment and publication live — so
+# "the projector cannot reach the derivation layer" is that prohibition expressed as
+# an import graph property instead of a comment someone has to remember.
+#
+# projection/ may import domain/ (it needs the types) and infrastructure/ (it needs
+# the snapshot reader and the graph writer). It may never reach application/.
+
+# ── The domain layer is pure ──────────────────────────────────────────────────
+[[tool.importlinter.contracts]]
+name = "The domain layer has no I/O (SPEC §16)"
+type = "forbidden"
+source_modules = ["catalyst_spine.domain"]
+forbidden_modules = [
+    "catalyst_spine.infrastructure",
+    "catalyst_spine.api",
+    "catalyst_spine.application",
+    "catalyst_spine.projection",
+    "catalyst_spine.adapters",
+    "sqlalchemy",
+    "psycopg",
+    "neo4j",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+]
+# domain/ holds identity, the predicate registry, temporal rules and the state
+# reducers. Those are pure functions over values, and SPEC §17.3 wants them covered
+# by property-based tests — which is only cheap while they need no database. Banning
+# the drivers by name keeps that true under pressure.
+
+# ── Dependency inversion ──────────────────────────────────────────────────────
+[[tool.importlinter.contracts]]
+name = "Layering: api -> application -> domain"
+type = "layers"
+layers = [
+    "catalyst_spine.api",
+    "catalyst_spine.application",
+    "catalyst_spine.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Infrastructure implements domain ports, never the reverse"
+type = "layers"
+layers = [
+    "catalyst_spine.infrastructure",
+    "catalyst_spine.domain",
+]
