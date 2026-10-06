@@ -540,8 +540,20 @@ def test_the_migrations_ship_inside_the_package() -> None:
     `spine migrate postgres` would work on every dev machine and fail in the one place
     it matters. This asserts the arrangement rather than the intention.
     """
+    # Resolved from the IMPORTED package rather than from the repo path, so this test
+    # means the same thing in a source checkout and in the installed wheel — and the
+    # wheel is where it matters. The repo-relative version passed locally and failed
+    # under `make test-spine-isolated`, which is the only place that actually installs
+    # the distribution.
+    import catalyst_spine
+
+    package_root = Path(catalyst_spine.__file__).resolve().parent
     assert migrate.MIGRATIONS_DIR.is_dir()
-    assert migrate.MIGRATIONS_DIR.is_relative_to(SRC / "catalyst_spine")
+    assert migrate.MIGRATIONS_DIR.is_relative_to(package_root), (
+        f"{migrate.MIGRATIONS_DIR} is not inside {package_root}. The Dockerfile installs "
+        f"the wheel, so migrations outside the package simply do not exist in the "
+        f"container and `spine migrate postgres` fails there while working everywhere else."
+    )
     assert (migrate.MIGRATIONS_DIR / "env.py").is_file()
     assert list((migrate.MIGRATIONS_DIR / "versions").glob("*.py"))
 

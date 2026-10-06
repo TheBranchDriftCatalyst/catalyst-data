@@ -78,6 +78,7 @@ asyncio_mode = "auto"
 markers = [
     "integration: requires real PostgreSQL and Neo4j (SPEC §17.3)",
     "slow: long-running",
+    "repo_tree: inspects the repository rather than the installed distribution; deselected by `make test-spine-isolated`",
 ]
 
 [tool.mypy]
@@ -153,6 +154,31 @@ forbidden_modules = [
 # reducers. Those are pure functions over values, and SPEC §17.3 wants them covered
 # by property-based tests — which is only cheap while they need no database. Banning
 # the drivers by name keeps that true under pressure.
+
+# ── SPEC §9.2 — nothing external happens inside the command transaction ───────
+[[tool.importlinter.contracts]]
+name = "The command boundary reaches nothing external (SPEC §9.2)"
+type = "forbidden"
+source_modules = ["catalyst_spine.application"]
+forbidden_modules = ["neo4j", "httpx", "urllib", "urllib3", "requests", "socket"]
+# SPEC §9.2 is explicit: "There is no Neo4j write, HTTP fetch, LLM call, file write, or
+# notification delivery inside this transaction." Three of those are a network client,
+# and the cheapest way to guarantee the whole class is to make the modules unreachable
+# from the layer that owns the transaction — a body cannot fetch what the package
+# cannot import, even indirectly through a helper.
+#
+# This is NOT redundant with the runtime tripwire test. The tripwire proves the ONE
+# command it exercises makes no external call; this proves no command CAN, including
+# ones not written yet. The pair is deliberate: the test catches an accidental call on
+# a path it covers, the contract catches the dependency that would make such a call
+# possible anywhere.
+#
+# `socket` is in the list as the backstop. A future author reaching for a raw socket to
+# dodge the httpx ban trips this instead, and the contract name says why.
+#
+# `urllib` whole rather than `urllib.request`: import-linter rejects a subpackage of an
+# external package as a target, and banning the package is the stronger statement anyway
+# — `urllib.parse` has no business in the transaction either.
 
 # ── Dependency inversion ──────────────────────────────────────────────────────
 [[tool.importlinter.contracts]]

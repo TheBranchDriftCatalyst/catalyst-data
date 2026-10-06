@@ -26,6 +26,16 @@ from pathlib import Path
 
 import pytest
 
+#: Every test here inspects the REPOSITORY — it reads `pyproject.toml`, writes probe
+#: modules into the source tree, and runs `lint-imports` over the monorepo's import
+#: graph. None of that describes the installed `catalyst-spine` distribution, and
+#: `make test-spine-isolated` deliberately installs ONLY that distribution (with
+#: `congress_wtf` absent), so the independence contract cannot even be evaluated there.
+#:
+#: Marked rather than skipped conditionally, so the exclusion is visible in the Makefile
+#: command instead of hidden in a runtime guess about which environment this is.
+pytestmark = pytest.mark.repo_tree
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SPINE_SRC = REPO_ROOT / "packages" / "catalyst-spine" / "src" / "catalyst_spine"
 
@@ -38,6 +48,7 @@ REQUIRED_CONTRACTS = {
     "SPEC §16 purity": "The domain layer has no I/O",
     "layering": "Layering: api -> application -> domain",
     "dependency inversion": "Infrastructure implements domain ports, never the reverse",
+    "SPEC §9.2 no external I/O": "The command boundary reaches nothing external",
 }
 
 
@@ -104,6 +115,45 @@ def test_contracts_pass_on_a_clean_tree() -> None:
         f"lint-imports failed on a clean tree:\n{result.stdout}\n{result.stderr}"
     )
     assert "0 broken" in result.stdout
+
+
+def test_the_command_boundary_cannot_reach_the_network() -> None:
+    """SPEC §9.2's prohibitions, proven enforceable rather than documented.
+
+    "There is no Neo4j write, HTTP fetch, LLM call, file write, or notification
+    delivery inside this transaction." Three of those are a network client, so the
+    contract makes the clients unreachable from the layer that owns the transaction —
+    a command body cannot fetch what its package cannot import, even indirectly
+    through a helper.
+
+    This is NOT redundant with the runtime tripwire in
+    `test_command_boundary_integration.py`. The tripwire proves the one command it
+    exercises makes no external call; this proves no command CAN, including ones not
+    written yet. An accidental call on a covered path is the tripwire's job; the
+    dependency that would make such a call possible anywhere is this one's.
+
+    The violation is written INDIRECTLY, through a helper, because that is the case the
+    per-file linters cannot see and therefore the one worth proving.
+    """
+    helper = SPINE_SRC / "application" / "_io_probe_helper.py"
+    entry = SPINE_SRC / "application" / "_io_probe.py"
+    try:
+        helper.write_text("import httpx  # noqa\n")
+        entry.write_text("from catalyst_spine.application import _io_probe_helper  # noqa\n")
+
+        result = _lint_imports()
+        assert result.returncode != 0, (
+            "An httpx import reachable from catalyst_spine.application was NOT caught. "
+            f"SPEC §9.2's prohibition is unenforced.\n{result.stdout}"
+        )
+        assert "reaches nothing external" in result.stdout, (
+            f"A contract broke, but not this one:\n{result.stdout}"
+        )
+    finally:
+        helper.unlink(missing_ok=True)
+        entry.unlink(missing_ok=True)
+
+    assert _lint_imports().returncode == 0, "the probe files were not fully removed"
 
 
 def test_an_indirect_boundary_violation_is_caught() -> None:

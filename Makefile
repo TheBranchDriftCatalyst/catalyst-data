@@ -156,9 +156,33 @@ test-spine-isolated: ## Prove the spine runs with congress-wtf UNINSTALLED (gov_
 	@# -m "not integration" because this target is about the IMPORT BOUNDARY, not about
 	@# databases. Without it the integration-marked readiness test runs with no
 	@# PostgreSQL and fails, making a boundary check look like a boundary violation.
+	@# BUILD THE WHEEL TO A UNIQUE PATH, then install THAT. `--with ./packages/...` was
+	@# the obvious form and it was silently broken: uv caches the installed environment
+	@# as an archive keyed on the dependency set, and for one `--with` combination that
+	@# archive predated `catalyst_spine/infrastructure/db/` entirely. The run failed with
+	@# ModuleNotFoundError for a package that WAS on disk and WAS in a freshly built
+	@# wheel. Measured:
+	@#
+	@#   uv build --wheel                       -> contains infrastructure/db/*  (correct)
+	@#   --with ./packages/catalyst-spine       -> archive YqOJ..., db MISSING   (stale)
+	@#   ...with a different --with set         -> archive Wzod..., db present   (correct)
+	@#
+	@# Neither --refresh-package nor --refresh evicted it; only `uv cache clean` did, and
+	@# that is not something a test target should do to a developer's machine.
+	@#
+	@# A fresh mktemp directory per run means uv cannot HAVE a cached archive for that
+	@# path, so the fix is structural rather than a cache flag that may change behaviour
+	@# between uv versions. A target that tests a cached artifact of unknown age can pass
+	@# against code that is not the code in the tree — the same defect class this target
+	@# already had once, arriving by a different route.
+	@wheelhouse="$$(mktemp -d)"; \
+	trap 'rm -rf "$$wheelhouse"' EXIT; \
+	uv build --package catalyst-spine --wheel --out-dir "$$wheelhouse" >/dev/null; \
 	uv run --isolated --no-project \
-		--with ./packages/catalyst-spine --with pytest --with pytest-asyncio --with httpx \
-		pytest packages/catalyst-spine/tests -m "not integration"
+		--with "$$wheelhouse"/catalyst_spine-*.whl \
+		--with pytest --with pytest-asyncio --with httpx --with hypothesis \
+		--with import-linter \
+		pytest packages/catalyst-spine/tests -m "not integration and not repo_tree"
 
 .PHONY: check
 check: ## Lint, type-check, and verify architectural invariants

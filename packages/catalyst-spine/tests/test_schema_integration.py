@@ -21,14 +21,12 @@ tests to migrate or truncate anything real.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
-from sqlalchemy import Connection, create_engine, text
-from sqlalchemy.exc import IntegrityError, InternalError, ProgrammingError
+from sqlalchemy import Connection, text
 
 from catalyst_spine.domain.enums import (
     ActorKind,
@@ -50,69 +48,13 @@ from catalyst_spine.infrastructure.db import migrate
 
 pytestmark = pytest.mark.integration
 
-#: Matches the k8s StatefulSet image, so a behaviour that depends on a server version
-#: cannot pass here and fail in the cluster. `NULLS NOT DISTINCT` needs 15+; the gist
-#: exclusion needs btree_gist, which the alpine image ships.
-POSTGRES_IMAGE = "postgres:17.6-alpine"
-
+# The container and transaction fixtures live in `conftest.py`, shared with
+# `test_command_boundary_integration.py` so ONE container serves the whole session.
+# These two constants are duplicated there rather than imported: pytest runs with
+# `--import-mode=importlib`, under which `from conftest import ...` is not a supported
+# import path, and two string literals are cheaper than a shared-support package.
 DATASET = "test"
 EPOCH = "00000000-0000-4000-8000-000000000001"
-
-
-@pytest.fixture(scope="session")
-def migrated_url() -> Iterator[str]:
-    """A throwaway PostgreSQL with the baseline applied, once per session."""
-    from testcontainers.postgres import PostgresContainer
-
-    with PostgresContainer(POSTGRES_IMAGE, driver="psycopg") as container:
-        url = container.get_connection_url()
-        migrate.upgrade(url=url)
-        yield url
-
-
-@pytest.fixture
-def db(migrated_url: str) -> Iterator[Connection]:
-    """A connection in a transaction that is ALWAYS rolled back.
-
-    Rollback rather than truncation, so each test sees the migrated schema with no rows
-    from any other. Constraints, triggers and exclusion checks all fire inside a
-    transaction, so nothing under test is weakened by the isolation.
-    """
-    engine = create_engine(migrated_url)
-    with engine.connect() as connection:
-        transaction = connection.begin()
-        _seed_dataset(connection)
-        try:
-            yield connection
-        finally:
-            transaction.rollback()
-        engine.dispose()
-
-
-#: The database errors a refused write can surface as. A CHECK or a unique/exclusion
-#: violation is an IntegrityError; a trigger's RAISE arrives as InternalError or
-#: ProgrammingError depending on the driver path, so all three are accepted.
-REFUSALS = (IntegrityError, InternalError, ProgrammingError)
-
-
-@contextmanager
-def refuses(db: Connection, match: str) -> Iterator[None]:
-    """Assert the enclosed write is refused, inside a SAVEPOINT.
-
-    The savepoint is not tidiness — it is required. PostgreSQL aborts the whole
-    transaction on a constraint violation, so without it any test that asserts a refusal
-    AND THEN asserts the legitimate form succeeds would fail on the second insert with
-    `InFailedSqlTransaction`, blaming the schema for the test's own bookkeeping. Several
-    tests here need exactly that pair: refusing the dishonest shape is only half the
-    claim, the other half being that the honest shape stores.
-    """
-    savepoint = db.begin_nested()
-    try:
-        with pytest.raises(REFUSALS, match=match):
-            yield
-    finally:
-        savepoint.rollback()
-
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Row builders — minimal valid rows, so a failure is about the thing under test
@@ -349,7 +291,9 @@ def test_two_contradictory_assertions_both_store(db: Connection) -> None:
     assert stored == 2, "Both candidate claims must be stored so the conflict is visible."
 
 
-def test_a_second_substantive_occupant_of_a_singular_seat_is_refused(db: Connection) -> None:
+def test_a_second_substantive_occupant_of_a_singular_seat_is_refused(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """The other half: exclusivity bites at PUBLICATION. ADR-0016 §3.
 
     The application is expected to catch this before the database does and record a
@@ -362,7 +306,7 @@ def test_a_second_substantive_occupant_of_a_singular_seat_is_refused(db: Connect
     second = _entity(db, EntityType.PERSON, "bbbbbbbb-0000-4000-8000-000000000002")
 
     _tenure(db, seat, first, "[2021-01-20,)")
-    with refuses(db, "no_two_substantive_occupants_of_a_singular_seat"):
+    with refuses("no_two_substantive_occupants_of_a_singular_seat"):
         _tenure(db, seat, second, "[2023-01-01,)")
 
 
@@ -436,7 +380,7 @@ def test_abutting_tenures_do_not_collide(db: Connection) -> None:
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def test_an_assertion_cannot_be_updated(db: Connection) -> None:
+def test_an_assertion_cannot_be_updated(db: Connection, refuses: Callable[[str], Any]) -> None:
     """SPEC §10.1 keeps assertion content append-only.
 
     Enforced by a trigger rather than by convention or role grants, because SPEC §15's
@@ -447,14 +391,14 @@ def test_an_assertion_cannot_be_updated(db: Connection) -> None:
     person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
     assertion_id = _assertion(db, person, Predicate.OCCUPIES, seat)
 
-    with refuses(db, "append-only"):
+    with refuses("append-only"):
         db.execute(
             text("UPDATE assertions SET asserted_by = 'someone else' WHERE id = :i"),
             {"i": assertion_id},
         )
 
 
-def test_an_assertion_cannot_be_deleted(db: Connection) -> None:
+def test_an_assertion_cannot_be_deleted(db: Connection, refuses: Callable[[str], Any]) -> None:
     """ "Retraction does not erase source history" — SPEC §10.1.
 
     A retraction is an appended `ReviewDecision`, never a DELETE.
@@ -463,7 +407,7 @@ def test_an_assertion_cannot_be_deleted(db: Connection) -> None:
     person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
     assertion_id = _assertion(db, person, Predicate.OCCUPIES, seat)
 
-    with refuses(db, "append-only"):
+    with refuses("append-only"):
         db.execute(text("DELETE FROM assertions WHERE id = :i"), {"i": assertion_id})
 
 
@@ -502,7 +446,9 @@ def test_a_published_fact_pointer_can_be_updated(db: Connection) -> None:
     )
 
 
-def test_a_derivation_may_be_invalidated_but_not_rewritten(db: Connection) -> None:
+def test_a_derivation_may_be_invalidated_but_not_rewritten(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """The third classification, and the tension that created it.
 
     SPEC §7.4 requires derivations to be INVALIDATED — so `eligible` must be writable.
@@ -521,11 +467,11 @@ def test_a_derivation_may_be_invalidated_but_not_rewritten(db: Connection) -> No
     db.execute(text("UPDATE derivations SET eligible = false WHERE id = 'd1'"))
     assert db.execute(text("SELECT eligible FROM derivations WHERE id = 'd1'")).scalar() is False
 
-    with refuses(db, "immutable"):
+    with refuses("immutable"):
         db.execute(text("UPDATE derivations SET rule_version = 'v2' WHERE id = 'd1'"))
 
 
-def test_a_derivation_is_never_deleted(db: Connection) -> None:
+def test_a_derivation_is_never_deleted(db: Connection, refuses: Callable[[str], Any]) -> None:
     db.execute(
         text(
             "INSERT INTO derivations (id, dataset_id, fact_id, rule_id, rule_version,"
@@ -533,7 +479,7 @@ def test_a_derivation_is_never_deleted(db: Connection) -> None:
         ),
         {"d": DATASET},
     )
-    with refuses(db, "never deleted"):
+    with refuses("never deleted"):
         db.execute(text("DELETE FROM derivations WHERE id = 'd1'"))
 
 
@@ -542,14 +488,16 @@ def test_a_derivation_is_never_deleted(db: Connection) -> None:
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def test_an_entity_id_must_agree_with_its_type(db: Connection) -> None:
+def test_an_entity_id_must_agree_with_its_type(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """A Seat URN cannot be stored in a row typed `organization`.
 
     Without the CHECK the two could disagree and every query trusting one would be wrong
     about the other — and because both values look plausible in isolation, nothing would
     surface it.
     """
-    with refuses(db, "type_segment_matches"):
+    with refuses("type_segment_matches"):
         db.execute(
             text(
                 "INSERT INTO entities (id, dataset_id, entity_type, canonical_name,"
@@ -559,13 +507,15 @@ def test_an_entity_id_must_agree_with_its_type(db: Connection) -> None:
         )
 
 
-def test_a_url_cannot_be_stored_as_an_entity_id(db: Connection) -> None:
+def test_a_url_cannot_be_stored_as_an_entity_id(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """ADR-0005's hard rule, enforced on WRITE as well as on read.
 
     `identifiers.parse()` refuses locators when reading; this refuses them when writing.
     Either alone leaves the other path open.
     """
-    with refuses(db, "six_segments|type_segment_matches"):
+    with refuses("six_segments|type_segment_matches"):
         db.execute(
             text(
                 "INSERT INTO entities (id, dataset_id, entity_type, canonical_name,"
@@ -575,7 +525,9 @@ def test_a_url_cannot_be_stored_as_an_entity_id(db: Connection) -> None:
         )
 
 
-def test_seat_metadata_cannot_attach_to_a_non_seat(db: Connection) -> None:
+def test_seat_metadata_cannot_attach_to_a_non_seat(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """POSTGRES_PROJECTION.md §2's "constrained extension", proven constrained.
 
     The three-column foreign key is what does it. Without the redundant `entity_type` in
@@ -583,7 +535,7 @@ def test_seat_metadata_cannot_attach_to_a_non_seat(db: Connection) -> None:
     occupants, so the exclusivity policy would be computed over nothing.
     """
     org = _entity(db, EntityType.ORGANIZATION, "department-of-justice")
-    with refuses(db, "fk_seats_parent_is_an_entity_typed_seat"):
+    with refuses("fk_seats_parent_is_an_entity_typed_seat"):
         db.execute(
             text(
                 "INSERT INTO seats (id, dataset_id, entity_type, cardinality,"
@@ -594,7 +546,9 @@ def test_seat_metadata_cannot_attach_to_a_non_seat(db: Connection) -> None:
         )
 
 
-def test_fixed_cardinality_requires_a_retrieved_basis(db: Connection) -> None:
+def test_fixed_cardinality_requires_a_retrieved_basis(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """ADR-0016 §3: `fixed` means N is fixed AND the authority fixing it was retrieved.
 
     This CHECK is what keeps `fixed_basis_unretrieved` from being skipped. The Associate
@@ -602,7 +556,7 @@ def test_fixed_cardinality_requires_a_retrieved_basis(db: Connection) -> None:
     but that is an edition's "currently", not 28 U.S.C. §1, which has not been retrieved
     (gov_os-e6r).
     """
-    with refuses(db, "fixed_cardinality_requires_a_retrieved_basis"):
+    with refuses("fixed_cardinality_requires_a_retrieved_basis"):
         _seat(
             db, "associate-justice", cardinality=8, openness=CardinalityOpenness.FIXED, basis=None
         )
@@ -617,7 +571,9 @@ def test_fixed_cardinality_requires_a_retrieved_basis(db: Connection) -> None:
     )
 
 
-def test_an_assertion_cannot_be_both_entity_and_literal_valued(db: Connection) -> None:
+def test_an_assertion_cannot_be_both_entity_and_literal_valued(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """POSTGRES_PROJECTION.md §2: "exactly one of object_id / typed_literal_value".
 
     XOR rather than "at least one", because both being set leaves every reader choosing
@@ -625,7 +581,7 @@ def test_an_assertion_cannot_be_both_entity_and_literal_valued(db: Connection) -
     """
     seat = _seat(db, "attorney-general")
     person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
-    with refuses(db, "exactly_one_of_object_or_literal"):
+    with refuses("exactly_one_of_object_or_literal"):
         _assertion(
             db,
             person,
@@ -648,7 +604,9 @@ def test_an_assertion_cannot_be_both_entity_and_literal_valued(db: Connection) -
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def test_an_open_ended_interval_must_state_why(db: Connection) -> None:
+def test_an_open_ended_interval_must_state_why(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """ADR-0009's biconditional, in the database.
 
     An absent end with no reason is the collapsed nullable field the discriminator exists
@@ -657,17 +615,19 @@ def test_an_open_ended_interval_must_state_why(db: Connection) -> None:
     """
     seat = _seat(db, "attorney-general")
     person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
-    with refuses(db, "temporal_shape_matches_its_kind"):
+    with refuses("temporal_shape_matches_its_kind"):
         _assertion(
             db, person, Predicate.OCCUPIES, seat, valid_from=date(2021, 1, 20), end_openness=None
         )
 
 
-def test_a_known_end_cannot_also_carry_a_reason(db: Connection) -> None:
+def test_a_known_end_cannot_also_carry_a_reason(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """The contradiction in the other direction, equally refused."""
     seat = _seat(db, "attorney-general")
     person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
-    with refuses(db, "temporal_shape_matches_its_kind"):
+    with refuses("temporal_shape_matches_its_kind"):
         _assertion(
             db,
             person,
@@ -679,7 +639,7 @@ def test_a_known_end_cannot_also_carry_a_reason(db: Connection) -> None:
         )
 
 
-def test_a_sentinel_date_is_refused(db: Connection) -> None:
+def test_a_sentinel_date_is_refused(db: Connection, refuses: Callable[[str], Any]) -> None:
     """ADR-0009's open-interval trap, closed at the storage layer.
 
     `daterange(x, '9999-12-31') @> DATE '9999-12-30'` is true, so a sentinel makes every
@@ -688,7 +648,7 @@ def test_a_sentinel_date_is_refused(db: Connection) -> None:
     """
     seat = _seat(db, "attorney-general")
     person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
-    with refuses(db, "no_sentinel_dates"):
+    with refuses("no_sentinel_dates"):
         _assertion(
             db,
             person,
@@ -728,7 +688,9 @@ def test_postgres_canonicalises_an_inclusive_upper_bound(db: Connection) -> None
     assert stored[1] == date(2021, 1, 21), "the upper bound gained a day"
 
 
-def test_the_day_shift_makes_an_ordinary_succession_collide(db: Connection) -> None:
+def test_the_day_shift_makes_an_ordinary_succession_collide(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """The consequence of the canonicalisation above, demonstrated rather than asserted.
 
     Two tenures a human would describe as "served through 2021-01-20" and "took office
@@ -744,7 +706,7 @@ def test_the_day_shift_makes_an_ordinary_succession_collide(db: Connection) -> N
     incoming = _entity(db, EntityType.PERSON, "bbbbbbbb-0000-4000-8000-000000000002")
 
     _tenure(db, seat, outgoing, "[2017-01-20,2021-01-20]", end_openness=None)
-    with refuses(db, "no_two_substantive_occupants_of_a_singular_seat"):
+    with refuses("no_two_substantive_occupants_of_a_singular_seat"):
         _tenure(db, seat, incoming, "[2021-01-20,)")
 
 
@@ -753,7 +715,9 @@ def test_the_day_shift_makes_an_ordinary_succession_collide(db: Connection) -> N
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def test_machine_acceptance_requires_a_registered_policy_and_checks(db: Connection) -> None:
+def test_machine_acceptance_requires_a_registered_policy_and_checks(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """SPEC §5.4: "Machine acceptance requires a registered policy-service identity,
     policy/version, and recorded checks."
 
@@ -789,7 +753,7 @@ def test_machine_acceptance_requires_a_registered_policy_and_checks(db: Connecti
             {**params, "now": datetime.now(UTC)},
         )
 
-    with refuses(db, "machine_acceptance_needs_policy_and_checks"):
+    with refuses("machine_acceptance_needs_policy_and_checks"):
         insert()
 
     # A HUMAN decision needs no policy — §5.4 identifies the human principal instead.
@@ -803,7 +767,9 @@ def test_machine_acceptance_requires_a_registered_policy_and_checks(db: Connecti
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def test_an_unversioned_source_record_cannot_be_stored_twice(db: Connection) -> None:
+def test_an_unversioned_source_record_cannot_be_stored_twice(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """SPEC §10.1 requires "unique source-record versions", and NULLS NOT DISTINCT is
     what makes that true for sources with no version concept.
 
@@ -829,11 +795,13 @@ def test_an_unversioned_source_record_cannot_be_stored_twice(db: Connection) -> 
         )
 
     insert()
-    with refuses(db, "uq_evidence_records_source_record_version"):
+    with refuses("uq_evidence_records_source_record_version"):
         insert()
 
 
-def test_an_artifact_ref_must_be_content_addressed(db: Connection) -> None:
+def test_an_artifact_ref_must_be_content_addressed(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """ADR-0013's stone addressing: `eco://sha256/<hex>`.
 
     A path or an https URL here would make the artifact's identity depend on where it
@@ -841,7 +809,7 @@ def test_an_artifact_ref_must_be_content_addressed(db: Connection) -> None:
     is for.
     """
     source = _entity(db, EntityType.SOURCE_SYSTEM, "congress-gov")
-    with refuses(db, "artifact_ref_is_content_addressed"):
+    with refuses("artifact_ref_is_content_addressed"):
         db.execute(
             text(
                 "INSERT INTO evidence_records (id, dataset_id, source_system_id,"
@@ -863,14 +831,16 @@ def test_an_artifact_ref_must_be_content_addressed(db: Connection) -> None:
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def test_only_spine_namespaced_events_enter_the_feed(db: Connection) -> None:
+def test_only_spine_namespaced_events_enter_the_feed(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """ADR-0014 keeps three event kinds in separate namespaces.
 
     An iron-layer representation DIFFERENCE is not a domain event — "the roster changed"
     rendering as "the member left" is exactly what collapsing them produced. The prefix
     CHECK is what keeps an ingestion-layer name out of the spine's feed.
     """
-    with refuses(db, "versioned_spine_event"):
+    with refuses("versioned_spine_event"):
         db.execute(
             text(
                 "INSERT INTO domain_events (event_id, dataset_id, dataset_epoch, revision,"
@@ -881,7 +851,7 @@ def test_only_spine_namespaced_events_enter_the_feed(db: Connection) -> None:
         )
 
 
-def test_the_feed_order_is_unique_per_epoch(db: Connection) -> None:
+def test_the_feed_order_is_unique_per_epoch(db: Connection, refuses: Callable[[str], Any]) -> None:
     """POSTGRES_PROJECTION.md §2: UNIQUE (dataset_id, dataset_epoch, revision, event_index).
 
     The feed's contract IS its order; two events at the same position would make
@@ -899,18 +869,20 @@ def test_the_feed_order_is_unique_per_epoch(db: Connection) -> None:
         )
 
     insert("e1")
-    with refuses(db, "uq_domain_events_feed_order"):
+    with refuses("uq_domain_events_feed_order"):
         insert("e2")
 
 
-def test_a_no_op_receipt_allocates_no_revision(db: Connection) -> None:
+def test_a_no_op_receipt_allocates_no_revision(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
     """SPEC §9.2 step 5: allocate a revision "for an actual authoritative mutation".
 
     An identical seed replay "must not create duplicate domain facts/events or an
     unnecessary authoritative revision" (POSTGRES_PROJECTION.md §3). A `no_op` receipt
     carrying a revision would mean every replay burned one.
     """
-    with refuses(db, "committed_implies_revision"):
+    with refuses("committed_implies_revision"):
         db.execute(
             text(
                 "INSERT INTO command_receipts (dataset_id, dataset_epoch, command_id,"

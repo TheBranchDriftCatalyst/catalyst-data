@@ -249,8 +249,36 @@ def test_projection_status_is_available_with_both_databases_down(
 
 
 @pytest.mark.integration
-def test_ready_returns_200_with_a_real_postgres(client: TestClient) -> None:
-    """Deselected by default — SPEC §17.3's real-database half of the contract."""
+def test_ready_returns_200_with_a_real_postgres(
+    client: TestClient, migrated_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SPEC §17.3's real-database half: readiness must actually turn green.
+
+    THIS TEST WAS UNRUNNABLE and it is worth saying why, because the shape of the
+    mistake recurs. It read the AMBIENT settings, so it needed PostgreSQL listening on
+    the default port — while the module-scoped autouse fixture above SKIPS the whole
+    file whenever PostgreSQL is reachable, because the other nine tests assert the
+    both-databases-down contract. So it failed when the database was down and skipped
+    when it was up: a test that could not pass in either state, and whose failure was
+    masked because the Makefile's old precondition meant the integration suite was only
+    ever run with a compose database on 5432.
+
+    It now points at the THROWAWAY container instead of at whatever happens to be
+    listening, which makes it independent of the module gate's premise rather than in
+    conflict with it.
+    """
+    from sqlalchemy.engine import make_url
+
+    from catalyst_spine.settings import settings
+
+    url = make_url(migrated_url)
+    monkeypatch.setattr(settings, "postgres_host", url.host)
+    monkeypatch.setattr(settings, "postgres_port", url.port)
+    monkeypatch.setattr(settings, "postgres_db", url.database)
+    monkeypatch.setattr(settings, "postgres_user", url.username)
+    monkeypatch.setattr(settings, "postgres_password", url.password)
+
     response = client.get("/health/ready")
-    assert response.status_code == 200
+    assert response.status_code == 200, response.text
     assert response.json()["postgres"]["ok"] is True
+    assert response.json()["status"] == "ready"
