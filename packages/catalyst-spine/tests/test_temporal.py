@@ -482,6 +482,96 @@ def test_the_known_imprecision_is_conservative_and_visible() -> None:
     assert overlap.contains(date(2025, 1, 1)) is Containment.UNKNOWN
 
 
+def test_intersection_refuses_provably_disjoint_intervals() -> None:
+    """**A SOUNDNESS REGRESSION.** `intersect` used to INVENT an overlap here.
+
+    `C = [2010-01-01, 2015-01-01)` and `D = [2020-01-01, END_UNKNOWN)` are provably
+    disjoint: `C.contains(2020-06-01)` is a definite NO and `D.contains(2012-01-01)` is a
+    definite NO. The old implementation returned
+    `[2020-01-01, None, ENDED_DATE_UNRECORDED)` — claiming coverage from 2020 onward,
+    inside which C certainly did not hold.
+
+    THE CAUSE, which is the general lesson: the emptiness guard sat BELOW the openness
+    ladder, and the ladder had already replaced C's known `2015` end with None. The
+    guard requires both bounds known, so it could not fire. **The conservative
+    degradation destroyed the exact information the emptiness test depended on.**
+
+    THE REASON NO TEST CAUGHT IT: both soundness properties `assume(overlap is not
+    None)` and then check only `if overlap.contains(day) is YES`. The degraded result
+    answers UNKNOWN for every day, so the implication held VACUOUSLY — a fabricated
+    interval passed a test named "never invents coverage". Found by an adversarial
+    review, not by the property tests.
+    """
+    c = DatedInterval(date(2010, 1, 1), date(2015, 1, 1))
+    d = DatedInterval(date(2020, 1, 1), None, EndOpenness.END_UNKNOWN)
+
+    assert c.contains(date(2020, 6, 1)) is Containment.NO
+    assert d.contains(date(2012, 1, 1)) is Containment.NO
+    assert intersect(c, d) is None, (
+        "The known 2015 end proves disjointness with a 2020 start, whatever the other "
+        "side's openness says. An open end can only make an interval LONGER and an open "
+        "start only makes it begin later-or-unknown — neither can rescue an overlap the "
+        "known bounds already exclude."
+    )
+    assert intersect(d, c) is None, "and it must hold in both argument orders"
+
+
+def test_an_unknown_start_cannot_rescue_a_disjoint_overlap_either() -> None:
+    """The mirror case. The guard reads KNOWN bounds, so it covers both sides."""
+    early = DatedInterval(None, date(2015, 1, 1), None, StartOpenness.START_UNKNOWN)
+    late = DatedInterval(date(2020, 1, 1), None, EndOpenness.CONTINUES)
+    assert intersect(early, late) is None
+    assert intersect(late, early) is None
+
+
+def test_an_unrecorded_end_does_not_make_an_overlap_disjoint() -> None:
+    """The boundary of the fix, and it is NOT a bug — it is honest uncertainty.
+
+    `A = [2010-01-01, ENDED_DATE_UNRECORDED)` ended, but the date is unrecorded, so it
+    might have ended in 2011 or in 2050. Disjointness with `[2020-01-01, 2021-01-01)` is
+    therefore NOT provable, and the overlap must be reported as possible-but-undetermined
+    rather than refused.
+
+    This test exists because the fix above could easily be over-applied into "any
+    openness means refuse", which would silently drop every genuinely possible overlap
+    involving an unrecorded end — and those are common: almost every historical tenure
+    the sources describe without a departure date.
+    """
+    a = DatedInterval(date(2010, 1, 1), None, EndOpenness.ENDED_DATE_UNRECORDED)
+    b = DatedInterval(date(2020, 1, 1), date(2021, 1, 1))
+    overlap = intersect(a, b)
+
+    assert overlap is not None, "a possible overlap must not be refused"
+    assert overlap.valid_from == date(2020, 1, 1)
+    assert overlap.contains(date(2020, 6, 1)) is Containment.UNKNOWN, (
+        "undetermined, not YES — the soundness property still holds"
+    )
+    assert overlap.supports_current_tenure(date(2020, 6, 1)) is False
+
+
+@given(_intervals(), _intervals(), _DATES)
+def test_a_definite_no_on_either_side_is_never_a_definite_yes_in_the_overlap(
+    left: DatedInterval, right: DatedInterval, day: date
+) -> None:
+    """The soundness property restated so it is NOT vacuous on degraded results.
+
+    The two original properties guard the YES direction and are satisfied trivially by a
+    result that answers UNKNOWN everywhere — which is how the disjointness bug survived.
+    This states the contrapositive over the inputs instead: if EITHER input definitely
+    excludes a day, the overlap must not definitely include it.
+
+    It deliberately does NOT assert the overlap says NO. That stronger property does not
+    hold, and the gap is tracked as gov_os-1qq: when one side's end is unknown, the
+    result loses the other side's known upper bound and answers UNKNOWN where a definite
+    NO was available. That is a loss of DEFINITENESS, not of soundness.
+    """
+    overlap = intersect(left, right)
+    assume(overlap is not None)
+    assert overlap is not None
+    if left.contains(day) is Containment.NO or right.contains(day) is Containment.NO:
+        assert overlap.contains(day) is not Containment.YES
+
+
 def test_non_overlapping_intervals_produce_nothing() -> None:
     assert (
         intersect(

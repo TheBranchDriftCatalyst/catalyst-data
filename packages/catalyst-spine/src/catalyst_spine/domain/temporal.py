@@ -356,6 +356,37 @@ def intersect(left: DatedInterval, right: DatedInterval) -> DatedInterval | None
     ends = [e for e in (left.valid_to, right.valid_to) if e is not None]
     opennesses = [o for o in (left.end_openness, right.end_openness) if o is not None]
 
+    # ── DISJOINTNESS IS DECIDED BEFORE THE OPENNESS LADDER, AND MUST BE ──────────
+    #
+    # This guard was originally at the BOTTOM, after the ladder below had already
+    # replaced a known end with None. That ordering made `intersect` UNSOUND, not
+    # merely imprecise:
+    #
+    #   C = [2010-01-01, 2015-01-01)                      definitely over by 2015
+    #   D = [2020-01-01, None, END_UNKNOWN)                definitely begins 2020
+    #   intersect(C, D) -> [2020-01-01, None, ENDED_DATE_UNRECORDED)   WRONG
+    #
+    # Those two are provably disjoint — `C.contains(2020-06-01)` is a definite NO and
+    # `D.contains(2012-01-01)` is a definite NO — yet the result claimed coverage from
+    # 2020 onward, inside which C certainly did not hold. The bottom guard could not
+    # fire because it requires both bounds known, and the ladder had just nulled the
+    # end it needed. The conservative degradation destroyed the very information the
+    # emptiness test depends on.
+    #
+    # Neither soundness property test could catch it: both `assume(overlap is not
+    # None)` and then check only `if overlap.contains(day) is YES`, and the degraded
+    # result answers UNKNOWN for every day — so the implication held vacuously. A
+    # fabricated interval passed a test named "never invents coverage".
+    #
+    # Deciding emptiness from the KNOWN bounds first is correct in general: if the
+    # latest established start is at or after the earliest established end, the
+    # overlap is empty whatever either side's openness says, because an open end can
+    # only make an interval LONGER and an open start only makes it start LATER-or-
+    # unknown — neither can rescue an overlap the known bounds already exclude.
+    known_starts = [s for s in (left.valid_from, right.valid_from) if s is not None]
+    if known_starts and ends and max(known_starts) >= min(ends):
+        return None
+
     end: date | None
     end_openness: EndOpenness | None
 

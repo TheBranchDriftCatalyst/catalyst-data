@@ -488,6 +488,57 @@ def test_entity_references_are_composite_foreign_keys(table: str, columns: tuple
     )
 
 
+def test_no_check_constraint_swallowed_a_bind_parameter() -> None:
+    """**THE GENERIC GUARD** for a bug that shipped undetected through all of Milestone B.
+
+    `CheckConstraint("fact_id !~ ':rev[0-9]+'")` compiled to
+    `CHECK (fact_id !~ 'NULL[0-9]+')`, because SQLAlchemy treats `:name` inside the
+    expression as a BIND PARAMETER and renders an unbound one as `NULL`. The deployed
+    constraint rejected the literal string "NULL42" and accepted `urn:fact:x:rev42` —
+    precisely what it existed to forbid.
+
+    `alembic check` is structurally blind to this: autogenerate renders the MODEL, which
+    renders `:rev` the same wrong way, so the model and the database agreed perfectly on
+    the wrong text. A model-vs-migration drift test would also have passed.
+
+    So this compiles every constraint in the metadata and looks for the fingerprint —
+    a bare `NULL` appearing in compiled SQL whose source expression has none. It
+    generalises beyond the one site, which matters: there are 63 CHECK constraints and
+    any future one containing a colon-prefixed token has the same accident waiting.
+
+    The same hazard bit twice more in this repo through a different door: `:t::daterange`
+    and `:c::jsonb` in `text()` test fixtures both raised a syntax error. Those failed
+    loudly. This one failed silently, which is why it needs a test and they did not.
+    """
+    # Inspecting the TextClause's BIND PARAMETERS directly, not its compiled output.
+    # The first version of this guard compiled each expression and looked for a literal
+    # `NULL` — and MISSED the reintroduced bug, because `NULL` only appears under DDL
+    # compilation with literal_binds; a plain compile renders a paramstyle marker
+    # instead. Verified by reintroducing `:rev` and watching the test pass.
+    #
+    # A CHECK constraint is a static predicate. It should have NO bind parameters, ever,
+    # so their presence is the defect itself regardless of how any particular dialect
+    # chooses to render them.
+    offenders: list[str] = []
+    for table in METADATA.tables.values():
+        for constraint in table.constraints:
+            if not isinstance(constraint, CheckConstraint):
+                continue
+            bound = getattr(constraint.sqltext, "_bindparams", None) or {}
+            if bound:
+                offenders.append(
+                    f"{table.name}.{constraint.name} has bind parameters "
+                    f"{sorted(bound)} in: {constraint.sqltext!s}"
+                )
+    assert not offenders, (
+        "A CHECK constraint's expression contains a `:token` that SQLAlchemy consumed as "
+        "a BIND PARAMETER. Under DDL compilation an unbound parameter renders as NULL, so "
+        "the deployed constraint tests something entirely different from what is "
+        "written:\n  " + "\n  ".join(offenders) + "\n"
+        "Escape it as `\\:token`, or rewrite the pattern without a literal colon."
+    )
+
+
 def test_the_sql_date_ceiling_matches_the_domain_constant() -> None:
     """The CHECK text is frozen into a migration; the Python constant is not.
 

@@ -1,8 +1,8 @@
 """baseline domain schema
 
-Revision ID: 88daf8b931f6
+Revision ID: 46b8b4e69446
 Revises:
-Create Date: 2026-10-06 16:33:35.053214+00:00
+Create Date: 2026-10-06 20:30:14.002513+00:00
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from catalyst_spine.infrastructure.db.models import (
     PARTIALLY_IMMUTABLE_TABLES,
 )
 
-revision: str = "88daf8b931f6"
+revision: str = "46b8b4e69446"
 down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -643,7 +643,7 @@ def upgrade() -> None:
             name=op.f("ck_fact_versions_end_openness_enum"),
         ),
         sa.CheckConstraint(
-            "fact_id !~ '(^|:)r?[0-9]{4}-[0-9]{2}-[0-9]{2}' AND fact_id !~ 'NULL[0-9]+'",
+            "fact_id !~ '(^|:)r?[0-9]{4}-[0-9]{2}-[0-9]{2}' AND fact_id !~ '(^|[^a-z0-9])rev[0-9]+'",
             name=op.f("ck_fact_versions_fact_id_embeds_no_date_or_revision"),
         ),
         sa.CheckConstraint(

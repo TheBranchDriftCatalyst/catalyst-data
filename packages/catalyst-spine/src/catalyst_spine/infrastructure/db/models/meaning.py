@@ -170,8 +170,28 @@ class FactVersion(Base):
         # Checked structurally — a fact_id that changes when a revision changes would
         # make every republication look like a new proposition, and the "canonical state
         # has changed at revision N" inspector line would have nothing to compare.
+        # NOTE THE ABSENCE OF A LITERAL `:rev` HERE, AND DO NOT PUT ONE BACK.
+        #
+        # This constraint was written as `fact_id !~ ':rev[0-9]+'` and SQLAlchemy
+        # consumed `:rev` AS A BIND PARAMETER, compiling it to `fact_id !~ 'NULL[0-9]+'`.
+        # The deployed database therefore rejected the literal string "NULL42" and
+        # happily accepted `urn:fact:x:rev42` — the exact thing the constraint exists to
+        # prevent. POSTGRES_PROJECTION.md §2's revision tripwire did not exist in any
+        # database for the whole of Milestone B.
+        #
+        # `alembic check` could not see it: autogenerate renders the MODEL, which renders
+        # `:rev` the same wrong way, so model and database agreed perfectly on the wrong
+        # text. The guard that catches this class of bug is BEHAVIOURAL — see
+        # `test_schema_integration.py::test_a_fact_id_cannot_embed_a_revision` — plus
+        # `test_models.py::test_no_check_constraint_swallowed_a_bind_parameter`, which
+        # scans every constraint in the metadata for the same accident.
+        #
+        # `(^|[^a-z0-9])rev[0-9]+` needs no escaping, and is broader than the original:
+        # it catches `:rev42`, `-rev42` and `.rev42`. "internal-revenue-service" is not
+        # matched, because "rev" there is followed by a letter.
         CheckConstraint(
-            "fact_id !~ '(^|:)r?[0-9]{4}-[0-9]{2}-[0-9]{2}' AND fact_id !~ ':rev[0-9]+'",
+            "fact_id !~ '(^|:)r?[0-9]{4}-[0-9]{2}-[0-9]{2}'"
+            " AND fact_id !~ '(^|[^a-z0-9])rev[0-9]+'",
             name="fact_id_embeds_no_date_or_revision",
         ),
         Index("ix_fact_versions_fact", "dataset_id", "fact_id", "revision"),

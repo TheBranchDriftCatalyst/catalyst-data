@@ -599,6 +599,61 @@ def test_an_assertion_cannot_be_both_entity_and_literal_valued(
         )
 
 
+def test_a_fact_id_cannot_embed_a_revision_or_a_date(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """POSTGRES_PROJECTION.md §2: a `fact_id` "does not contain an officeholder's display
+    name, a model-run timestamp, or a graph's current revision."
+
+    THE BEHAVIOURAL TEST, and the only kind that could have caught the real bug. The
+    constraint was written `fact_id !~ ':rev[0-9]+'` and SQLAlchemy compiled it to
+    `fact_id !~ 'NULL[0-9]+'`, so the deployed database rejected the literal "NULL42" and
+    ACCEPTED `urn:fact:x:rev42`. Model and migration agreed on the wrong text, so
+    `alembic check` saw no drift and a model-vs-migration comparison would have passed
+    too. Only asserting the behaviour against a real database distinguishes the two.
+
+    WHY IT MATTERS: a `fact_id` that moves when a revision moves makes every
+    republication look like a NEW proposition. §7.2's whole point — that an old graph edge
+    stays explainable by its original records while the canonical state advances — needs
+    the proposition's identity to be stable across revisions. A revision baked into the
+    id destroys that silently, because each republication simply appears as a different
+    fact.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    seat = _seat(db, "attorney-general")
+
+    def publish(fact_id: str) -> None:
+        db.execute(
+            text(
+                "INSERT INTO fact_versions (publication_id, dataset_id, fact_id,"
+                " subject_id, predicate, object_id, temporal_kind, valid_from, valid_to,"
+                " publication_mode, revision)"
+                " VALUES (:p, :d, :f, :s, 'OCCUPIES', :o, 'dated_interval', :vf, :vt,"
+                " 'institutional', 1)"
+            ),
+            {
+                "p": f"urn:publication:{uuid.uuid4()}",
+                "d": DATASET,
+                "f": fact_id,
+                "s": person,
+                "o": seat,
+                "vf": date(2021, 1, 20),
+                "vt": date(2025, 1, 20),
+            },
+        )
+
+    with refuses("fact_id_embeds_no_date_or_revision"):
+        publish("urn:catalyst:gov-os:fact:us-federal:ag-occupancy:rev42")
+    with refuses("fact_id_embeds_no_date_or_revision"):
+        publish("urn:catalyst:gov-os:fact:us-federal:ag-occupancy-rev7")
+    with refuses("fact_id_embeds_no_date_or_revision"):
+        publish("urn:catalyst:gov-os:fact:us-federal:ag-occupancy:2026-10-06")
+
+    # ...and no false positive on a real institution whose name contains "rev".
+    publish("urn:catalyst:gov-os:fact:us-federal:internal-revenue-service-component")
+    assert db.execute(text("SELECT count(*) FROM fact_versions")).scalar_one() == 1
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Temporal integrity — ADR-0009 at the storage layer
 # ──────────────────────────────────────────────────────────────────────────────
