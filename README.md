@@ -4,8 +4,13 @@ A persistent, evidence-backed map of the US federal government — what institut
 exist, how they relate, who occupies each office, what supports those statements, and which
 external systems should research them.
 
-**Status: pre-implementation.** The normative specification and the integration/architecture
-decisions are in place. No application code has been written yet.
+**Status: scaffold running.** The normative specification and the architecture decisions are in
+place, and the full local stack comes up in Kubernetes — PostgreSQL, Neo4j, the API, the
+projector, the Dagster ingestion plane, and the UI. What runs is a *scaffold*: the health and
+projection-status contract, the stone-capture path, and the architectural invariants are real and
+tested; the domain model, the seed import, the eight views and the projector's mapping are not
+written yet. See [the first acceptance gate](#the-first-acceptance-gate) for the bar that still
+has to be met.
 
 ## What this is
 
@@ -59,11 +64,21 @@ gov-os/
 ├── docs/
 │   ├── adr/                  # decision records
 │   └── integration-discovery.md   # strangler-fig disposition ledger vs ../catalyst-data
-├── k8s/{base,local,talos00}  # planned — ADR-0006
+├── Tiltfile                  # the primary dev loop — `make dev` (ADR-0006 §3)
+├── Makefile                  # canonical task runner (SPEC §16); no Taskfile, see ADR-0012
+├── compose.yaml              # DATABASES ONLY — for CI and host-process debugging
+├── k8s/
+│   ├── base/                 # the whole topology, with NO cluster specifics
+│   ├── local/                # k3d overlay — what Tilt deploys
+│   └── talos00/              # cluster overlay — CNPG claim + SSO ingress, ArgoCD only
 └── packages/
-    ├── catalyst-spine/       # planned — the spine
-    └── congress-wtf/         # v0 — Dagster ingestion triggers + stone capture (ADR-0013)
+    ├── catalyst-spine/       # the spine: API, projector, CLI
+    ├── congress-wtf/         # v0 — Dagster ingestion triggers + stone capture (ADR-0013)
+    └── web/                  # React + Cytoscape explorer (Vite dev server)
 ```
+
+See [`k8s/README.md`](k8s/README.md) for which overlay is applied by what, and for the
+cluster-specific gotchas that are easier to read about than to rediscover.
 
 `catalyst-spine-handoff/` is the specification as delivered. `SPEC.md` governs scope; its
 `input/` files are preserved unchanged and are *source occurrences, not verified facts*.
@@ -85,6 +100,7 @@ gov-os/
 | [0011](docs/adr/0011-mvp-entity-scope.md) | MVP entity scope: the main machinery first | Proposed |
 | [0012](docs/adr/0012-layer-vocabulary.md) | Layer vocabulary, addressing, and the upstream mapping | Proposed |
 | [0013](docs/adr/0013-congress-wtf-v0-dagster-ingestion.md) | `congress-wtf` v0: Dagster runs the ingestion triggers | Proposed |
+| [0014](docs/adr/0014-event-kinds-and-person-activity.md) | Three event kinds, and the Person-activity predicates | Proposed |
 
 `Proposed` means the direction is settled but named specifics await verification; each such ADR
 lists its open items.
@@ -111,6 +127,73 @@ project keeps "no baggage carried over unknowingly" enforceable rather than aspi
 
 P0 has **no dependency** on `catalyst-data` or `catalyst-llm`: no relative import, no path
 dependency, no required sibling checkout.
+
+## Running it locally
+
+### Prerequisite: a running k3d cluster
+
+**This is a hard prerequisite, and ADR-0006 §3 requires it to be stated here rather than
+discovered.** Tilt against `k8s/local` is the primary development loop, which buys dev/prod
+parity — you develop against the same manifests you deploy — at the cost of needing a cluster.
+The workspace fixture is `catalyst-devspace/infra/k3d`:
+
+```sh
+/Users/panda/catalyst-devspace/infra/k3d/k3d-up.sh     # idempotent
+```
+
+If the cluster exists but `kubectl config get-contexts` does not list `k3d-catalyst-dev`, its
+kubeconfig entry is missing rather than the cluster:
+
+```sh
+k3d kubeconfig merge catalyst-dev --kubeconfig-merge-default
+```
+
+> **⚠ THE DEFAULT KUBE CONTEXT ON THIS MACHINE IS THE PRODUCTION TALOS CLUSTER.**
+> `admin@catalyst-cluster` is a live homelab. `make dev` refuses to start against anything but
+> `k3d-catalyst-dev` — `make preflight` checks it, and the `Tiltfile` fails with an actionable
+> message and additionally calls `allow_k8s_contexts('k3d-catalyst-dev')`. Switch with
+> `make kube-context`.
+
+A genuinely cluster-free path exists for backend-only work: `make dev-db` starts just PostgreSQL
+and Neo4j from `compose.yaml`, which is also what CI uses for SPEC §17.3's real-database
+integration tests.
+
+### The loop
+
+```sh
+direnv allow          # or: nix develop   — the devshell supplies GNU Make 4.x, uv, tilt, kustomize
+make bootstrap        # uv sync --all-packages + yarn install
+make preflight        # verify tools, docker, the cluster, and the kube context
+make dev              # tilt up — the whole stack, with live reload
+```
+
+Edits to `packages/*/src` are **synced into the running pods** rather than rebuilding images:
+the API reloads via `uvicorn --reload`, the projector and the Dagster processes via the
+`watchfiles` CLI, and the UI via Vite HMR. Changing a `pyproject.toml`, a lockfile, or
+`vite.config.ts` falls back to a real image rebuild, because those cannot be hot-applied.
+
+| What | URL | Notes |
+|---|---|---|
+| Tilt UI | <http://localhost:10350> | resource status, logs, the manual `check` / `test` buttons |
+| spine API | <http://localhost:8000/health/live> | also `/health/ready`, `/health/graph`, `/v1/projection-status`, `/docs` |
+| Dagster | <http://localhost:3000> | the ingestion plane; materialise `stone_capture_smoke` here |
+| explorer | <http://localhost:5173> | health + revision panel (deliberately not a mocked graph) |
+| Neo4j | <http://localhost:17474> | Bolt on 17687 — shifted so `make dev-db` can keep 7474/7687 |
+| PostgreSQL | `127.0.0.1:55432` | shifted so `make dev-db` can keep 5432 |
+
+All port-forwards bind `127.0.0.1` only (SPEC §15). Nothing is LAN-reachable.
+
+### Quality gates
+
+```sh
+make check                  # ruff, ruff format, mypy --strict, the import guard, kustomize builds
+make test                   # the full suite, including integration (needs real databases)
+make test-spine-isolated    # ADR-0013 §5: the spine's tests pass with congress-wtf UNINSTALLED
+make down                   # stop the stack; volumes are RETAINED
+make reset-hard             # destroy local data — asks for confirmation
+```
+
+`uv run pytest -m "not integration"` is the offline run: it needs no network and no databases.
 
 ## The first acceptance gate
 

@@ -1,0 +1,86 @@
+# gov-os — uv workspace root.
+#
+# This is a WORKSPACE, not a package. It declares no source of its own; the two
+# members are independent distributions that must remain independently
+# installable, because ADR-0013 §5 requires the spine to run with congress-wtf
+# uninstalled and `make test-spine-isolated` proves it.
+
+[tool.uv.workspace]
+members = ["packages/catalyst-spine", "packages/congress-wtf"]
+
+[tool.uv]
+# One lockfile for the workspace. Members still resolve independently at install
+# time, so the isolation check remains meaningful.
+default-groups = ["dev"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.112",
+    "mypy>=1.13",
+    "ruff>=0.8",
+    "httpx>=0.28",            # FastAPI TestClient transport
+    "testcontainers[postgres,neo4j]>=4.9",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["packages/catalyst-spine/src", "packages/congress-wtf/src"]
+extend-exclude = [".beads", ".local", "catalyst-spine-handoff"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "TID", "ASYNC", "DTZ"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# ADR-0013 §5 — first line of defence for the single-directional dependency.
+# `make check` greps for this too; import-linter is the follow-up (gov_os-iai).
+"congress_wtf".msg = "ADR-0013 §5: the spine must never import the ingestion plane. The dependency is single-directional: congress-wtf -> spine, via a generated OpenAPI client."
+
+[tool.ruff.lint.per-file-ignores]
+# The banned-api rule above is declared at the ROOT, so it applies to the whole
+# repository — including congress-wtf importing ITSELF. Before this exemption,
+# `ruff check .` failed on four lines of the scaffold's own source:
+#
+#   packages/congress-wtf/src/congress_wtf/cli.py:7          from congress_wtf.store import ...
+#   packages/congress-wtf/src/congress_wtf/definitions.py:51 from congress_wtf import __version__
+#   packages/congress-wtf/src/congress_wtf/definitions.py:52 from congress_wtf.layers import Layer
+#   packages/congress-wtf/src/congress_wtf/definitions.py:53 from congress_wtf.store import ...
+#
+# so `make check` could never pass. The ban is about the DIRECTION of the arrow
+# (ADR-0013 §5: spine -X-> congress-wtf), not about the name being untouchable, and
+# a package importing its own modules says nothing about that direction.
+#
+# Scoped by path rather than deleted, so the rule still guards every other file in
+# the repo — catalyst_spine included, which is the only place it was ever for.
+"packages/congress-wtf/**" = ["TID251"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["catalyst_spine", "congress_wtf"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["packages/catalyst-spine/tests", "packages/congress-wtf/tests"]
+addopts = "--import-mode=importlib --strict-markers"
+asyncio_mode = "auto"
+markers = [
+    "integration: requires real PostgreSQL and Neo4j (SPEC §17.3)",
+    "slow: long-running",
+]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+# The spine's domain layer is where strictness earns its keep; generated clients
+# and third-party stubs are not worth fighting.
+[[tool.mypy.overrides]]
+module = ["neo4j.*", "dagster.*"]
+ignore_missing_imports = true

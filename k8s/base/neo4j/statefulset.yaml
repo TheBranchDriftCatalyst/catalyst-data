@@ -1,0 +1,90 @@
+# StatefulSet, NOT Deployment — and this is correctness, not style. A Deployment
+# with a separate PVC lets a rolling update briefly run two pods against one RWO
+# volume, which Neo4j will not survive cleanly (ADR-0006 §2).
+#
+# Community Edition: no replication, no multi-database, no fine-grained RBAC. Write
+# confinement comes from only the projector holding credentials (ADR-0003).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: neo4j
+  labels: { app.kubernetes.io/name: neo4j, app.kubernetes.io/part-of: gov-os }
+spec:
+  serviceName: neo4j
+  replicas: 1
+  podManagementPolicy: OrderedReady
+  selector:
+    matchLabels: { app.kubernetes.io/name: neo4j }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: neo4j }
+    spec:
+      # Kubernetes injects legacy Docker-link env vars for every ClusterIP Service in
+      # the namespace: NEO4J_PORT_7687_TCP_PORT, NEO4J_SERVICE_HOST, and so on. The
+      # neo4j entrypoint turns ANY NEO4J_* variable into a config setting (`_` -> `.`,
+      # `__` -> `_`), so NEO4J_PORT_7687_TCP_PORT became the setting PORT.7687.TCP.PORT
+      # and the server refused to boot:
+      #
+      #   Failed to read config: Unrecognized setting. No declared setting with
+      #   name: PORT.7687.TCP.PORT.
+      #
+      # CrashLoopBackOff, caused entirely by the Service being named `neo4j`. The
+      # alternative fix — server.config.strict_validation.enabled=false — would boot
+      # the server by making it ignore ALL unrecognised settings, including genuine
+      # typos in the three heap/pagecache settings above. Dropping the injection is
+      # the fix; relaxing validation is hiding it.
+      #
+      # Set on every pod in this stack, not just neo4j: nothing here discovers
+      # anything through those variables (the spine reads explicit hostnames from
+      # spine-config), and the next Service whose name prefixes a container's own
+      # config namespace would reintroduce the identical bug.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 7474
+        fsGroup: 7474
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: neo4j
+          image: neo4j:5.26.12-community
+          env:
+            - { name: NEO4J_AUTH, value: neo4j/spine_dev_only }
+            - { name: NEO4J_server_memory_heap_initial__size, value: 512m }
+            - { name: NEO4J_server_memory_heap_max__size, value: 1G }
+            # NOT `pagecache__size`. The neo4j entrypoint maps a NEO4J_* variable to a
+            # config key with `_` -> `.` and `__` -> `_`, so the doubled underscore
+            # produced `server.memory.pagecache_size` and strict validation refused to
+            # boot:
+            #
+            #   Failed to read config: Unrecognized setting. No declared setting with
+            #   name: server.memory.pagecache_size.
+            #
+            # The real setting — confirmed against this image's own
+            # /var/lib/neo4j/conf/neo4j.conf, not from memory — is
+            # `server.memory.pagecache.size`, so the variable needs a SINGLE underscore
+            # before `size`. The two heap variables above are correct as written
+            # (`server.memory.heap.initial_size` and `.max_size` genuinely do contain an
+            # underscore), which is exactly why the inconsistency is easy to miss.
+            - { name: NEO4J_server_memory_pagecache_size, value: 512m }
+          ports:
+            - { name: http, containerPort: 7474 }
+            - { name: bolt, containerPort: 7687 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          readinessProbe:
+            # An open port says nothing about whether the database will answer.
+            exec:
+              command: ["cypher-shell", "-u", "neo4j", "-p", "spine_dev_only", "RETURN 1"]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 12
+          resources:
+            requests: { cpu: 100m, memory: 1Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          volumeMounts: [{ name: data, mountPath: /data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 2Gi } }

@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# INVARIANT, checked by `make check`: this builds with NO hostname, IP, registry
+# path, secret reference, or cluster-only CRD. Everything cluster-specific lives in
+# an overlay (ADR-0006).
+namespace: gov-os
+
+resources:
+  - namespace.yaml
+  - postgres/statefulset.yaml
+  - postgres/service.yaml
+  - neo4j/statefulset.yaml
+  - neo4j/service.yaml
+  - spine-api/configmap.yaml
+  - spine-api/deployment.yaml
+  - spine-projector/deployment.yaml
+  - congress-wtf/deployment.yaml
+  - web/deployment.yaml
+
+commonLabels:
+  app.kubernetes.io/part-of: gov-os
