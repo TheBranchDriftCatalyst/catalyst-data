@@ -10,7 +10,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:united-states-government",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:united-states-government",
       "proposed_canonical_name": "United States Government",
       "proposed_aliases": [
         "Government of the United States",
@@ -80,7 +80,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:authority:us-federal:constitution-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:authority:us-federal:constitution-of-the-united-states",
       "proposed_canonical_name": "Constitution of the United States",
       "proposed_aliases": [
         "U.S. Constitution",
@@ -149,7 +149,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:legislative-branch",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
       "proposed_canonical_name": "Legislative Branch",
       "proposed_aliases": [
         "Legislative branch of the United States Government"
@@ -203,7 +203,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
       "proposed_canonical_name": "Executive Branch",
       "proposed_aliases": [
         "Executive branch of the United States Government"
@@ -264,7 +264,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
       "proposed_canonical_name": "Judicial Branch",
       "proposed_aliases": [
         "Judicial branch of the United States Government"
@@ -318,7 +318,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-00:independent-semi-independent-agencies",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:independent-semi-independent-agencies",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "This is the case SPEC section 3.4 names explicitly: 'A view group such as \"independent agencies\" is not a fourth constitutional branch ... Namespace display IDs as view.*'. At chart-00 the box is a category header whose only outgoing edge is a navigation link to the chart-05 detail view, so it is an editorial grouping, not an institution. Positive evidence that it is not a branch: the Government Manual's own category string is 'Executive Branch: Independent Agencies and Government Corporations', i.e. the Manual files these bodies INSIDE the executive branch, and 5 U.S.C. 104 defines 'independent establishment' as 'an establishment in the executive branch'. Separately, the chart's own label is partly unattested: the string 'semi-independent' occurs zero times across all 473 Federal Register registry records, zero times in the 8.1 MB Government Manual XML, and in no PLUM Agency value — absence from three registries is not proof the term is absent from law, but it is evidence the word is the chart author's coinage rather than a classification. The genuine statutory classes (independent establishment, 5 U.S.C. 104; Government corporation, 31 U.S.C. 9101) are Taxon candidates and belong to the chart-05 per-agency rows, where each agency's establishing statute and governance can be sourced individually.",
@@ -377,7 +377,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-00:government-owned-sponsored-enterprises",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:government-owned-sponsored-enterprises",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Same treatment as IND and for the same SPEC section 3.4 reason: at chart-00 this box is a category header whose only outgoing edge is a navigation link to the chart-06 detail view, so it is an editorial grouping and not a fifth constitutional branch. But it carries a specific defect the owner must see, because the slash in the label fuses two statutory classes with OPPOSITE ownership: 'Government corporation' under 31 U.S.C. 9101 means a mixed-ownership or wholly owned GOVERNMENT corporation, while 'government-sponsored enterprise' under 2 U.S.C. 622(8)(A)(ii) is by definition 'privately owned, as evidenced by capital stock owned by private entities or individuals', whose employees '[are] not Federal employees subject to title 5' and which 'does not have the power to commit the Government financially'. A single grouping that asserts government ownership over both halves is therefore wrong for the GSE half. These are two Taxon candidates with legal-purpose qualifiers, which INPUT_REVIEW's chart-06 section anticipates ('Permit overlapping classifications with legal-purpose qualifiers'), and they belong on the chart-06 rows where each entity's charter can be cited.",
@@ -429,7 +429,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-00:nav-legislative-detail",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-legislative-detail",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
@@ -460,7 +460,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-00:nav-executive-detail",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-executive-detail",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
@@ -491,7 +491,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-00:nav-judicial-detail",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-judicial-detail",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
@@ -522,7 +522,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-00:nav-independent-agencies-detail",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-independent-agencies-detail",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
@@ -553,7 +553,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-00:nav-government-enterprise-detail",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-government-enterprise-detail",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
@@ -910,7 +910,7 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "NOMINATES_FOR",
           "object_canonical_id": null,
           "qualifiers": {
@@ -923,7 +923,7 @@
           "direction_note": "Captures the EXEC -> JUD half of the bidirectional arrow, but corrects its endpoints: the subject is the presidential SEAT, not the executive scope, and the object is the set of individual judicial seats, not the judicial scope."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "APPOINTS_TO",
           "object_canonical_id": null,
           "qualifiers": {
@@ -1007,7 +1007,7 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-senate",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
           "predicate": "CONSENTS_FOR",
           "object_canonical_id": null,
           "qualifiers": {

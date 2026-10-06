@@ -10,7 +10,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:united-states-federal-government",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:united-states-federal-government",
       "proposed_canonical_name": "United States Federal Government",
       "proposed_aliases": [
         "U.S. Federal Government",
@@ -35,7 +35,7 @@
       ],
       "requires_human_review": true,
       "review_reason": "Changing the entity type of the chart root is a modelling decision with consequences for every other chart that draws the same root. chart-00 and chart-05 each contain a 'U.S. Federal Government' node; the owner must decide one canonical scope and whether this is a scope, a Taxon, or a view root. A sibling proposal (chart-00) has already proposed a different slug for the same concept, so the owner must pick the canonical id.",
-      "open_question": "Does the spine want a single top-level InstitutionalScope for the whole federal government in addition to the three branch scopes, and if so is this node that scope or merely a view root? SLUG COLLISION TO RECONCILE: the sibling chart-00 proposal in this same directory dispositions its `US` node identically (corrected -> InstitutionalScope) but proposes the id urn:catalyst:scope:us-federal:united-states-government, whereas this proposal proposes urn:catalyst:scope:us-federal:united-states-federal-government. Those must collapse to ONE immutable id before publication (SPEC 3.1); I am flagging the divergence rather than silently adopting either, and a peer proposal is not an authority."
+      "open_question": "Does the spine want a single top-level InstitutionalScope for the whole federal government in addition to the three branch scopes, and if so is this node that scope or merely a view root? SLUG COLLISION TO RECONCILE: the sibling chart-00 proposal in this same directory dispositions its `US` node identically (corrected -> InstitutionalScope) but proposes the id urn:catalyst:gov-os:scope:us-federal:united-states-government, whereas this proposal proposes urn:catalyst:gov-os:scope:us-federal:united-states-federal-government. Those must collapse to ONE immutable id before publication (SPEC 3.1); I am flagging the divergence rather than silently adopting either, and a peer proposal is not an authority."
     },
     {
       "occurrence_id": "chart-06:line-663:node-GSE",
@@ -47,7 +47,7 @@
       "proposed_canonical_id": null,
       "proposed_canonical_name": null,
       "proposed_aliases": [],
-      "rationale": "This is a functional CATEGORY label, not an institution, and it bundles at least two legally distinct classifications that the chart-specific guidance requires be kept apart. It must split into separate Taxon concepts, each independently sourced: (a) urn:catalyst:taxon:us-federal:government-corporation, with narrower urn:catalyst:taxon:us-federal:wholly-owned-government-corporation and urn:catalyst:taxon:us-federal:mixed-ownership-government-corporation, anchored in the enumerated definitions at 31 U.S.C. 9101(2)-(3); and (b) urn:catalyst:taxon:us-federal:government-sponsored-enterprise, anchored in the definition at 2 U.S.C. 622(8). The chart's membership set does not fit either taxon exclusively: it also contains a private nonmembership nonprofit corporation (Legal Services Corporation, 42 U.S.C. 2996b(a)), a nonprofit corporation that by statute 'will not be an agency or establishment of the United States Government' (Corporation for Public Broadcasting, 47 U.S.C. 396(b)), a trust establishment (Smithsonian Institution, 20 U.S.C. 41), a federally chartered instrumentality inside a statutory credit system (Federal Agricultural Mortgage Corporation, 12 U.S.C. 2279aa-1(a)), and a for-profit corporation that by statute 'is not a department, agency, or instrumentality of the United States Government' (Amtrak, 49 U.S.C. 24301(a)). Per SPEC 3.4 the taxonomy may apply several classifications in parallel; this node must therefore become several taxons plus a chart-local view hub (view.chart-06.government-related-entities), and must NEVER become a supervisor organization. It carries no institutional authority over any member.",
+      "rationale": "This is a functional CATEGORY label, not an institution, and it bundles at least two legally distinct classifications that the chart-specific guidance requires be kept apart. It must split into separate Taxon concepts, each independently sourced: (a) urn:catalyst:gov-os:taxon:us-federal:government-corporation, with narrower urn:catalyst:gov-os:taxon:us-federal:wholly-owned-government-corporation and urn:catalyst:gov-os:taxon:us-federal:mixed-ownership-government-corporation, anchored in the enumerated definitions at 31 U.S.C. 9101(2)-(3); and (b) urn:catalyst:gov-os:taxon:us-federal:government-sponsored-enterprise, anchored in the definition at 2 U.S.C. 622(8). The chart's membership set does not fit either taxon exclusively: it also contains a private nonmembership nonprofit corporation (Legal Services Corporation, 42 U.S.C. 2996b(a)), a nonprofit corporation that by statute 'will not be an agency or establishment of the United States Government' (Corporation for Public Broadcasting, 47 U.S.C. 396(b)), a trust establishment (Smithsonian Institution, 20 U.S.C. 41), a federally chartered instrumentality inside a statutory credit system (Federal Agricultural Mortgage Corporation, 12 U.S.C. 2279aa-1(a)), and a for-profit corporation that by statute 'is not a department, agency, or instrumentality of the United States Government' (Amtrak, 49 U.S.C. 24301(a)). Per SPEC 3.4 the taxonomy may apply several classifications in parallel; this node must therefore become several taxons plus a chart-local view hub (view.chart-06.government-related-entities), and must NEVER become a supervisor organization. It carries no institutional authority over any member.",
       "evidence": [
         {
           "authority": "web",
@@ -103,7 +103,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-06:transportation-infrastructure",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:transportation-infrastructure",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
@@ -127,7 +127,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-06:media-culture-civic",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:media-culture-civic",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
@@ -151,7 +151,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-06:housing-mortgage-finance",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:housing-mortgage-finance",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
@@ -175,7 +175,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-06:agricultural-farm-credit",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:agricultural-farm-credit",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
@@ -199,7 +199,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-06:financial-development",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:financial-development",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
@@ -223,7 +223,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-06:other",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:other",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
@@ -247,7 +247,7 @@
       "parent_subgraph": "INFRA",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-railroad-passenger-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-railroad-passenger-corporation",
       "proposed_canonical_name": "National Railroad Passenger Corporation",
       "proposed_aliases": [
         "Amtrak",
@@ -289,7 +289,7 @@
       "parent_subgraph": "INFRA",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:tennessee-valley-authority",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:tennessee-valley-authority",
       "proposed_canonical_name": "Tennessee Valley Authority",
       "proposed_aliases": [
         "TVA"
@@ -343,7 +343,7 @@
       "parent_subgraph": "CIVIC",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:corporation-for-public-broadcasting",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:corporation-for-public-broadcasting",
       "proposed_canonical_name": "Corporation for Public Broadcasting",
       "proposed_aliases": [
         "CPB"
@@ -390,7 +390,7 @@
       "parent_subgraph": "CIVIC",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:smithsonian-institution",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:smithsonian-institution",
       "proposed_canonical_name": "Smithsonian Institution",
       "proposed_aliases": [
         "Smithsonian",
@@ -431,7 +431,7 @@
       "parent_subgraph": "CIVIC",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:corporation-for-national-and-community-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:corporation-for-national-and-community-service",
       "proposed_canonical_name": "Corporation for National and Community Service",
       "proposed_aliases": [
         "CNCS",
@@ -487,7 +487,7 @@
       "parent_subgraph": "CIVIC",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:legal-services-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:legal-services-corporation",
       "proposed_canonical_name": "Legal Services Corporation",
       "proposed_aliases": [
         "LSC"
@@ -527,7 +527,7 @@
       "parent_subgraph": "HOUSING",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-national-mortgage-association",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-national-mortgage-association",
       "proposed_canonical_name": "Federal National Mortgage Association",
       "proposed_aliases": [
         "Fannie Mae",
@@ -596,13 +596,13 @@
       "parent_subgraph": "HOUSING",
       "proposed_disposition": "merged_alias",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-home-loan-mortgage-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-home-loan-mortgage-corporation",
       "proposed_canonical_name": "Federal Home Loan Mortgage Corporation",
       "proposed_aliases": [
         "Freddie Mac",
         "FHLMC"
       ],
-      "rationale": "This occurrence is the SAME canonical entity as the FHLM occurrence at line 697 ('Federal Home Loan Mortgage Corp.'). The merge is not made on label similarity - which the rules forbid - but on an explicit definitional equation in current federal regulation: 12 CFR 1201.1 states 'Freddie Mac means the Federal Home Loan Mortgage Corporation and any affiliate thereof.' 12 U.S.C. 1452(a)(1) supplies the single charter. Canonical target: urn:catalyst:org:us-federal:federal-home-loan-mortgage-corporation, i.e. the same id proposed for the FHLM occurrence; the chart drew one corporation twice inside one subgraph. No evidence was found of any second, distinct entity bearing either label.",
+      "rationale": "This occurrence is the SAME canonical entity as the FHLM occurrence at line 697 ('Federal Home Loan Mortgage Corp.'). The merge is not made on label similarity - which the rules forbid - but on an explicit definitional equation in current federal regulation: 12 CFR 1201.1 states 'Freddie Mac means the Federal Home Loan Mortgage Corporation and any affiliate thereof.' 12 U.S.C. 1452(a)(1) supplies the single charter. Canonical target: urn:catalyst:gov-os:org:us-federal:federal-home-loan-mortgage-corporation, i.e. the same id proposed for the FHLM occurrence; the chart drew one corporation twice inside one subgraph. No evidence was found of any second, distinct entity bearing either label.",
       "evidence": [
         {
           "authority": "web",
@@ -658,7 +658,7 @@
       "parent_subgraph": "HOUSING",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-home-loan-mortgage-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-home-loan-mortgage-corporation",
       "proposed_canonical_name": "Federal Home Loan Mortgage Corporation",
       "proposed_aliases": [
         "Freddie Mac",
@@ -728,7 +728,7 @@
       "parent_subgraph": "HOUSING",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:government-national-mortgage-association",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:government-national-mortgage-association",
       "proposed_canonical_name": "Government National Mortgage Association",
       "proposed_aliases": [
         "Ginnie Mae",
@@ -791,7 +791,7 @@
       "parent_subgraph": "HOUSING",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-home-loan-banks",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-home-loan-banks",
       "proposed_canonical_name": "Federal Home Loan Banks",
       "proposed_aliases": [
         "FHLBanks",
@@ -861,7 +861,7 @@
       "parent_subgraph": "FARM",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:farm-credit-system",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:farm-credit-system",
       "proposed_canonical_name": "Farm Credit System",
       "proposed_aliases": [
         "FCS"
@@ -901,7 +901,7 @@
       "parent_subgraph": "FARM",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-agricultural-mortgage-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-agricultural-mortgage-corporation",
       "proposed_canonical_name": "Federal Agricultural Mortgage Corporation",
       "proposed_aliases": [
         "Farmer Mac",
@@ -949,7 +949,7 @@
       "parent_subgraph": "FARM",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:commodity-credit-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:commodity-credit-corporation",
       "proposed_canonical_name": "Commodity Credit Corporation",
       "proposed_aliases": [
         "CCC"
@@ -996,7 +996,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-deposit-insurance-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-deposit-insurance-corporation",
       "proposed_canonical_name": "Federal Deposit Insurance Corporation",
       "proposed_aliases": [
         "FDIC"
@@ -1050,7 +1050,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:export-import-bank-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:export-import-bank-of-the-united-states",
       "proposed_canonical_name": "Export-Import Bank of the United States",
       "proposed_aliases": [
         "Ex-Im Bank",
@@ -1106,7 +1106,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-financing-bank",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-financing-bank",
       "proposed_canonical_name": "Federal Financing Bank",
       "proposed_aliases": [
         "FFB"
@@ -1153,7 +1153,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:financing-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:financing-corporation",
       "proposed_canonical_name": "Financing Corporation",
       "proposed_aliases": [
         "FICO"
@@ -1214,7 +1214,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:pension-benefit-guaranty-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:pension-benefit-guaranty-corporation",
       "proposed_canonical_name": "Pension Benefit Guaranty Corporation",
       "proposed_aliases": [
         "PBGC"
@@ -1268,7 +1268,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-international-development-finance-corporation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-international-development-finance-corporation",
       "proposed_canonical_name": "United States International Development Finance Corporation",
       "proposed_aliases": [
         "DFC",
@@ -1323,7 +1323,7 @@
       "parent_subgraph": "OTHER",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-prison-industries",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-prison-industries",
       "proposed_canonical_name": "Federal Prison Industries",
       "proposed_aliases": [
         "UNICOR",
@@ -1383,9 +1383,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:corporation-for-national-and-community-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:corporation-for-national-and-community-service",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "US federal executive branch",
             "capacity": "institutional placement",
@@ -1396,9 +1396,9 @@
           "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:export-import-bank-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:export-import-bank-of-the-united-states",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "US federal executive branch",
             "capacity": "institutional placement",
@@ -1409,9 +1409,9 @@
           "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-deposit-insurance-corporation",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-deposit-insurance-corporation",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "US federal executive branch",
             "capacity": "institutional placement",
@@ -1422,9 +1422,9 @@
           "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:pension-benefit-guaranty-corporation",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:pension-benefit-guaranty-corporation",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "US federal executive branch",
             "capacity": "institutional placement",
@@ -1435,9 +1435,9 @@
           "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:tennessee-valley-authority",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:tennessee-valley-authority",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "US federal executive branch",
             "capacity": "institutional placement",
@@ -1448,9 +1448,9 @@
           "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-international-development-finance-corporation",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-international-development-finance-corporation",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "US federal executive branch",
             "capacity": "institutional placement",

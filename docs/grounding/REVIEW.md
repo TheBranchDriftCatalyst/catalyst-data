@@ -381,9 +381,9 @@ not retrieved per department, so the `authority_ref` for the new SEAT_OF rows is
 (`split`), plus the 15 MEMBER_OF and 1 ADVISES assertions in chart-02
 
 **What the source shows.** Both charts draw a Cabinet. chart-02 minted
-`urn:catalyst:org:us-federal:cabinet` typed `Organization` and hung an ADVISES edge and fifteen
+`urn:catalyst:gov-os:org:us-federal:cabinet` typed `Organization` and hung an ADVISES edge and fifteen
 MEMBER_OF edges on it. chart-01 refused to create an entity and proposed
-`urn:catalyst:view:chart-01:cabinet` instead.
+`urn:catalyst:gov-os:view:chart-01:cabinet` instead.
 
 **What the evidence establishes.** Verified locally: **zero** Federal Register registry records
 and **zero** GOVMAN entities for "cabinet". chart-02's typing rests on GOVMAN narrative prose
@@ -647,7 +647,7 @@ unsourced-claims auditor independently verified 12 U.S.C. §2002(a) word-for-wor
 Justices.
 
 **The defect.** A single URN,
-`urn:catalyst:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states`, is
+`urn:catalyst:gov-os:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states`, is
 already live inside two published assertions, and the assertion's own scope qualifier says
 "Number of Associate Justice seats is fixed by Congress and currently eight." SPEC §3.3's default
 is one unambiguous substantive occupant per seat. One URN for eight offices will either trigger
@@ -674,10 +674,10 @@ number — was not retrieved.
 
 **Occurrence:** `chart-04:line-485:node-CIRCUIT` (CRITICAL, A2-S1-3)
 
-The Taxon `urn:catalyst:taxon:us-federal:united-states-court-of-appeals` carries
+The Taxon `urn:catalyst:gov-os:taxon:us-federal:united-states-court-of-appeals` carries
 `U.S. Courts of Appeals` and `federal appellate courts` among its aliases. The cross-chart
 resolution adopts this Taxon and instructs that the Organization
-`urn:catalyst:org:us-federal:united-states-courts-of-appeals` NOT be minted — but the Taxon
+`urn:catalyst:gov-os:org:us-federal:united-states-courts-of-appeals` NOT be minted — but the Taxon
 already answers to the Organization's name. SPEC §3.4 separates ontology from taxonomy; a Taxon
 resolvable by a court aggregate's name invites CLASSIFIED_AS and REVIEWS_DECISIONS_OF to be
 attached to the wrong object.
@@ -985,7 +985,7 @@ findings are attached to rows.
 | A1-F7 | `chart-04:line-497:node-CLAIMS` rationale asserts the Court of Claims was "abolished … in 1982" while **the row's own evidence note concedes no abolition instrument or date was retrieved** — successorship conflated with abolition | 1 | amend text → **§3.8**. Fix: "GOVMAN describes the Federal Circuit as successor to the former Court of Claims; no abolition instrument or date was retrieved." The non-merge conclusion survives on successorship alone |
 | A1-F8 | `chart-01:line-96:node-LOC` asserts the Joint Committee on the Library **"currently exists"** from `committees-current.yaml`, whose MANIFEST entry records `as_of: null` and whose maintainers disclaim currency. The sibling row `chart-01:line-101:edge` carries the caveat; this one omits it | 1 | amend text → **§3.8** |
 | A2-S3-1 | `org:us-federal:office-of-special-counsel` derives from the **chart label, not from either authority** (FR 473 "Special Counsel Office"; GOVMAN 168 "United States Office of Special Counsel"), and PLUM shows ≥5 other agencies with SPECIAL COUNSEL positions — so the namesake family is larger than the row contemplates | 1 | amend → **§3.8**. Adopt `united-states-office-of-special-counsel` |
-| A2-S3-11 | `urn:catalyst:authority:us-federal:constitution-of-the-united-states` uses a **type segment that is not one of SPEC §3.2's nine types**, with `proposed_entity_type` null | 1 | amend → **§3.8**. Do not publish the string; carry the Constitution as `authority_ref` + EvidenceRecord |
+| A2-S3-11 | `urn:catalyst:gov-os:authority:us-federal:constitution-of-the-united-states` uses a **type segment that is not one of SPEC §3.2's nine types**, with `proposed_entity_type` null | 1 | amend → **§3.8**. Do not publish the string; carry the Constitution as `authority_ref` + EvidenceRecord |
 
 ### LOW-MED / LOW / NOTE (8 occurrences)
 
@@ -1011,7 +1011,7 @@ These carry no `audit_flags` entry because no single occurrence owns them.
    Corpus-wide: `source-nodes.csv` has 26 `subgraph` rows against 40 proposed view groups, so **14 groups have no subgraph occurrence anchor**. Three of chart-02's seven (`class-executive`, `class-legislative`, `class-judicial`) are Mermaid **`classDef` style declarations**, which are not groupings in any sense and should not be view groups at all.
    **This is also the one concrete hint that the source extraction may be incomplete** — two auditors independently flagged that neither of them re-parsed `input/original-government-charts.md`, so if the extraction missed a Mermaid node or arrow, every count in this ledger agrees and the gap is invisible. Resolving chart-02's subgraphs against the raw chart text would settle it.
 
-2. **Two spellings per display group** (view_group_integrity #1), affecting 21 groups across six charts. Node rows use `urn:catalyst:view:chart-NN:slug`; group rows use `view.chart-NN.slug`; chart-03 uses a **third** form with a dot instead of a colon (`urn:catalyst:view:chart-03.hhs-group`). One display group with two IDs materializes as two view groups. Pick one spelling and rewrite both emission sites.
+2. **Two spellings per display group** (view_group_integrity #1), affecting 21 groups across six charts. Node rows use `urn:catalyst:gov-os:view:chart-NN:slug`; group rows use `view.chart-NN.slug`; chart-03 uses a **third** form with a dot instead of a colon (`urn:catalyst:gov-os:view:chart-03.hhs-group`). One display group with two IDs materializes as two view groups. Pick one spelling and rewrite both emission sites.
 
 3. **View-group `members[]` lists use bare chart-local Mermaid IDs** (A2-S2-5), so the display-ID reuse the view namespacing was designed to cure survives inside membership data. `view.chart-05.independent-and-semi-independent-agencies` and `view.chart-06.government-related-entities` both contain the bare strings `FIN` and `OTHER` — the exact two IDs the reconciliation refused to merge. The group-level check passed; the member references were not checked. Rewrite `members[]` to occurrence_ids or canonical ids.
 

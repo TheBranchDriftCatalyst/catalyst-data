@@ -10,7 +10,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
       "proposed_canonical_name": "Judicial Branch of the Government of the United States",
       "proposed_aliases": [
         "Judicial Branch",
@@ -42,7 +42,7 @@
         }
       ],
       "requires_human_review": true,
-      "review_reason": "The owner must decide whether to carry 'Article III' forward as a Taxon (urn:catalyst:taxon:us-federal:article-iii-court) applied per court via CLASSIFIED_AS, which is what the evidence supports, or to drop it entirely. The owner must also reconcile this scope with chart-00 line-16, chart-01 line-111 and chart-02 line-260, which name the same thing three different ways.",
+      "review_reason": "The owner must decide whether to carry 'Article III' forward as a Taxon (urn:catalyst:gov-os:taxon:us-federal:article-iii-court) applied per court via CLASSIFIED_AS, which is what the evidence supports, or to drop it entirely. The owner must also reconcile this scope with chart-00 line-16, chart-01 line-111 and chart-02 line-260, which name the same thing three different ways.",
       "open_question": "Whether the spine's judicial-branch scope is defined by Article III vesting, by the Government Manual's editorial category, or by a third test. The three produce different memberships: the Tax Court is statutorily 'not an agency of, and shall be independent of, the executive branch' (26 U.S.C. 7441) yet is not an Article III court either, and the Manual nonetheless files it under Judicial Branch."
     },
     {
@@ -52,7 +52,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:supreme-court-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
       "proposed_canonical_name": "Supreme Court of the United States",
       "proposed_aliases": [
         "The Supreme Court of the United States",
@@ -94,7 +94,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "split",
       "proposed_entity_type": "Taxon",
-      "proposed_canonical_id": "urn:catalyst:taxon:us-federal:united-states-court-of-appeals",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:united-states-court-of-appeals",
       "proposed_canonical_name": "United States court of appeals (class of courts)",
       "proposed_aliases": [
         "U.S. Courts of Appeals",
@@ -136,7 +136,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "split",
       "proposed_entity_type": "Taxon",
-      "proposed_canonical_id": "urn:catalyst:taxon:us-federal:united-states-district-court",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:united-states-district-court",
       "proposed_canonical_name": "United States district court (class of courts)",
       "proposed_aliases": [
         "U.S. District Courts",
@@ -178,7 +178,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-04:other-judicial-courts-and-offices",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-04:other-judicial-courts-and-offices",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "A Mermaid `subgraph` container. Its label 'Other Judicial Courts & Offices' is editorial residue - 'other' is defined only relative to what the chart drew above it - and its membership is heterogeneous by the chart's own admission ('Courts & Offices'): six adjudicative courts plus three non-adjudicative bodies (an administrative support agency, a research and education agency, and a policy commission). It is not an institution, has no head, no statute and no jurisdiction, and the two arrows drawn to it (relations 510 and 526) must be decomposed to its members rather than attached to the container. Namespaced as view.* per SPEC 3.4. Note it is not even a faithful mirror of the Government Manual's grouping: GOVMAN's 'Special Courts' (EntityId 88) contains only four of these nine, while the Administrative Office, Federal Judicial Center and Sentencing Commission are three separate top-level entities and the Court of International Trade and Territorial Courts sit under 'Lower Courts' (EntityId 81).",
@@ -202,7 +202,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-federal-claims",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-federal-claims",
       "proposed_canonical_name": "United States Court of Federal Claims",
       "proposed_aliases": [
         "Court of Federal Claims",
@@ -244,7 +244,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-tax-court",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-tax-court",
       "proposed_canonical_name": "United States Tax Court",
       "proposed_aliases": [
         "U.S. Tax Court",
@@ -278,7 +278,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "split",
       "proposed_entity_type": "Taxon",
-      "proposed_canonical_id": "urn:catalyst:taxon:us-federal:territorial-district-court",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:territorial-district-court",
       "proposed_canonical_name": "Territorial district court (class of courts)",
       "proposed_aliases": [
         "Territorial Courts"
@@ -318,7 +318,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-international-trade",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-international-trade",
       "proposed_canonical_name": "United States Court of International Trade",
       "proposed_aliases": [
         "U.S. Court of International Trade",
@@ -353,7 +353,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-appeals-for-the-armed-forces",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-the-armed-forces",
       "proposed_canonical_name": "United States Court of Appeals for the Armed Forces",
       "proposed_aliases": [
         "Court of Appeals for the Armed Forces",
@@ -395,7 +395,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-appeals-for-veterans-claims",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-veterans-claims",
       "proposed_canonical_name": "United States Court of Appeals for Veterans Claims",
       "proposed_aliases": [
         "Court of Appeals for Veterans Claims",
@@ -430,7 +430,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:administrative-office-of-the-united-states-courts",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:administrative-office-of-the-united-states-courts",
       "proposed_canonical_name": "Administrative Office of the United States Courts",
       "proposed_aliases": [
         "Administrative Office of United States Courts",
@@ -465,7 +465,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-judicial-center",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-judicial-center",
       "proposed_canonical_name": "Federal Judicial Center",
       "proposed_aliases": [
         "FJC"
@@ -498,7 +498,7 @@
       "parent_subgraph": "SPECIAL",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-sentencing-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-sentencing-commission",
       "proposed_canonical_name": "United States Sentencing Commission",
       "proposed_aliases": [
         "U.S. Sentencing Commission",
@@ -540,7 +540,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Seat",
-      "proposed_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
       "proposed_canonical_name": "President of the United States",
       "proposed_aliases": [
         "President",
@@ -575,7 +575,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-senate",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
       "proposed_canonical_name": "United States Senate",
       "proposed_aliases": [
         "Senate",
@@ -609,7 +609,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:congress-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
       "proposed_canonical_name": "Congress of the United States",
       "proposed_aliases": [
         "Congress",
@@ -647,9 +647,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:supreme-court-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "Judicial branch of the federal government; membership by Article III vesting",
             "capacity": "n/a",
@@ -690,9 +690,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:supreme-court-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
           "predicate": "REVIEWS_DECISIONS_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-appeals-for-the-federal-circuit",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-the-federal-circuit",
           "qualifiers": {
             "scope": "Discretionary appellate review of final judgments and decrees, by writ of certiorari, under 28 U.S.C. 1254; not administrative supervision and not a reporting relationship",
             "capacity": "appellate",
@@ -703,7 +703,7 @@
           "direction_note": "Arrow direction matches: subject is the reviewer."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:supreme-court-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
           "predicate": "REVIEWS_DECISIONS_OF",
           "object_canonical_id": null,
           "qualifiers": {
@@ -766,7 +766,7 @@
           "direction_note": "Arrow direction matches: subject is the reviewer."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-appeals-for-the-federal-circuit",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-the-federal-circuit",
           "predicate": "REVIEWS_DECISIONS_OF",
           "object_canonical_id": null,
           "qualifiers": {
@@ -816,9 +816,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-international-trade",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-international-trade",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "Judicial branch; Article III court of record",
             "capacity": "n/a",
@@ -829,9 +829,9 @@
           "direction_note": "Arrow drawn scope-to-group; IN_SCOPE runs Organization -> Scope, reversing the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-federal-claims",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-federal-claims",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "Judicial branch per GOVMAN editorial category; legal type is Article I, not Article III",
             "capacity": "n/a",
@@ -842,9 +842,9 @@
           "direction_note": "Reverses the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-appeals-for-veterans-claims",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-veterans-claims",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "Judicial branch per GOVMAN editorial category; legal type is Article I",
             "capacity": "n/a",
@@ -855,9 +855,9 @@
           "direction_note": "Reverses the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:administrative-office-of-the-united-states-courts",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:administrative-office-of-the-united-states-courts",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "Judicial branch; central administrative support agency, not a court",
             "capacity": "n/a",
@@ -868,9 +868,9 @@
           "direction_note": "Reverses the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-judicial-center",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-judicial-center",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "Judicial branch; research and continuing-education agency, not a court",
             "capacity": "n/a",
@@ -881,9 +881,9 @@
           "direction_note": "Reverses the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-sentencing-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-sentencing-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "Judicial branch, by express statutory text ('an independent commission in the judicial branch of the United States'); a policy and rulemaking commission, not a court",
             "capacity": "n/a",
@@ -894,9 +894,9 @@
           "direction_note": "Reverses the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-tax-court",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-tax-court",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "CONTESTED. GOVMAN's editorial category places it in the judicial branch; 26 U.S.C. 7441 states only that it is an Article I court and 'not an agency of, and shall be independent of, the executive branch' - a negative placement. No retrieved source affirmatively places it in the judicial branch as a matter of law.",
             "capacity": "n/a",
@@ -907,9 +907,9 @@
           "direction_note": "Reverses the drawn direction."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-court-of-appeals-for-the-armed-forces",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-the-armed-forces",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "CONTESTED. GOVMAN places it in the judicial branch; 10 U.S.C. 941 makes it an Article I court 'located for administrative purposes only in the Department of Defense', and OPM's executive-branch PLUM register lists its judgeships under an executive agency. Scope membership and administrative location are different claims and must not be merged.",
             "capacity": "n/a",
@@ -922,7 +922,7 @@
         {
           "subject_canonical_id": null,
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
           "qualifiers": {
             "scope": "Territorial courts - deferred. The subject is a Taxon (class of three courts) not an Organization, so this must be instantiated once per territorial court (Guam, Virgin Islands, Northern Mariana Islands). Their constitutional basis is Article IV, not Article III or Article I.",
             "capacity": "n/a",
@@ -984,9 +984,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "NOMINATES_FOR",
-          "object_canonical_id": "urn:catalyst:seat:us-federal:chief-justice-of-the-united-states",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:chief-justice-of-the-united-states",
           "qualifiers": {
             "scope": "Nomination of the Chief Justice of the United States; a standing constitutional CAPABILITY of the office, not a nomination event",
             "capacity": "constitutional appointment power of the President",
@@ -997,9 +997,9 @@
           "direction_note": "n/a - unidirectional source arrow."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "NOMINATES_FOR",
-          "object_canonical_id": "urn:catalyst:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states",
           "qualifiers": {
             "scope": "Nomination to an Associate Justice seat of the Supreme Court of the United States; a standing capability. Number of Associate Justice seats is fixed by Congress and currently eight (28 U.S.C. 1 per GOVMAN).",
             "capacity": "constitutional appointment power of the President",
@@ -1061,9 +1061,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-senate",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
           "predicate": "CONSENTS_FOR",
-          "object_canonical_id": "urn:catalyst:seat:us-federal:chief-justice-of-the-united-states",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:chief-justice-of-the-united-states",
           "qualifiers": {
             "scope": "Advice and consent to appointment of the Chief Justice of the United States; a standing constitutional CAPABILITY of the Senate as a body, not a confirmation event",
             "capacity": "constitutional advice-and-consent power",
@@ -1074,9 +1074,9 @@
           "direction_note": "n/a - unidirectional source arrow."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-senate",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
           "predicate": "CONSENTS_FOR",
-          "object_canonical_id": "urn:catalyst:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states",
           "qualifiers": {
             "scope": "Advice and consent to appointment to an Associate Justice seat of the Supreme Court; a standing capability",
             "capacity": "constitutional advice-and-consent power",

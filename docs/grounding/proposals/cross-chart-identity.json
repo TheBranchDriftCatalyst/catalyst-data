@@ -22,7 +22,7 @@
   },
   "merges": [
     {
-      "canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+      "canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
       "canonical_name": "Executive branch of the United States federal government",
       "occurrence_ids": [
         "chart-00:line-15:node-EXEC",
@@ -51,7 +51,7 @@
       "review_note": "SPEC 3.1 requires an explicit, sourced identity decision rather than an inferred one, and chart-00 left open whether a scope-to-scope relation between a federal apex scope and the three branch scopes is expressible at all (SPEC 4 provides no Scope->Scope predicate). The merge itself is low-risk; the owner must still accept it."
     },
     {
-      "canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+      "canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
       "canonical_name": "Judicial branch of the United States federal government",
       "occurrence_ids": [
         "chart-00:line-16:node-JUD",
@@ -80,7 +80,7 @@
       "review_note": "CONTESTED. chart-01 itself rated this candidate only 'medium', warning that 'Federal Judiciary' may denote a narrower court-system aggregate rather than the Article III branch scope - and the branch scope arguably also covers judicial-branch support bodies that are not courts (the Administrative Office, the Federal Judicial Center, the U.S. Sentencing Commission, all three drawn in chart-04). No retrieved source defines 'Federal Judiciary' as a term of art. The owner should decide whether chart-02's occurrence merges here or becomes a separate narrower aggregate; I did not find a source that settles it."
     },
     {
-      "canonical_id": "urn:catalyst:scope:us-federal:legislative-branch",
+      "canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
       "canonical_name": "Legislative branch of the United States federal government",
       "occurrence_ids": [
         "chart-00:line-14:node-LEG",
@@ -107,7 +107,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:scope:us-federal:united-states-government",
+      "canonical_id": "urn:catalyst:gov-os:scope:us-federal:united-states-government",
       "canonical_name": "United States Government",
       "occurrence_ids": [
         "chart-00:line-10:node-US",
@@ -135,7 +135,7 @@
       "review_note": "CONTESTED AND BLOCKED ON AN OPEN DESIGN QUESTION. chart-00 itself asked whether this apex node should exist at all, or whether 'us-federal' should be a namespace/attribute on the three branch scopes with no apex entity - SPEC 4 provides no Scope->Scope predicate, so an apex scope cannot be connected to the branch scopes by any registered relation. All three chart-00 US->branch edges were dispositioned 'unresolved' for exactly that reason. If the owner drops the apex, all three occurrences become view roots instead and this merge row must be re-dispositioned. Do not publish the chosen URN until that decision is made."
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:congress-of-the-united-states",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
       "canonical_name": "Congress of the United States",
       "occurrence_ids": [
         "chart-01:line-64:node-CONGRESS",
@@ -163,7 +163,7 @@
       "review_note": "The merge is secure; the slug choice is the reviewable part. See id_collisions for the recommended resolution and its reasoning."
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:united-states-senate",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
       "canonical_name": "United States Senate",
       "occurrence_ids": [
         "chart-01:line-67:node-SENATE",
@@ -191,7 +191,7 @@
       "review_note": "Merge secure; slug contested. See id_collisions."
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:united-states-house-of-representatives",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-house-of-representatives",
       "canonical_name": "United States House of Representatives",
       "occurrence_ids": [
         "chart-01:line-66:node-HOUSE",
@@ -218,7 +218,7 @@
       "review_note": "Merge secure; the canonical NAME and slug are contested. Neither authority writes 'United States House of Representatives' in full - the registry writes 'U.S. House of Representatives' and GOVMAN writes 'The House of Representatives'. The recommended slug in id_collisions is chosen for symmetry with the Senate decision, not because a source spells it that way. The owner should settle the house style for chamber names in one pass."
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:supreme-court-of-the-united-states",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
       "canonical_name": "Supreme Court of the United States",
       "occurrence_ids": [
         "chart-01:line-112:node-SCOTUS",
@@ -246,7 +246,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+      "canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
       "canonical_name": "President of the United States",
       "occurrence_ids": [
         "chart-01:line-108:node-POTUS",
@@ -275,7 +275,7 @@
       "review_note": "No occupant is asserted by this row. SPEC 11.4 applies: the seat's occupant is unknown, not vacant."
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
       "canonical_name": "Department of Health and Human Services",
       "occurrence_ids": [
         "chart-01:line-138:node-HHS",
@@ -303,7 +303,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:centers-for-disease-control-and-prevention",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:centers-for-disease-control-and-prevention",
       "canonical_name": "Centers for Disease Control and Prevention",
       "occurrence_ids": [
         "chart-01:line-131:node-CDC",
@@ -323,7 +323,7 @@
       "review_note": "Note on the canonical NAME for CDC: chart-03's source label spells out 'Centers for Disease Control', omitting 'and Prevention'. The formal name is taken from the registry record, not from either chart label."
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:food-and-drug-administration",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:food-and-drug-administration",
       "canonical_name": "Food and Drug Administration",
       "occurrence_ids": [
         "chart-01:line-132:node-FDA",
@@ -343,7 +343,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:national-institutes-of-health",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:national-institutes-of-health",
       "canonical_name": "National Institutes of Health",
       "occurrence_ids": [
         "chart-01:line-133:node-NIH",
@@ -363,7 +363,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-the-treasury",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-treasury",
       "canonical_name": "Department of the Treasury",
       "occurrence_ids": [
         "chart-02:line-188:node-TREAS",
@@ -383,7 +383,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-labor",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-labor",
       "canonical_name": "Department of Labor",
       "occurrence_ids": [
         "chart-02:line-191:node-DOL",
@@ -403,7 +403,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
       "canonical_name": "Department of Homeland Security",
       "occurrence_ids": [
         "chart-02:line-192:node-DHS",
@@ -423,7 +423,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-commerce",
       "canonical_name": "Department of Commerce",
       "occurrence_ids": [
         "chart-02:line-194:node-DOC",
@@ -443,7 +443,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-transportation",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-transportation",
       "canonical_name": "Department of Transportation",
       "occurrence_ids": [
         "chart-02:line-198:node-DOT",
@@ -463,7 +463,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-agriculture",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-agriculture",
       "canonical_name": "Department of Agriculture",
       "occurrence_ids": [
         "chart-02:line-199:node-USDA",
@@ -483,7 +483,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-the-interior",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-interior",
       "canonical_name": "Department of the Interior",
       "occurrence_ids": [
         "chart-02:line-200:node-DOI",
@@ -503,7 +503,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
       "canonical_name": "Department of Justice",
       "occurrence_ids": [
         "chart-02:line-203:node-DOJ",
@@ -523,7 +523,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-defense",
       "canonical_name": "Department of Defense",
       "occurrence_ids": [
         "chart-02:line-202:node-DOD",
@@ -543,7 +543,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-energy",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-energy",
       "canonical_name": "Department of Energy",
       "occurrence_ids": [
         "chart-02:line-189:node-DOE",
@@ -563,7 +563,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-state",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-state",
       "canonical_name": "Department of State",
       "occurrence_ids": [
         "chart-02:line-190:node-STATE",
@@ -583,7 +583,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-education",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-education",
       "canonical_name": "Department of Education",
       "occurrence_ids": [
         "chart-02:line-195:node-EDUCATION",
@@ -603,7 +603,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-veterans-affairs",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-veterans-affairs",
       "canonical_name": "Department of Veterans Affairs",
       "occurrence_ids": [
         "chart-02:line-196:node-VA",
@@ -623,7 +623,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:department-of-housing-and-urban-development",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-housing-and-urban-development",
       "canonical_name": "Department of Housing and Urban Development",
       "occurrence_ids": [
         "chart-02:line-197:node-HUD",
@@ -643,7 +643,7 @@
       "review_note": ""
     },
     {
-      "canonical_id": "urn:catalyst:org:us-federal:federal-home-loan-mortgage-corporation",
+      "canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-home-loan-mortgage-corporation",
       "canonical_name": "Federal Home Loan Mortgage Corporation",
       "occurrence_ids": [
         "chart-06:line-693:node-FREDDIE",
@@ -679,7 +679,7 @@
         "chart-02:line-165:node-EXEC",
         "chart-03:line-286:node-EXEC"
       ],
-      "why_distinct": "THE SINGLE MOST DANGEROUS FALSE MERGE IN THE SET, and three separate agents (chart-01, chart-03, chart-07) independently flagged it. The chart-local id 'EXEC' is reused across five charts for TWO DIFFERENT CONCEPTS. In charts 00, 01, 02 and 03 the label is 'Executive Branch' (charts 00 and 02 add 'Article II') - a constitutional branch, typed InstitutionalScope. In chart-07 the label is 'Executive Departments & Agencies' - an aggregate standing for dozens of organizations, typed Taxon (urn:catalyst:taxon:us-federal:executive-agency, 5 U.S.C. 105). A scope and a class of organizations are not the same referent. Merging them on the shared Mermaid id would fabricate an institution that supervises the agencies, which is precisely the error SPEC 3.2 and INPUT_REVIEW forbid. It also has a hard consequence: a Taxon can never be the object of REGULATES, GOVERNS, REVIEWS_DECISIONS_OF or any other authority predicate, so the five chart-07 edges incident on that node cannot be published as authority edges, whereas IN_SCOPE edges legitimately terminate on the scope.",
+      "why_distinct": "THE SINGLE MOST DANGEROUS FALSE MERGE IN THE SET, and three separate agents (chart-01, chart-03, chart-07) independently flagged it. The chart-local id 'EXEC' is reused across five charts for TWO DIFFERENT CONCEPTS. In charts 00, 01, 02 and 03 the label is 'Executive Branch' (charts 00 and 02 add 'Article II') - a constitutional branch, typed InstitutionalScope. In chart-07 the label is 'Executive Departments & Agencies' - an aggregate standing for dozens of organizations, typed Taxon (urn:catalyst:gov-os:taxon:us-federal:executive-agency, 5 U.S.C. 105). A scope and a class of organizations are not the same referent. Merging them on the shared Mermaid id would fabricate an institution that supervises the agencies, which is precisely the error SPEC 3.2 and INPUT_REVIEW forbid. It also has a hard consequence: a Taxon can never be the object of REGULATES, GOVERNS, REVIEWS_DECISIONS_OF or any other authority predicate, so the five chart-07 edges incident on that node cannot be published as authority edges, whereas IN_SCOPE edges legitimately terminate on the scope.",
       "evidence": [
         {
           "authority": "us-government-manual",
@@ -893,7 +893,7 @@
         "chart-03:line-431:node-MARINES",
         "chart-03:line-432:node-SPACE"
       ],
-      "why_distinct": "The department-versus-service distinction INPUT_REVIEW requires. chart-03 resolved it by splitting three of the five arrows into a department claim and a service claim, which introduces three organizations that no chart draws (urn:catalyst:org:us-federal:united-states-army, :united-states-navy, :united-states-air-force). Those service entities must NOT be merged with the military departments that the same rows name. Verified in this pass: the Federal Register registry carries ONLY the departments - record 32 'Army Department' parent_id 103, record 378 'Navy Department' parent_id 103, record 13 'Air Force Department' parent_id 103 - and carries NO record for any of the services as such, nor for the Marine Corps, nor for the Space Force. GOVMAN likewise carries 'Department of the Navy' (SubEntityLevelOne EntityId 205, ParentId 114) and no 'United States Navy' entity. So neither administrative registry can adjudicate the department/service split; it rests on statute alone. ALSO NOTE the five display siblings do not resolve to a peer set: three resolve to departments, two to services, and three further service organizations are introduced - so view.chart-03.defense-group must not be read as a set of peers.",
+      "why_distinct": "The department-versus-service distinction INPUT_REVIEW requires. chart-03 resolved it by splitting three of the five arrows into a department claim and a service claim, which introduces three organizations that no chart draws (urn:catalyst:gov-os:org:us-federal:united-states-army, :united-states-navy, :united-states-air-force). Those service entities must NOT be merged with the military departments that the same rows name. Verified in this pass: the Federal Register registry carries ONLY the departments - record 32 'Army Department' parent_id 103, record 378 'Navy Department' parent_id 103, record 13 'Air Force Department' parent_id 103 - and carries NO record for any of the services as such, nor for the Marine Corps, nor for the Space Force. GOVMAN likewise carries 'Department of the Navy' (SubEntityLevelOne EntityId 205, ParentId 114) and no 'United States Navy' entity. So neither administrative registry can adjudicate the department/service split; it rests on statute alone. ALSO NOTE the five display siblings do not resolve to a peer set: three resolve to departments, two to services, and three further service organizations are introduced - so view.chart-03.defense-group must not be read as a set of peers.",
       "evidence": [
         {
           "authority": "federal-register-agencies",
@@ -917,7 +917,7 @@
         "chart-02:line-203:node-DOJ",
         "chart-03:line-403:node-DOJ"
       ],
-      "why_distinct": "A seat and the organization it leads are never aliases. urn:catalyst:seat:us-federal:attorney-general is a Seat; urn:catalyst:org:us-federal:department-of-justice is an Organization. Both agents modelled the link correctly and consistently - chart-03:line-412 as SEAT_OF plus LEADS(leadership_kind=executive_head), chart-02:line-221 as LEADS plus MEMBER_OF(Cabinet) - and both referenced the identical seat URN, so no reconciliation is needed beyond recording the refusal. The same refusal applies to the fourteen other department secretary seats that chart-02 introduces: each is a Seat distinct from its department.",
+      "why_distinct": "A seat and the organization it leads are never aliases. urn:catalyst:gov-os:seat:us-federal:attorney-general is a Seat; urn:catalyst:gov-os:org:us-federal:department-of-justice is an Organization. Both agents modelled the link correctly and consistently - chart-03:line-412 as SEAT_OF plus LEADS(leadership_kind=executive_head), chart-02:line-221 as LEADS plus MEMBER_OF(Cabinet) - and both referenced the identical seat URN, so no reconciliation is needed beyond recording the refusal. The same refusal applies to the fourteen other department secretary seats that chart-02 introduces: each is a Seat distinct from its department.",
       "evidence": [
         {
           "authority": "prior-grounding-proposal",
@@ -940,7 +940,7 @@
         "chart-02:line-168:node-VP",
         "chart-02:line-228:node-OVP"
       ],
-      "why_distinct": "A seat and the office-organization beside it. urn:catalyst:seat:us-federal:vice-president-of-the-united-states is the constitutional office; urn:catalyst:org:us-federal:office-of-the-vice-president is a reporting unit. They must stay distinct, and a second refusal rides along: chart-02 logged that the SAME Vice-Presidential office holds the Senate presiding role (President of the Senate), which is a second LEADERSHIP RELATION of one seat, not a second entity and not a merge with the Senate. Note for the owner: the OVP organization is the weakest-sourced node in chart-02 by its own account, and I confirmed the registry gap - a full scan of all 473 records returns no record named 'Office of the Vice President' and none containing 'Vice President'. It rests on PLUM reporting-unit structure only.",
+      "why_distinct": "A seat and the office-organization beside it. urn:catalyst:gov-os:seat:us-federal:vice-president-of-the-united-states is the constitutional office; urn:catalyst:gov-os:org:us-federal:office-of-the-vice-president is a reporting unit. They must stay distinct, and a second refusal rides along: chart-02 logged that the SAME Vice-Presidential office holds the Senate presiding role (President of the Senate), which is a second LEADERSHIP RELATION of one seat, not a second entity and not a merge with the Senate. Note for the owner: the OVP organization is the weakest-sourced node in chart-02 by its own account, and I confirmed the registry gap - a full scan of all 473 records returns no record named 'Office of the Vice President' and none containing 'Vice President'. It rests on PLUM reporting-unit structure only.",
       "evidence": [
         {
           "authority": "federal-register-agencies",
@@ -988,7 +988,7 @@
         "chart-02:line-187:node-HHS",
         "chart-03:line-293:node-HHS"
       ],
-      "why_distinct": "Three kinds of object with overlapping membership, exactly the configuration INPUT_REVIEW warns about. (1) view.chart-01.health-agencies-cross-reference is a cross-reference annotation in a LEGISLATIVE chart, holding CDC, FDA, NIH. (2) view.chart-03.hhs-group is a DEPARTMENTAL display container holding HHS plus the same three agencies. (3) urn:catalyst:org:us-federal:department-of-health-and-human-services is the actual institution. The two view groups are not aliases of each other (different charts, different purposes, different membership - chart-03's group also contains HHS itself), and NEITHER is an alias of the department: a display container that happens to be titled after a department is not that department, and treating it as one would make a drawing artefact into a parent. The containment that is real - CDC/FDA/NIH COMPONENT_OF HHS - is carried by assertions on chart-01:line-139/140/141 and chart-03:line-298/299/300, not by group membership. Both agents independently refused this merge (chart-01 rated it 'low' and said 'They must not be merged').",
+      "why_distinct": "Three kinds of object with overlapping membership, exactly the configuration INPUT_REVIEW warns about. (1) view.chart-01.health-agencies-cross-reference is a cross-reference annotation in a LEGISLATIVE chart, holding CDC, FDA, NIH. (2) view.chart-03.hhs-group is a DEPARTMENTAL display container holding HHS plus the same three agencies. (3) urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services is the actual institution. The two view groups are not aliases of each other (different charts, different purposes, different membership - chart-03's group also contains HHS itself), and NEITHER is an alias of the department: a display container that happens to be titled after a department is not that department, and treating it as one would make a drawing artefact into a parent. The containment that is real - CDC/FDA/NIH COMPONENT_OF HHS - is carried by assertions on chart-01:line-139/140/141 and chart-03:line-298/299/300, not by group membership. Both agents independently refused this merge (chart-01 rated it 'low' and said 'They must not be merged').",
       "evidence": [
         {
           "authority": "prior-grounding-proposal",
@@ -1121,7 +1121,7 @@
         "chart-02:line-177:node-CABINET",
         "chart-01:line-109:node-CABINET"
       ],
-      "why_distinct": "TWO AGENTS MODELLED THE SAME SOURCE CONCEPT AS TWO INCOMPATIBLE KINDS OF OBJECT, so no merge may be performed in either direction until the owner decides. chart-02 minted urn:catalyst:org:us-federal:cabinet as an ORGANIZATION and emitted ADVISES plus fifteen MEMBER_OF assertions into it. chart-01 dispositioned its CABINET occurrence 'split', refused to create any entity, and proposed urn:catalyst:view:chart-01:cabinet as a display concept plus the fifteen departments. Both agents independently verified the same negative - no registry record and no GOVMAN entity - which I re-confirmed in this pass: a scan of all 473 registry records returns NO record whose name or short_name contains 'cabinet', and GOVMAN contains no <AgencyName> containing 'Cabinet'. GOVMAN's Cabinet text sits inside <Entity EntityId=\"96\"> 'The President' as narrative, and describes the body as 'a creation of custom and tradition' that 'functions at the pleasure of the President'. TWO FURTHER FINDINGS neither agent could see alone, both bearing on chart-02's membership set: GOVMAN's own sentence is 'The Cabinet comprises the VICE PRESIDENT and the heads of the 15 executive departments', yet chart-02's fifteen MEMBER_OF assertions cover only the department-head seats and omit the Vice President; and a second, administration-specific GOVMAN paragraph under the same entity extends the membership much further (White House Chief of Staff, U.N. Ambassador, Director of National Intelligence, U.S. Trade Representative, and the heads of EPA, OMB, CEA, OSTP and SBA), which is a DATED observation tied to a named administration and must not be seeded as durable membership.",
+      "why_distinct": "TWO AGENTS MODELLED THE SAME SOURCE CONCEPT AS TWO INCOMPATIBLE KINDS OF OBJECT, so no merge may be performed in either direction until the owner decides. chart-02 minted urn:catalyst:gov-os:org:us-federal:cabinet as an ORGANIZATION and emitted ADVISES plus fifteen MEMBER_OF assertions into it. chart-01 dispositioned its CABINET occurrence 'split', refused to create any entity, and proposed urn:catalyst:gov-os:view:chart-01:cabinet as a display concept plus the fifteen departments. Both agents independently verified the same negative - no registry record and no GOVMAN entity - which I re-confirmed in this pass: a scan of all 473 registry records returns NO record whose name or short_name contains 'cabinet', and GOVMAN contains no <AgencyName> containing 'Cabinet'. GOVMAN's Cabinet text sits inside <Entity EntityId=\"96\"> 'The President' as narrative, and describes the body as 'a creation of custom and tradition' that 'functions at the pleasure of the President'. TWO FURTHER FINDINGS neither agent could see alone, both bearing on chart-02's membership set: GOVMAN's own sentence is 'The Cabinet comprises the VICE PRESIDENT and the heads of the 15 executive departments', yet chart-02's fifteen MEMBER_OF assertions cover only the department-head seats and omit the Vice President; and a second, administration-specific GOVMAN paragraph under the same entity extends the membership much further (White House Chief of Staff, U.N. Ambassador, Director of National Intelligence, U.S. Trade Representative, and the heads of EPA, OMB, CEA, OSTP and SBA), which is a DATED observation tied to a named administration and must not be seeded as durable membership.",
       "evidence": [
         {
           "authority": "federal-register-agencies",
@@ -1142,32 +1142,32 @@
   ],
   "id_collisions": [
     {
-      "urn": "urn:catalyst:org:us-federal:congress AND urn:catalyst:org:us-federal:congress-of-the-united-states",
-      "conflict": "DIFFERENT URNs FOR ONE ENTITY. chart-02:line-259:node-CONGRESS minted urn:catalyst:org:us-federal:congress; chart-01:line-64:node-CONGRESS and chart-04:line-518:node-CONGRESS minted urn:catalyst:org:us-federal:congress-of-the-united-states. All three set canonical_name to 'Congress of the United States'. The short URN is also referenced by a relation: chart-02:line-262:edge emits FUNDS with urn:catalyst:org:us-federal:congress as subject, and chart-01:line-101:edge emits COMPONENT_OF(congressional-budget-office -> congress-of-the-united-states), so the collision already fragments the graph across predicates.",
-      "resolution": "Adopt urn:catalyst:org:us-federal:congress-of-the-united-states and retire urn:catalyst:org:us-federal:congress to an alias. Reasons: two of three agents chose it; all three chose the matching canonical_name; the task brief requires slugs derived from the formal name rather than a chart label, and Article I, section 1 names 'a Congress of the United States'. Rewrite chart-02:line-262:edge's FUNDS subject to the adopted URN. RECOMMENDATION ONLY - the owner is the accepting authority."
+      "urn": "urn:catalyst:gov-os:org:us-federal:congress AND urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
+      "conflict": "DIFFERENT URNs FOR ONE ENTITY. chart-02:line-259:node-CONGRESS minted urn:catalyst:gov-os:org:us-federal:congress; chart-01:line-64:node-CONGRESS and chart-04:line-518:node-CONGRESS minted urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states. All three set canonical_name to 'Congress of the United States'. The short URN is also referenced by a relation: chart-02:line-262:edge emits FUNDS with urn:catalyst:gov-os:org:us-federal:congress as subject, and chart-01:line-101:edge emits COMPONENT_OF(congressional-budget-office -> congress-of-the-united-states), so the collision already fragments the graph across predicates.",
+      "resolution": "Adopt urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states and retire urn:catalyst:gov-os:org:us-federal:congress to an alias. Reasons: two of three agents chose it; all three chose the matching canonical_name; the task brief requires slugs derived from the formal name rather than a chart label, and Article I, section 1 names 'a Congress of the United States'. Rewrite chart-02:line-262:edge's FUNDS subject to the adopted URN. RECOMMENDATION ONLY - the owner is the accepting authority."
     },
     {
-      "urn": "urn:catalyst:org:us-federal:senate AND urn:catalyst:org:us-federal:united-states-senate",
+      "urn": "urn:catalyst:gov-os:org:us-federal:senate AND urn:catalyst:gov-os:org:us-federal:united-states-senate",
       "conflict": "DIFFERENT URNs FOR ONE ENTITY, across node rows AND relation rows. Nodes: chart-01:line-67 used ':senate'; chart-04:line-517 and chart-07:line-755 used ':united-states-senate'. Relations: chart-01:line-117 and chart-01:line-118 emit CONSENTS_FOR with ':senate' as subject while chart-00:line-32, chart-04:line-521 and chart-07:line-807 emit the same CONSENTS_FOR capability with ':united-states-senate' as subject. Left unresolved this would publish the Senate's constitutional consent capability twice, under two entities.",
-      "resolution": "Adopt urn:catalyst:org:us-federal:united-states-senate and retire ':senate' to an alias. Reasons: it is used by three of four node occurrences and by three of five consent assertions; and the bare slug 'senate' is ambiguous in a namespace whose 'us-federal' segment is itself provisional under ADR-0005 (fifty state senates share the bare word). Then de-duplicate the CONSENTS_FOR assertions, which currently differ in object granularity as well as in subject - see predicate_inconsistencies. RECOMMENDATION ONLY."
+      "resolution": "Adopt urn:catalyst:gov-os:org:us-federal:united-states-senate and retire ':senate' to an alias. Reasons: it is used by three of four node occurrences and by three of five consent assertions; and the bare slug 'senate' is ambiguous in a namespace whose 'us-federal' segment is itself provisional under ADR-0005 (fifty state senates share the bare word). Then de-duplicate the CONSENTS_FOR assertions, which currently differ in object granularity as well as in subject - see predicate_inconsistencies. RECOMMENDATION ONLY."
     },
     {
-      "urn": "urn:catalyst:org:us-federal:house-of-representatives AND urn:catalyst:org:us-federal:united-states-house-of-representatives",
+      "urn": "urn:catalyst:gov-os:org:us-federal:house-of-representatives AND urn:catalyst:gov-os:org:us-federal:united-states-house-of-representatives",
       "conflict": "DIFFERENT URNs FOR ONE ENTITY. chart-01:line-66 used ':house-of-representatives' and is also the object of COMPONENT_OF on chart-01:line-70:edge; chart-07:line-754 used ':united-states-house-of-representatives'.",
       "resolution": "CONTESTED - FLAGGED FOR THE OWNER RATHER THAN DECIDED. No authority writes either form exactly: the Federal Register registry writes 'U.S. House of Representatives' (record 502) and GOVMAN writes 'The House of Representatives' (EntityId 72). I recommend ':united-states-house-of-representatives' purely for symmetry with the Senate resolution above, which is a house-style argument and not a source-based one. The owner should settle chamber naming style once and apply it to both chambers in the same decision."
     },
     {
-      "urn": "urn:catalyst:scope:us-federal:united-states-government AND urn:catalyst:scope:us-federal:federal-government AND urn:catalyst:scope:us-federal:united-states-federal-government",
+      "urn": "urn:catalyst:gov-os:scope:us-federal:united-states-government AND urn:catalyst:gov-os:scope:us-federal:federal-government AND urn:catalyst:gov-os:scope:us-federal:united-states-federal-government",
       "conflict": "THREE DIFFERENT URNs FOR ONE REFERENT - the widest identifier divergence in the set. chart-00:line-10 minted ':united-states-government'; chart-05:line-549 minted ':federal-government'; chart-06:line-661 minted ':united-states-federal-government'. All three carry the same source label and the same InstitutionalScope type.",
-      "resolution": "Provisionally adopt urn:catalyst:scope:us-federal:united-states-government, the only one of the three whose agent cited a basis for the name (statutory usage in 2 U.S.C. 622(4)(A), per chart-00; not re-retrieved in this pass), and retire the other two to aliases. BUT DO NOT PUBLISH YET: chart-00 opened a prior question - whether this apex scope should exist at all, given that SPEC 4 provides no Scope->Scope predicate and all three of chart-00's US->branch edges were therefore dispositioned 'unresolved'. If the owner drops the apex, all three occurrences become view roots and no entity URN is minted. Resolve the existence question first, the slug second."
+      "resolution": "Provisionally adopt urn:catalyst:gov-os:scope:us-federal:united-states-government, the only one of the three whose agent cited a basis for the name (statutory usage in 2 U.S.C. 622(4)(A), per chart-00; not re-retrieved in this pass), and retire the other two to aliases. BUT DO NOT PUBLISH YET: chart-00 opened a prior question - whether this apex scope should exist at all, given that SPEC 4 provides no Scope->Scope predicate and all three of chart-00's US->branch edges were therefore dispositioned 'unresolved'. If the owner drops the apex, all three occurrences become view roots and no entity URN is minted. Resolve the existence question first, the slug second."
     },
     {
-      "urn": "urn:catalyst:taxon:us-federal:united-states-court-of-appeals AND urn:catalyst:org:us-federal:united-states-courts-of-appeals",
+      "urn": "urn:catalyst:gov-os:taxon:us-federal:united-states-court-of-appeals AND urn:catalyst:gov-os:org:us-federal:united-states-courts-of-appeals",
       "conflict": "DIFFERENT URNs AND INCOMPATIBLE ENTITY TYPES FOR ONE REFERENT, and neither agent could see the other. Both resolve to GOVMAN SubEntityLevelOne EntityId 82, AgencyName 'United States Courts of Appeals'. chart-04 typed it a TAXON (a class of thirteen separate courts) and deliberately refused to let it be the object of an authority predicate, instantiating REVIEWS_DECISIONS_OF per court instead and deferring the twelve regional circuits. chart-07 typed it an ORGANIZATION and published a single aggregate REVIEWS_DECISIONS_OF against it (chart-07:line-797:edge). One referent cannot be both a Taxon and an Organization, and SPEC 4 restricts REVIEWS_DECISIONS_OF to Organization -> Organization, so only the Organization reading can carry chart-07's assertion - which is exactly the reading chart-04 argues fabricates an institution with no judges, no docket and no seat.",
-      "resolution": "Adopt chart-04's model: keep urn:catalyst:taxon:us-federal:united-states-court-of-appeals as a Taxon, do NOT mint urn:catalyst:org:us-federal:united-states-courts-of-appeals as an Organization, and re-disposition chart-07:line-797:edge from 'corrected' to 'unresolved' pending enumeration of the twelve regional courts of appeals from 28 U.S.C. 41, after which it duplicates chart-04:line-489:edge and should be dropped rather than published alongside it. Reasons: a class-level appellate edge asserts something false (not every court of appeals reviews every district court, and the Federal Circuit's jurisdiction over district courts is limited by subject matter), and GOVMAN EntityId 82 is a publication grouping - the Manual files the Federal Circuit as a SEPARATE sibling (EntityId 83), which it would not do if 82 were one court. BOTH AGENTS FLAGGED THEIR OWN SIDE FOR REVIEW; this is a recommendation for the owner, not an accepted fact."
+      "resolution": "Adopt chart-04's model: keep urn:catalyst:gov-os:taxon:us-federal:united-states-court-of-appeals as a Taxon, do NOT mint urn:catalyst:gov-os:org:us-federal:united-states-courts-of-appeals as an Organization, and re-disposition chart-07:line-797:edge from 'corrected' to 'unresolved' pending enumeration of the twelve regional courts of appeals from 28 U.S.C. 41, after which it duplicates chart-04:line-489:edge and should be dropped rather than published alongside it. Reasons: a class-level appellate edge asserts something false (not every court of appeals reviews every district court, and the Federal Circuit's jurisdiction over district courts is limited by subject matter), and GOVMAN EntityId 82 is a publication grouping - the Manual files the Federal Circuit as a SEPARATE sibling (EntityId 83), which it would not do if 82 were one court. BOTH AGENTS FLAGGED THEIR OWN SIDE FOR REVIEW; this is a recommendation for the owner, not an accepted fact."
     },
     {
-      "urn": "urn:catalyst:org:us-federal:cabinet AND urn:catalyst:view:chart-01:cabinet",
+      "urn": "urn:catalyst:gov-os:org:us-federal:cabinet AND urn:catalyst:gov-os:view:chart-01:cabinet",
       "conflict": "ONE SOURCE CONCEPT, TWO INCOMPATIBLE MODELS AND TWO NAMESPACES. chart-02 minted an Organization URN in the entity namespace and hung an ADVISES edge and fifteen MEMBER_OF edges on it. chart-01 refused to create an entity and proposed a view-namespace URN instead. The Cabinet is therefore simultaneously an institution and a display concept in the current proposal set.",
       "resolution": "DO NOT AUTO-RESOLVE. Escalate to the owner as a single decision with three consequences. If the Cabinet is NOT an entity, chart-02's ADVISES edge and all fifteen MEMBER_OF edges lose their object and must be re-dispositioned; if it IS an entity, SPEC 3.1's requirement of a sourced identity decision must be met from GOVMAN narrative alone, because neither registry carries a record (verified: zero matches in 473 registry records and no GOVMAN AgencyName). Whichever way it goes, two further corrections verified in this pass must be applied: GOVMAN's membership sentence includes the VICE PRESIDENT, whom chart-02's fifteen assertions omit; and GOVMAN's broader membership list is explicitly tied to a named administration and is a dated observation, not durable membership."
     }
@@ -1177,31 +1177,31 @@
     "issues": [
       {
         "issue": "TWO SPELLINGS PER DISPLAY GROUP - the main view-namespace defect, affecting 21 groups across six charts",
-        "detail": "Every chart emits its display groups twice: once as a node row's proposed_canonical_id and once as a proposed_view_groups[].view_id, and in six of seven charts the two spellings differ. All 40 proposed_view_groups entries use the bare form view.chart-NN.slug (which is the literal form SPEC 3.4 prescribes), while node rows in charts 00, 01, 03, 04 and 06 use urn:catalyst:view:chart-NN:slug (the form the task brief's example uses) and chart-03 additionally substitutes a DOT for the colon after the chart segment (urn:catalyst:view:chart-03.hhs-group). Only chart-05's node rows already match the group spelling. Example of the duplication: node chart-00:line-18:node-IND carries urn:catalyst:view:chart-00:independent-semi-independent-agencies while the same group is declared as view.chart-00.independent-semi-independent-agencies.",
+        "detail": "Every chart emits its display groups twice: once as a node row's proposed_canonical_id and once as a proposed_view_groups[].view_id, and in six of seven charts the two spellings differ. All 40 proposed_view_groups entries use the bare form view.chart-NN.slug (which is the literal form SPEC 3.4 prescribes), while node rows in charts 00, 01, 03, 04 and 06 use urn:catalyst:gov-os:view:chart-NN:slug (the form the task brief's example uses) and chart-03 additionally substitutes a DOT for the colon after the chart segment (urn:catalyst:gov-os:view:chart-03.hhs-group). Only chart-05's node rows already match the group spelling. Example of the duplication: node chart-00:line-18:node-IND carries urn:catalyst:gov-os:view:chart-00:independent-semi-independent-agencies while the same group is declared as view.chart-00.independent-semi-independent-agencies.",
         "affected": [
-          "urn:catalyst:view:chart-00:independent-semi-independent-agencies",
-          "urn:catalyst:view:chart-00:government-owned-sponsored-enterprises",
-          "urn:catalyst:view:chart-01:health-agencies-cross-reference",
-          "urn:catalyst:view:chart-01:legislative-support-agencies",
-          "urn:catalyst:view:chart-03.hhs-group",
-          "urn:catalyst:view:chart-03.treasury-group",
-          "urn:catalyst:view:chart-03.labor-group",
-          "urn:catalyst:view:chart-03.homeland-security-group",
-          "urn:catalyst:view:chart-03.commerce-group",
-          "urn:catalyst:view:chart-03.transportation-group",
-          "urn:catalyst:view:chart-03.agriculture-group",
-          "urn:catalyst:view:chart-03.interior-group",
-          "urn:catalyst:view:chart-03.justice-group",
-          "urn:catalyst:view:chart-03.defense-group",
-          "urn:catalyst:view:chart-04:other-judicial-courts-and-offices",
-          "urn:catalyst:view:chart-06:transportation-infrastructure",
-          "urn:catalyst:view:chart-06:media-culture-civic",
-          "urn:catalyst:view:chart-06:housing-mortgage-finance",
-          "urn:catalyst:view:chart-06:agricultural-farm-credit",
-          "urn:catalyst:view:chart-06:financial-development",
-          "urn:catalyst:view:chart-06:other"
+          "urn:catalyst:gov-os:view:chart-00:independent-semi-independent-agencies",
+          "urn:catalyst:gov-os:view:chart-00:government-owned-sponsored-enterprises",
+          "urn:catalyst:gov-os:view:chart-01:health-agencies-cross-reference",
+          "urn:catalyst:gov-os:view:chart-01:legislative-support-agencies",
+          "urn:catalyst:gov-os:view:chart-03.hhs-group",
+          "urn:catalyst:gov-os:view:chart-03.treasury-group",
+          "urn:catalyst:gov-os:view:chart-03.labor-group",
+          "urn:catalyst:gov-os:view:chart-03.homeland-security-group",
+          "urn:catalyst:gov-os:view:chart-03.commerce-group",
+          "urn:catalyst:gov-os:view:chart-03.transportation-group",
+          "urn:catalyst:gov-os:view:chart-03.agriculture-group",
+          "urn:catalyst:gov-os:view:chart-03.interior-group",
+          "urn:catalyst:gov-os:view:chart-03.justice-group",
+          "urn:catalyst:gov-os:view:chart-03.defense-group",
+          "urn:catalyst:gov-os:view:chart-04:other-judicial-courts-and-offices",
+          "urn:catalyst:gov-os:view:chart-06:transportation-infrastructure",
+          "urn:catalyst:gov-os:view:chart-06:media-culture-civic",
+          "urn:catalyst:gov-os:view:chart-06:housing-mortgage-finance",
+          "urn:catalyst:gov-os:view:chart-06:agricultural-farm-credit",
+          "urn:catalyst:gov-os:view:chart-06:financial-development",
+          "urn:catalyst:gov-os:view:chart-06:other"
         ],
-        "resolution": "Pick ONE form and rewrite both emission sites. SPEC 3.4 says 'Namespace display IDs as view.*'; the task brief's example is urn:catalyst:view:chart-05:regulatory-governance. The URN form satisfies both readings (its type segment is literally 'view') and keeps view ids in the same identifier scheme as entity ids, which is what ADR-0005's open URN-versus-IRI decision will govern. Recommended: urn:catalyst:view:chart-NN:slug everywhere, with chart-03's dot separator normalised to a colon. Owner decision."
+        "resolution": "Pick ONE form and rewrite both emission sites. SPEC 3.4 says 'Namespace display IDs as view.*'; the task brief's example is urn:catalyst:gov-os:view:chart-05:regulatory-governance. The URN form satisfies both readings (its type segment is literally 'view') and keeps view ids in the same identifier scheme as entity ids, which is what ADR-0005's open URN-versus-IRI decision will govern. Recommended: urn:catalyst:gov-os:view:chart-NN:slug everywhere, with chart-03's dot separator normalised to a colon. Owner decision."
       },
       {
         "issue": "chart-02's seven display groups have no backing node occurrence",
@@ -1289,7 +1289,7 @@
       "predicates_used": [
         "CONSENTS_FOR in all five rows - the predicate choice is unanimous"
       ],
-      "resolution": "The predicate is consistent and all five agents correctly modelled a persisting CAPABILITY rather than a confirmation event, as SPEC 4 requires. Two reconciliations remain. (1) SUBJECT: three different Senate URNs are used across the five rows - see id_collisions; unify before publishing or the capability is published twice. (2) OBJECT GRANULARITY, which is genuinely contested and which I am NOT deciding: chart-01 refused to mint associate-justice seats at all, citing SPEC 3.3's prohibition on manufacturing numbered positions for a collective body, and left the object null; chart-04 minted ONE seat URN, urn:catalyst:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states, for what it states are eight positions; chart-07 left the object null and characterised the class via OPM's PAS appointment code. The owner must set one seat-identity policy for collective bodies; chart-04's single URN for eight seats would otherwise collide with any later per-seat enumeration."
+      "resolution": "The predicate is consistent and all five agents correctly modelled a persisting CAPABILITY rather than a confirmation event, as SPEC 4 requires. Two reconciliations remain. (1) SUBJECT: three different Senate URNs are used across the five rows - see id_collisions; unify before publishing or the capability is published twice. (2) OBJECT GRANULARITY, which is genuinely contested and which I am NOT deciding: chart-01 refused to mint associate-justice seats at all, citing SPEC 3.3's prohibition on manufacturing numbered positions for a collective body, and left the object null; chart-04 minted ONE seat URN, urn:catalyst:gov-os:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states, for what it states are eight positions; chart-07 left the object null and characterised the class via OPM's PAS appointment code. The owner must set one seat-identity policy for collective bodies; chart-04's single URN for eight seats would otherwise collide with any later per-seat enumeration."
     },
     {
       "relationship": "Presidential nomination and appointment of officers of the United States",
@@ -1421,7 +1421,7 @@
         "chart-01:line-70:edge",
         "chart-01:line-71:edge"
       ],
-      "resolution": "An authority disagreement that only a cross-chart pass sees, because the chamber URNs differ between charts. GOVMAN nests both chambers under Congress (SubEntityLevelOne EntityId 202 ParentId 70 for the Senate, EntityId 72 ParentId 70 for the House). The registry does not and cannot: it carries the House as record 502 with parent_id null and carries no Congress record at all. Resolve in favour of GOVMAN, which the task brief names as the best authority for branch placement and the existence of units, and record the registry as silent rather than contradicting. Note the consequence of the URN collision: these two COMPONENT_OF assertions currently point at urn:catalyst:org:us-federal:congress-of-the-united-states from ':senate' and ':house-of-representatives', so they must be rewritten when the chamber URNs are unified.",
+      "resolution": "An authority disagreement that only a cross-chart pass sees, because the chamber URNs differ between charts. GOVMAN nests both chambers under Congress (SubEntityLevelOne EntityId 202 ParentId 70 for the Senate, EntityId 72 ParentId 70 for the House). The registry does not and cannot: it carries the House as record 502 with parent_id null and carries no Congress record at all. Resolve in favour of GOVMAN, which the task brief names as the best authority for branch placement and the existence of units, and record the registry as silent rather than contradicting. Note the consequence of the URN collision: these two COMPONENT_OF assertions currently point at urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states from ':senate' and ':house-of-representatives', so they must be rewritten when the chamber URNs are unified.",
       "evidence": [
         {
           "authority": "us-government-manual",
@@ -1444,7 +1444,7 @@
       "occurrences": [
         "chart-01:line-101:edge"
       ],
-      "resolution": "chart-01 split one arrow into six IN_SCOPE assertions plus exactly ONE COMPONENT_OF - the Congressional Budget Office to Congress - plus one narrowly scoped GOVERNS. Verified: the registry gives every one of these bodies parent_id null (CBO 81, GAO 213, GPO 217, Architect of the Capitol 27, Library of Congress 277) and carries no record for the U.S. Botanic Garden at all, so the registry corroborates the CBO containment no more than the five absences. chart-01's basis for the asymmetry is statutory and is the right kind of basis: 2 U.S.C. 601(a)(1), 'There is established an office of the Congress to be known as the Congressional Budget Office'. Resolution: accept the asymmetry as sourced rather than normalising it, and record the other five as having NO immediate parent pending their own statutory check - 31 U.S.C. 702(a) in particular, which chart-01 cites as making GAO an instrumentality independent of the executive departments, is not a containment statement about Congress. Two further items for the owner: chart-01's GOVERNS assertion introduces urn:catalyst:org:us-federal:joint-committee-on-the-library, which has no node occurrence in any chart and so no ledger row; and that assertion is correctly scoped to staff direction and personnel approval only, NOT to general control of the Botanic Garden.",
+      "resolution": "chart-01 split one arrow into six IN_SCOPE assertions plus exactly ONE COMPONENT_OF - the Congressional Budget Office to Congress - plus one narrowly scoped GOVERNS. Verified: the registry gives every one of these bodies parent_id null (CBO 81, GAO 213, GPO 217, Architect of the Capitol 27, Library of Congress 277) and carries no record for the U.S. Botanic Garden at all, so the registry corroborates the CBO containment no more than the five absences. chart-01's basis for the asymmetry is statutory and is the right kind of basis: 2 U.S.C. 601(a)(1), 'There is established an office of the Congress to be known as the Congressional Budget Office'. Resolution: accept the asymmetry as sourced rather than normalising it, and record the other five as having NO immediate parent pending their own statutory check - 31 U.S.C. 702(a) in particular, which chart-01 cites as making GAO an instrumentality independent of the executive departments, is not a containment statement about Congress. Two further items for the owner: chart-01's GOVERNS assertion introduces urn:catalyst:gov-os:org:us-federal:joint-committee-on-the-library, which has no node occurrence in any chart and so no ledger row; and that assertion is correctly scoped to staff direction and personnel approval only, NOT to general control of the Botanic Garden.",
       "evidence": [
         {
           "authority": "federal-register-agencies",
@@ -1462,7 +1462,7 @@
         "chart-03:line-438:edge",
         "chart-03:line-437:edge"
       ],
-      "resolution": "Both corrections are sound and both are cross-chart relevant because they add entities to the spine with no occurrence row. (1) Commerce -> National Weather Service skipped NOAA; chart-03 inserted urn:catalyst:org:us-federal:national-oceanic-and-atmospheric-administration and I corroborated the intermediate level - registry record 361 (NOAA) has parent_id 54 (Commerce). Note the registry's limit, which chart-03 stated honestly: it carries NO record for the National Weather Service and lists NOAA's child_ids as empty, so the registry under-represents sub-bureau depth and its silence is not a denial. (2) Defense -> Space Force skipped the Department of the Air Force, and separately mis-typed the Space Force as a military department; chart-03 corrected it to COMPONENT_OF the Department of the Air Force. I independently confirmed chart-03's stated sourcing gap: the string 'Space Force' appears ZERO times in the entire 7.8 MB GOVMAN 2025 XML and no registry record exists for it, so this entity and this edge rest on statute alone (chart-03 cites 10 U.S.C. 9081(a); not re-retrieved here). (3) Defense -> Marine Corps likewise skipped the Department of the Navy, and GOVMAN corroborates the correction directly: the Marine Corps is SubEntityLevelTwo EntityId 275 with ParentId 205, the Department of the Navy. ACTION: give NOAA its own entity row in the seed - it is now a parent in the containment graph with no occurrence backing it - and flag the Space Force row as the lowest-confidence containment assertion in the set.",
+      "resolution": "Both corrections are sound and both are cross-chart relevant because they add entities to the spine with no occurrence row. (1) Commerce -> National Weather Service skipped NOAA; chart-03 inserted urn:catalyst:gov-os:org:us-federal:national-oceanic-and-atmospheric-administration and I corroborated the intermediate level - registry record 361 (NOAA) has parent_id 54 (Commerce). Note the registry's limit, which chart-03 stated honestly: it carries NO record for the National Weather Service and lists NOAA's child_ids as empty, so the registry under-represents sub-bureau depth and its silence is not a denial. (2) Defense -> Space Force skipped the Department of the Air Force, and separately mis-typed the Space Force as a military department; chart-03 corrected it to COMPONENT_OF the Department of the Air Force. I independently confirmed chart-03's stated sourcing gap: the string 'Space Force' appears ZERO times in the entire 7.8 MB GOVMAN 2025 XML and no registry record exists for it, so this entity and this edge rest on statute alone (chart-03 cites 10 U.S.C. 9081(a); not re-retrieved here). (3) Defense -> Marine Corps likewise skipped the Department of the Navy, and GOVMAN corroborates the correction directly: the Marine Corps is SubEntityLevelTwo EntityId 275 with ParentId 205, the Department of the Navy. ACTION: give NOAA its own entity row in the seed - it is now a parent in the containment graph with no occurrence backing it - and flag the Space Force row as the lowest-confidence containment assertion in the set.",
       "evidence": [
         {
           "authority": "federal-register-agencies",
@@ -1486,7 +1486,7 @@
         "chart-05:line-578:node-FED",
         "chart-05:line-553:edge"
       ],
-      "resolution": "A subject-binding mismatch inside one chart that matters to the whole spine because it leaves an entity asserted-but-unnamed and an entity named-but-unasserted. The node declares urn:catalyst:org:us-federal:federal-reserve-system as canonical, yet the only assertion the chart emits for it is an IN_SCOPE whose SUBJECT is urn:catalyst:org:us-federal:board-of-governors-of-the-federal-reserve-system - an organization with no node occurrence anywhere in the eight charts. The assertion's qualifier cites GOVMAN's branch classification, and I verified that classification attaches to <Entity EntityId=\"147\"> whose AgencyName is 'Federal Reserve System', not to the Board, which GOVMAN publishes only as a leadership-table heading beneath it. So as drafted the branch placement is asserted of an entity the cited locator does not classify. Resolution for the owner: either re-bind the IN_SCOPE subject to the System, matching the locator, or keep the Board as subject and cite an authority that classifies the BOARD. Either way the Board needs its own entity row, since it is currently a subject with no declaration. Do not merge the two - see refused_merges.",
+      "resolution": "A subject-binding mismatch inside one chart that matters to the whole spine because it leaves an entity asserted-but-unnamed and an entity named-but-unasserted. The node declares urn:catalyst:gov-os:org:us-federal:federal-reserve-system as canonical, yet the only assertion the chart emits for it is an IN_SCOPE whose SUBJECT is urn:catalyst:gov-os:org:us-federal:board-of-governors-of-the-federal-reserve-system - an organization with no node occurrence anywhere in the eight charts. The assertion's qualifier cites GOVMAN's branch classification, and I verified that classification attaches to <Entity EntityId=\"147\"> whose AgencyName is 'Federal Reserve System', not to the Board, which GOVMAN publishes only as a leadership-table heading beneath it. So as drafted the branch placement is asserted of an entity the cited locator does not classify. Resolution for the owner: either re-bind the IN_SCOPE subject to the System, matching the locator, or keep the Board as subject and cite an authority that classifies the BOARD. Either way the Board needs its own entity row, since it is currently a subject with no declaration. Do not merge the two - see refused_merges.",
       "evidence": [
         {
           "authority": "us-government-manual",
@@ -1551,5 +1551,5 @@
       ]
     }
   ],
-  "notes": "WHAT WAS DONE. All eight chart proposals were read in full (232 node occurrences, 166 relation occurrences, 40 proposed view groups, 76 cross-chart candidate rows). Every claim used here as merge or refusal evidence was re-adjudicated against the two local authority snapshots I could read directly - the 473-record Federal Register agency registry and the 7.8 MB United States Government Manual 2025 XML - rather than taken from the prior proposals' prose. Where a load-bearing claim rested on a web source I did not re-retrieve (12 CFR 1201.1, 12 U.S.C. 2002(a), 12 U.S.C. 1717(a)(2), 10 U.S.C. 9081(a), 2 U.S.C. 601(a)(1), 2 U.S.C. 1801a, Pub. L. 115-254), the evidence item says so explicitly and the entry is flagged. No officeholder, vacancy, dissolution date or litigation status is asserted anywhere in this file.\n\nHEADLINE RESULT. The eight isolated agents converged far more than they diverged: 26 canonical identifiers were independently minted identically by two or more agents, and every one of those 26 was confirmed in this pass to denote a single entity - there is NOT ONE case of two agents minting the same URN for different entities. All divergence runs the other way: six referents received more than one URN, and those are the six id_collisions rows.\n\nTHE FOUR FINDINGS THAT ONLY A CROSS-CHART PASS PRODUCES. (1) The chart-04 / chart-07 appellate conflict: the same GOVMAN record (SubEntityLevelOne EntityId 82) was typed a Taxon by one agent, who deliberately refused to hang an authority predicate on it, and an Organization by another, who published one. One referent cannot be both, and only one of the two models can carry the assertion. (2) The Cabinet conflict: chart-02 minted it as an Organization and hung sixteen assertions on it; chart-01 refused to make it an entity at all. Both verified the same negative. Escalated, not decided. (3) The EOP containment audit: enumerating registry record 538's child_ids against chart-02's ten proposed COMPONENT_OF edges shows only three corroborated, four resting on registry silence, and two targeting organizations the registry does not carry - plus four registry-listed EOP children that no chart draws. (4) The chart-07 'Lower Courts' scope error: its Taxon is named after GOVMAN's Lower Courts grouping but its rationale also describes it as the non-Supreme federal courts, and GOVMAN files three of chart-04's courts under a SEPARATE 'Special Courts' entity, so the two readings are not coextensive.\n\nTHE TRAPS INPUT_REVIEW NAMED - ALL HELD. The reused display ids FIN and OTHER stayed as four distinct per-chart namespaced view groups and none became an institution. No view id collides with any entity id and no view id is reused across charts (both checked programmatically, both pass). The aggregate-versus-component separations held: Federal Reserve System versus Board of Governors versus FOMC versus the twelve Reserve Banks; Department of the Navy versus the Navy service versus the Marine Corps; the independent Office of Special Counsel versus any DOJ-appointed special counsel; the International Trade Commission versus the Court of International Trade versus the International Trade Administration. The health agencies in chart-01's cross-reference group DO merge with chart-03's HHS components - on shared Federal Register ids 44, 199 and 353, reciprocated in record 221's child_ids - while the two display GROUPS and the department itself stay three distinct objects.\n\nWHERE I REFUSED A MERGE BOTH AGENTS WANTED. chart-00 and chart-05 both proposed at 'high' confidence that their IND display groups 'should resolve to the SAME view construct', and chart-00 and chart-06 proposed the same for GSE. I refused both: SPEC 3.4 namespaces display ids per view, the memberships differ, and in the GSE case the two occurrences were not even given the same disposition (view_only versus split-into-taxa). The chart-00 navigation arrows belong in view configuration as links to the expansion charts, which is what they are.\n\nOUT-OF-NAMESPACE IDENTIFIER, FLAGGED NOT RESOLVED. chart-00:line-12:node-Constitution proposes urn:catalyst:authority:us-federal:constitution-of-the-united-states. The type segment 'authority' is not one of SPEC 3.2's nine entity types, and the chart-00 agent said so plainly - it offered the string only to reserve a stable identifier should the owner add a legal-instrument type. Until then the Constitution's correct carriers are the authority_ref qualifier on assertions and EvidenceRecord citations, not an entity. Three charts additionally embed Article I / II / III citations inside display labels, so whatever representation the owner chooses must serve chart-00, chart-01, chart-02 and chart-04 consistently. I did not mint an alternative identifier.\n\nWHAT I DID NOT DECIDE, AND WHY. Six entries carry requires_human_review=true or an explicit escalation: the apex federal scope (blocked on whether it should exist at all, since SPEC 4 has no Scope->Scope predicate); the chart-02 'Federal Judiciary' occurrence (no source defines the term, and chart-01 itself rated it only medium); the House canonical name (no authority writes either proposed form); the Cabinet's existence as an entity; the courts-of-appeals type conflict; and the Freddie Mac merge, whose load-bearing regulation I did not re-retrieve. Deciding any of these silently would destroy identity information that is currently still recoverable. An honest escalation is the correct outcome.\n\nNEXT ACTIONS, IN DEPENDENCY ORDER. (a) Settle the apex-scope existence question, then its slug. (b) Settle the Cabinet question, since sixteen chart-02 assertions depend on it. (c) Settle the courts-of-appeals type, since it determines whether chart-07:line-797:edge publishes at all. (d) Unify the Congress, Senate and House URNs and rewrite the four relation rows that reference the losing forms. (e) Pick one view-id spelling and rewrite both emission sites for all 21 affected groups. (f) Generate declaration rows for the 23 entities currently referenced only inside split assertions. (g) Re-retrieve the seven web citations flagged above before any entry depending on them is accepted."
+  "notes": "WHAT WAS DONE. All eight chart proposals were read in full (232 node occurrences, 166 relation occurrences, 40 proposed view groups, 76 cross-chart candidate rows). Every claim used here as merge or refusal evidence was re-adjudicated against the two local authority snapshots I could read directly - the 473-record Federal Register agency registry and the 7.8 MB United States Government Manual 2025 XML - rather than taken from the prior proposals' prose. Where a load-bearing claim rested on a web source I did not re-retrieve (12 CFR 1201.1, 12 U.S.C. 2002(a), 12 U.S.C. 1717(a)(2), 10 U.S.C. 9081(a), 2 U.S.C. 601(a)(1), 2 U.S.C. 1801a, Pub. L. 115-254), the evidence item says so explicitly and the entry is flagged. No officeholder, vacancy, dissolution date or litigation status is asserted anywhere in this file.\n\nHEADLINE RESULT. The eight isolated agents converged far more than they diverged: 26 canonical identifiers were independently minted identically by two or more agents, and every one of those 26 was confirmed in this pass to denote a single entity - there is NOT ONE case of two agents minting the same URN for different entities. All divergence runs the other way: six referents received more than one URN, and those are the six id_collisions rows.\n\nTHE FOUR FINDINGS THAT ONLY A CROSS-CHART PASS PRODUCES. (1) The chart-04 / chart-07 appellate conflict: the same GOVMAN record (SubEntityLevelOne EntityId 82) was typed a Taxon by one agent, who deliberately refused to hang an authority predicate on it, and an Organization by another, who published one. One referent cannot be both, and only one of the two models can carry the assertion. (2) The Cabinet conflict: chart-02 minted it as an Organization and hung sixteen assertions on it; chart-01 refused to make it an entity at all. Both verified the same negative. Escalated, not decided. (3) The EOP containment audit: enumerating registry record 538's child_ids against chart-02's ten proposed COMPONENT_OF edges shows only three corroborated, four resting on registry silence, and two targeting organizations the registry does not carry - plus four registry-listed EOP children that no chart draws. (4) The chart-07 'Lower Courts' scope error: its Taxon is named after GOVMAN's Lower Courts grouping but its rationale also describes it as the non-Supreme federal courts, and GOVMAN files three of chart-04's courts under a SEPARATE 'Special Courts' entity, so the two readings are not coextensive.\n\nTHE TRAPS INPUT_REVIEW NAMED - ALL HELD. The reused display ids FIN and OTHER stayed as four distinct per-chart namespaced view groups and none became an institution. No view id collides with any entity id and no view id is reused across charts (both checked programmatically, both pass). The aggregate-versus-component separations held: Federal Reserve System versus Board of Governors versus FOMC versus the twelve Reserve Banks; Department of the Navy versus the Navy service versus the Marine Corps; the independent Office of Special Counsel versus any DOJ-appointed special counsel; the International Trade Commission versus the Court of International Trade versus the International Trade Administration. The health agencies in chart-01's cross-reference group DO merge with chart-03's HHS components - on shared Federal Register ids 44, 199 and 353, reciprocated in record 221's child_ids - while the two display GROUPS and the department itself stay three distinct objects.\n\nWHERE I REFUSED A MERGE BOTH AGENTS WANTED. chart-00 and chart-05 both proposed at 'high' confidence that their IND display groups 'should resolve to the SAME view construct', and chart-00 and chart-06 proposed the same for GSE. I refused both: SPEC 3.4 namespaces display ids per view, the memberships differ, and in the GSE case the two occurrences were not even given the same disposition (view_only versus split-into-taxa). The chart-00 navigation arrows belong in view configuration as links to the expansion charts, which is what they are.\n\nOUT-OF-NAMESPACE IDENTIFIER, FLAGGED NOT RESOLVED. chart-00:line-12:node-Constitution proposes urn:catalyst:gov-os:authority:us-federal:constitution-of-the-united-states. The type segment 'authority' is not one of SPEC 3.2's nine entity types, and the chart-00 agent said so plainly - it offered the string only to reserve a stable identifier should the owner add a legal-instrument type. Until then the Constitution's correct carriers are the authority_ref qualifier on assertions and EvidenceRecord citations, not an entity. Three charts additionally embed Article I / II / III citations inside display labels, so whatever representation the owner chooses must serve chart-00, chart-01, chart-02 and chart-04 consistently. I did not mint an alternative identifier.\n\nWHAT I DID NOT DECIDE, AND WHY. Six entries carry requires_human_review=true or an explicit escalation: the apex federal scope (blocked on whether it should exist at all, since SPEC 4 has no Scope->Scope predicate); the chart-02 'Federal Judiciary' occurrence (no source defines the term, and chart-01 itself rated it only medium); the House canonical name (no authority writes either proposed form); the Cabinet's existence as an entity; the courts-of-appeals type conflict; and the Freddie Mac merge, whose load-bearing regulation I did not re-retrieve. Deciding any of these silently would destroy identity information that is currently still recoverable. An honest escalation is the correct outcome.\n\nNEXT ACTIONS, IN DEPENDENCY ORDER. (a) Settle the apex-scope existence question, then its slug. (b) Settle the Cabinet question, since sixteen chart-02 assertions depend on it. (c) Settle the courts-of-appeals type, since it determines whether chart-07:line-797:edge publishes at all. (d) Unify the Congress, Senate and House URNs and rewrite the four relation rows that reference the losing forms. (e) Pick one view-id spelling and rewrite both emission sites for all 21 affected groups. (f) Generate declaration rows for the 23 entities currently referenced only inside split assertions. (g) Re-retrieve the seven web citations flagged above before any entry depending on them is accepted."
 }

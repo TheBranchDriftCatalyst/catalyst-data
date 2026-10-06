@@ -48,7 +48,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-house-of-representatives",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-house-of-representatives",
       "proposed_canonical_name": "United States House of Representatives",
       "proposed_aliases": [
         "House",
@@ -93,7 +93,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-senate",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
       "proposed_canonical_name": "United States Senate",
       "proposed_aliases": [
         "Senate",
@@ -136,7 +136,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Seat",
-      "proposed_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
       "proposed_canonical_name": "President of the United States",
       "proposed_aliases": [
         "President",
@@ -178,7 +178,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "split",
       "proposed_entity_type": "Taxon",
-      "proposed_canonical_id": "urn:catalyst:taxon:us-federal:executive-agency",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:executive-agency",
       "proposed_canonical_name": "Executive agency (5 U.S.C. 105)",
       "proposed_aliases": [
         "Executive Departments & Agencies",
@@ -220,7 +220,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "split",
       "proposed_entity_type": "Taxon",
-      "proposed_canonical_id": "urn:catalyst:taxon:us-federal:lower-federal-court",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:lower-federal-court",
       "proposed_canonical_name": "Lower Courts (judicial-branch grouping as published in the United States Government Manual)",
       "proposed_aliases": [
         "Federal Courts",
@@ -255,7 +255,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:supreme-court-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
       "proposed_canonical_name": "Supreme Court of the United States",
       "proposed_aliases": [
         "Supreme Court",
@@ -346,7 +346,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "split",
       "proposed_entity_type": "Taxon",
-      "proposed_canonical_id": "urn:catalyst:taxon:us-federal:presidential-appointment-with-senate-confirmation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:presidential-appointment-with-senate-confirmation",
       "proposed_canonical_name": "Presidential Appointment with Senate Confirmation",
       "proposed_aliases": [
         "PAS",
@@ -426,7 +426,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Taxon",
-      "proposed_canonical_id": "urn:catalyst:taxon:us-federal:impeachable-civil-officer",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:impeachable-civil-officer",
       "proposed_canonical_name": "The President, Vice President and all civil Officers of the United States (U.S. Const. art. II, sec. 4)",
       "proposed_aliases": [
         "Federal Officers",
@@ -778,9 +778,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:supreme-court-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
           "predicate": "REVIEWS_DECISIONS_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:united-states-courts-of-appeals",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-courts-of-appeals",
           "qualifiers": {
             "scope": "Cases in the courts of appeals, reviewable 'by writ of certiorari granted upon the petition of any party to any civil or criminal case, before or after rendition of judgment or decree' or 'By certification at any time by a court of appeals of any question of law in any civil or criminal case as to which instructions are desired' (28 U.S.C. 1254)",
             "capacity": "appellate review authority, discretionary as to certiorari",
@@ -893,7 +893,7 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "NOMINATES_FOR",
           "object_canonical_id": null,
           "qualifiers": {
@@ -943,7 +943,7 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-senate",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
           "predicate": "CONSENTS_FOR",
           "object_canonical_id": null,
           "qualifiers": {
@@ -986,7 +986,7 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "APPOINTS_TO",
           "object_canonical_id": null,
           "qualifiers": {
@@ -1050,7 +1050,7 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "APPOINTS_TO",
           "object_canonical_id": null,
           "qualifiers": {
@@ -1063,7 +1063,7 @@
           "direction_note": "The drawn arrow has no actor; the appointing office is supplied as subject."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "APPOINTS_TO",
           "object_canonical_id": null,
           "qualifiers": {

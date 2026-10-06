@@ -10,7 +10,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:federal-government",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:federal-government",
       "proposed_canonical_name": "United States Federal Government",
       "proposed_aliases": [
         "U.S. Federal Government",
@@ -106,7 +106,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:environmental-protection-agency",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:environmental-protection-agency",
       "proposed_canonical_name": "Environmental Protection Agency",
       "proposed_aliases": [
         "EPA"
@@ -153,7 +153,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:equal-employment-opportunity-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:equal-employment-opportunity-commission",
       "proposed_canonical_name": "Equal Employment Opportunity Commission",
       "proposed_aliases": [
         "EEOC"
@@ -200,7 +200,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-communications-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-communications-commission",
       "proposed_canonical_name": "Federal Communications Commission",
       "proposed_aliases": [
         "FCC"
@@ -247,7 +247,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-election-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-election-commission",
       "proposed_canonical_name": "Federal Election Commission",
       "proposed_aliases": [
         "FEC"
@@ -294,7 +294,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-trade-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-trade-commission",
       "proposed_canonical_name": "Federal Trade Commission",
       "proposed_aliases": [
         "FTC"
@@ -341,7 +341,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:nuclear-regulatory-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:nuclear-regulatory-commission",
       "proposed_canonical_name": "Nuclear Regulatory Commission",
       "proposed_aliases": [
         "NRC"
@@ -388,7 +388,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:securities-and-exchange-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:securities-and-exchange-commission",
       "proposed_canonical_name": "Securities and Exchange Commission",
       "proposed_aliases": [
         "SEC"
@@ -435,7 +435,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:commodity-futures-trading-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:commodity-futures-trading-commission",
       "proposed_canonical_name": "Commodity Futures Trading Commission",
       "proposed_aliases": [
         "CFTC"
@@ -482,7 +482,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-credit-union-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-credit-union-administration",
       "proposed_canonical_name": "National Credit Union Administration",
       "proposed_aliases": [
         "NCUA"
@@ -529,7 +529,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:postal-regulatory-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:postal-regulatory-commission",
       "proposed_canonical_name": "Postal Regulatory Commission",
       "proposed_aliases": [
         "PRC"
@@ -576,7 +576,7 @@
       "parent_subgraph": "REG",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-commission-on-civil-rights",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-commission-on-civil-rights",
       "proposed_canonical_name": "United States Commission on Civil Rights",
       "proposed_aliases": [
         "USCCR",
@@ -665,7 +665,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "split",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-reserve-system",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-reserve-system",
       "proposed_canonical_name": "Federal Reserve System",
       "proposed_aliases": [
         "FRS",
@@ -727,7 +727,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:farm-credit-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:farm-credit-administration",
       "proposed_canonical_name": "Farm Credit Administration",
       "proposed_aliases": [
         "FCA"
@@ -774,7 +774,7 @@
       "parent_subgraph": "FIN",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-housing-finance-agency",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-housing-finance-agency",
       "proposed_canonical_name": "Federal Housing Finance Agency",
       "proposed_aliases": [
         "FHFA"
@@ -852,7 +852,7 @@
       "parent_subgraph": "SCI",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-aeronautics-and-space-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-aeronautics-and-space-administration",
       "proposed_canonical_name": "National Aeronautics and Space Administration",
       "proposed_aliases": [
         "NASA"
@@ -899,7 +899,7 @@
       "parent_subgraph": "SCI",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-science-foundation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-science-foundation",
       "proposed_canonical_name": "National Science Foundation",
       "proposed_aliases": [
         "NSF"
@@ -946,7 +946,7 @@
       "parent_subgraph": "SCI",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-archives-and-records-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-archives-and-records-administration",
       "proposed_canonical_name": "National Archives and Records Administration",
       "proposed_aliases": [
         "NARA"
@@ -993,7 +993,7 @@
       "parent_subgraph": "SCI",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-endowment-for-the-humanities",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-endowment-for-the-humanities",
       "proposed_canonical_name": "National Endowment for the Humanities",
       "proposed_aliases": [
         "NEH"
@@ -1078,7 +1078,7 @@
       "parent_subgraph": "LABOR",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-labor-relations-board",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-labor-relations-board",
       "proposed_canonical_name": "National Labor Relations Board",
       "proposed_aliases": [
         "NLRB"
@@ -1125,7 +1125,7 @@
       "parent_subgraph": "LABOR",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-labor-relations-authority",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-labor-relations-authority",
       "proposed_canonical_name": "Federal Labor Relations Authority",
       "proposed_aliases": [
         "FLRA"
@@ -1172,7 +1172,7 @@
       "parent_subgraph": "LABOR",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-mediation-and-conciliation-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-mediation-and-conciliation-service",
       "proposed_canonical_name": "Federal Mediation and Conciliation Service",
       "proposed_aliases": [
         "FMCS"
@@ -1219,7 +1219,7 @@
       "parent_subgraph": "LABOR",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-mine-safety-and-health-review-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-mine-safety-and-health-review-commission",
       "proposed_canonical_name": "Federal Mine Safety and Health Review Commission",
       "proposed_aliases": [
         "FMSHRC",
@@ -1267,7 +1267,7 @@
       "parent_subgraph": "LABOR",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:merit-systems-protection-board",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:merit-systems-protection-board",
       "proposed_canonical_name": "Merit Systems Protection Board",
       "proposed_aliases": [
         "MSPB"
@@ -1314,7 +1314,7 @@
       "parent_subgraph": "LABOR",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-mediation-board",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-mediation-board",
       "proposed_canonical_name": "National Mediation Board",
       "proposed_aliases": [
         "NMB"
@@ -1361,7 +1361,7 @@
       "parent_subgraph": "LABOR",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-personnel-management",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-personnel-management",
       "proposed_canonical_name": "Office of Personnel Management",
       "proposed_aliases": [
         "OPM",
@@ -1409,7 +1409,7 @@
       "parent_subgraph": "LABOR",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-retirement-thrift-investment-board",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-retirement-thrift-investment-board",
       "proposed_canonical_name": "Federal Retirement Thrift Investment Board",
       "proposed_aliases": [
         "FRTIB"
@@ -1487,7 +1487,7 @@
       "parent_subgraph": "GOVOPS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:general-services-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:general-services-administration",
       "proposed_canonical_name": "General Services Administration",
       "proposed_aliases": [
         "GSA"
@@ -1534,7 +1534,7 @@
       "parent_subgraph": "GOVOPS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-government-ethics",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-government-ethics",
       "proposed_canonical_name": "Office of Government Ethics",
       "proposed_aliases": [
         "OGE",
@@ -1582,7 +1582,7 @@
       "parent_subgraph": "GOVOPS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:small-business-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:small-business-administration",
       "proposed_canonical_name": "Small Business Administration",
       "proposed_aliases": [
         "SBA"
@@ -1629,7 +1629,7 @@
       "parent_subgraph": "GOVOPS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:social-security-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:social-security-administration",
       "proposed_canonical_name": "Social Security Administration",
       "proposed_aliases": [
         "SSA"
@@ -1676,7 +1676,7 @@
       "parent_subgraph": "GOVOPS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-postal-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-postal-service",
       "proposed_canonical_name": "United States Postal Service",
       "proposed_aliases": [
         "USPS",
@@ -1756,7 +1756,7 @@
       "parent_subgraph": "SECURITY",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:central-intelligence-agency",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:central-intelligence-agency",
       "proposed_canonical_name": "Central Intelligence Agency",
       "proposed_aliases": [
         "CIA"
@@ -1803,7 +1803,7 @@
       "parent_subgraph": "SECURITY",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:peace-corps",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:peace-corps",
       "proposed_canonical_name": "Peace Corps",
       "proposed_aliases": [
         "PC"
@@ -1850,7 +1850,7 @@
       "parent_subgraph": "SECURITY",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-international-trade-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-international-trade-commission",
       "proposed_canonical_name": "United States International Trade Commission",
       "proposed_aliases": [
         "ITC",
@@ -1932,7 +1932,7 @@
       "parent_subgraph": "OTHER",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:defense-nuclear-facilities-safety-board",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:defense-nuclear-facilities-safety-board",
       "proposed_canonical_name": "Defense Nuclear Facilities Safety Board",
       "proposed_aliases": [
         "DNFSB"
@@ -1979,7 +1979,7 @@
       "parent_subgraph": "OTHER",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-maritime-commission",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-maritime-commission",
       "proposed_canonical_name": "Federal Maritime Commission",
       "proposed_aliases": [
         "FMC"
@@ -2030,9 +2030,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:environmental-protection-agency",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:environmental-protection-agency",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2043,9 +2043,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:equal-employment-opportunity-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:equal-employment-opportunity-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2056,9 +2056,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-communications-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-communications-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2069,9 +2069,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-election-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-election-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2082,9 +2082,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-trade-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-trade-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2095,9 +2095,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:nuclear-regulatory-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:nuclear-regulatory-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2108,9 +2108,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:securities-and-exchange-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:securities-and-exchange-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2121,9 +2121,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:commodity-futures-trading-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:commodity-futures-trading-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2134,9 +2134,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-credit-union-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-credit-union-administration",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2147,9 +2147,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:postal-regulatory-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:postal-regulatory-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2160,9 +2160,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-commission-on-civil-rights",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-commission-on-civil-rights",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2173,9 +2173,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:board-of-governors-of-the-federal-reserve-system",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:board-of-governors-of-the-federal-reserve-system",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2187,9 +2187,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:farm-credit-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:farm-credit-administration",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2200,9 +2200,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-housing-finance-agency",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-housing-finance-agency",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2213,9 +2213,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-aeronautics-and-space-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-aeronautics-and-space-administration",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2226,9 +2226,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-science-foundation",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-science-foundation",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2239,9 +2239,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-archives-and-records-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-archives-and-records-administration",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2252,9 +2252,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-endowment-for-the-humanities",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-endowment-for-the-humanities",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2266,9 +2266,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-labor-relations-board",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-labor-relations-board",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2279,9 +2279,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-labor-relations-authority",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-labor-relations-authority",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2292,9 +2292,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-mediation-and-conciliation-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-mediation-and-conciliation-service",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2305,9 +2305,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-mine-safety-and-health-review-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-mine-safety-and-health-review-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2318,9 +2318,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:merit-systems-protection-board",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:merit-systems-protection-board",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2331,9 +2331,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-mediation-board",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-mediation-board",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2344,9 +2344,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:office-of-personnel-management",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-personnel-management",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2357,9 +2357,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-retirement-thrift-investment-board",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-retirement-thrift-investment-board",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2370,9 +2370,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:general-services-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:general-services-administration",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2383,9 +2383,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:office-of-government-ethics",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-government-ethics",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2396,9 +2396,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:small-business-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:small-business-administration",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2409,9 +2409,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:social-security-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:social-security-administration",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2422,9 +2422,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-postal-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-postal-service",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2435,9 +2435,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:central-intelligence-agency",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:central-intelligence-agency",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2448,9 +2448,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:peace-corps",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:peace-corps",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2461,9 +2461,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-international-trade-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-international-trade-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2474,9 +2474,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:defense-nuclear-facilities-safety-board",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:defense-nuclear-facilities-safety-board",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",
@@ -2487,9 +2487,9 @@
           "direction_note": "The source arrow runs US -> IND, i.e. root to display hub. This assertion does NOT reuse that direction: it replaces the arrow with a per-agency scope membership whose subject is the agency and whose object is the executive-branch scope. The display hub IND is dropped entirely because it is view_only and cannot be the object of an institutional predicate."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-maritime-commission",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-maritime-commission",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
             "scope": "executive branch of the United States federal government",
             "capacity": "branch-level institutional scope membership - NOT organizational containment, NOT subordination to any supervisor, and NOT a claim about presidential control",

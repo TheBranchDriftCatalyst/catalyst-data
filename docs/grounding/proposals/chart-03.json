@@ -10,7 +10,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
       "proposed_canonical_name": "Executive Branch of the Government of the United States",
       "proposed_aliases": [
         "Executive Branch",
@@ -44,7 +44,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.hhs-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.hhs-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (HHS), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: HHS, CDC, FDA, NIH.",
@@ -68,7 +68,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.treasury-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.treasury-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (TREAS), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: TREAS, IRS, MINT.",
@@ -92,7 +92,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.labor-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.labor-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (DOL), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: DOL, OSHA, BLS.",
@@ -116,7 +116,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.homeland-security-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.homeland-security-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (DHS), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: DHS, TSA, SECRET, ICE, CBP, FEMA.",
@@ -140,7 +140,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.commerce-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.commerce-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (DOC), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: DOC, NWS, USPTO, CENSUS.",
@@ -164,7 +164,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.transportation-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.transportation-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (DOT), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: DOT, FAA.",
@@ -188,7 +188,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.agriculture-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.agriculture-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (USDA), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: USDA, USFS.",
@@ -212,7 +212,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.interior-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.interior-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (DOI), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: DOI, BLM, NPS.",
@@ -236,7 +236,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.justice-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.justice-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (DOJ), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: DOJ, AG, FBI, ATF, DEA, MARSHALS, OSC.",
@@ -260,7 +260,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "view_only",
       "proposed_entity_type": null,
-      "proposed_canonical_id": "urn:catalyst:view:chart-03.defense-group",
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-03.defense-group",
       "proposed_canonical_name": null,
       "proposed_aliases": [],
       "rationale": "Mermaid `subgraph` container. It is a display grouping, not an institution: the department it is labelled after is ALSO declared as a separate node inside it (DOD), so the container's member set is {department + its components} and the department node - not the container - carries the institutional identity. Per SPEC section 3.4 this is namespaced `view.*` and must not become an institutional entity or acquire authority edges. Members as drawn: DOD, ARMY, NAVY, AF, MARINES, SPACE.",
@@ -284,7 +284,7 @@
       "parent_subgraph": "SG_HHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
       "proposed_canonical_name": "Department of Health and Human Services",
       "proposed_aliases": [
         "HHS",
@@ -332,7 +332,7 @@
       "parent_subgraph": "SG_TREAS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-the-treasury",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-treasury",
       "proposed_canonical_name": "Department of the Treasury",
       "proposed_aliases": [
         "TREAS",
@@ -381,7 +381,7 @@
       "parent_subgraph": "SG_DOL",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-labor",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-labor",
       "proposed_canonical_name": "Department of Labor",
       "proposed_aliases": [
         "DOL",
@@ -429,7 +429,7 @@
       "parent_subgraph": "SG_DHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
       "proposed_canonical_name": "Department of Homeland Security",
       "proposed_aliases": [
         "DHS",
@@ -477,7 +477,7 @@
       "parent_subgraph": "SG_DOC",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-commerce",
       "proposed_canonical_name": "Department of Commerce",
       "proposed_aliases": [
         "DOC",
@@ -525,7 +525,7 @@
       "parent_subgraph": "SG_DOT",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-transportation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-transportation",
       "proposed_canonical_name": "Department of Transportation",
       "proposed_aliases": [
         "DOT",
@@ -573,7 +573,7 @@
       "parent_subgraph": "SG_USDA",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-agriculture",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-agriculture",
       "proposed_canonical_name": "Department of Agriculture",
       "proposed_aliases": [
         "USDA",
@@ -621,7 +621,7 @@
       "parent_subgraph": "SG_DOI",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-the-interior",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-interior",
       "proposed_canonical_name": "Department of the Interior",
       "proposed_aliases": [
         "DOI",
@@ -669,7 +669,7 @@
       "parent_subgraph": "SG_DOJ",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
       "proposed_canonical_name": "Department of Justice",
       "proposed_aliases": [
         "DOJ",
@@ -717,7 +717,7 @@
       "parent_subgraph": "SG_DOD",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-defense",
       "proposed_canonical_name": "Department of Defense",
       "proposed_aliases": [
         "DOD",
@@ -780,7 +780,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-energy",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-energy",
       "proposed_canonical_name": "Department of Energy",
       "proposed_aliases": [
         "DOE",
@@ -828,7 +828,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-state",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-state",
       "proposed_canonical_name": "Department of State",
       "proposed_aliases": [
         "DOS",
@@ -876,7 +876,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-education",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-education",
       "proposed_canonical_name": "Department of Education",
       "proposed_aliases": [
         "ED",
@@ -924,7 +924,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-veterans-affairs",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-veterans-affairs",
       "proposed_canonical_name": "Department of Veterans Affairs",
       "proposed_aliases": [
         "VA",
@@ -972,7 +972,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-housing-and-urban-development",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-housing-and-urban-development",
       "proposed_canonical_name": "Department of Housing and Urban Development",
       "proposed_aliases": [
         "HUD",
@@ -1020,7 +1020,7 @@
       "parent_subgraph": "SG_HHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:centers-for-disease-control-and-prevention",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:centers-for-disease-control-and-prevention",
       "proposed_canonical_name": "Centers for Disease Control and Prevention",
       "proposed_aliases": [
         "CDC",
@@ -1061,7 +1061,7 @@
       "parent_subgraph": "SG_HHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:food-and-drug-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:food-and-drug-administration",
       "proposed_canonical_name": "Food and Drug Administration",
       "proposed_aliases": [
         "FDA"
@@ -1101,7 +1101,7 @@
       "parent_subgraph": "SG_HHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-institutes-of-health",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-institutes-of-health",
       "proposed_canonical_name": "National Institutes of Health",
       "proposed_aliases": [
         "NIH"
@@ -1141,7 +1141,7 @@
       "parent_subgraph": "SG_TREAS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:internal-revenue-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:internal-revenue-service",
       "proposed_canonical_name": "Internal Revenue Service",
       "proposed_aliases": [
         "IRS"
@@ -1181,7 +1181,7 @@
       "parent_subgraph": "SG_TREAS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-mint",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-mint",
       "proposed_canonical_name": "United States Mint",
       "proposed_aliases": [
         "U.S. Mint",
@@ -1223,7 +1223,7 @@
       "parent_subgraph": "SG_DOL",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:occupational-safety-and-health-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:occupational-safety-and-health-administration",
       "proposed_canonical_name": "Occupational Safety and Health Administration",
       "proposed_aliases": [
         "OSHA"
@@ -1263,7 +1263,7 @@
       "parent_subgraph": "SG_DOL",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:bureau-of-labor-statistics",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:bureau-of-labor-statistics",
       "proposed_canonical_name": "Bureau of Labor Statistics",
       "proposed_aliases": [
         "BLS",
@@ -1304,7 +1304,7 @@
       "parent_subgraph": "SG_DHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:transportation-security-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:transportation-security-administration",
       "proposed_canonical_name": "Transportation Security Administration",
       "proposed_aliases": [
         "TSA"
@@ -1337,7 +1337,7 @@
       "parent_subgraph": "SG_DHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-secret-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-secret-service",
       "proposed_canonical_name": "United States Secret Service",
       "proposed_aliases": [
         "Secret Service",
@@ -1378,7 +1378,7 @@
       "parent_subgraph": "SG_DHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:us-immigration-and-customs-enforcement",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:us-immigration-and-customs-enforcement",
       "proposed_canonical_name": "U.S. Immigration and Customs Enforcement",
       "proposed_aliases": [
         "ICE",
@@ -1412,7 +1412,7 @@
       "parent_subgraph": "SG_DHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:us-customs-and-border-protection",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:us-customs-and-border-protection",
       "proposed_canonical_name": "U.S. Customs and Border Protection",
       "proposed_aliases": [
         "CBP",
@@ -1446,7 +1446,7 @@
       "parent_subgraph": "SG_DOC",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-patent-and-trademark-office",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-patent-and-trademark-office",
       "proposed_canonical_name": "United States Patent and Trademark Office",
       "proposed_aliases": [
         "USPTO",
@@ -1495,7 +1495,7 @@
       "parent_subgraph": "SG_DOC",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:bureau-of-the-census",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:bureau-of-the-census",
       "proposed_canonical_name": "Bureau of the Census",
       "proposed_aliases": [
         "Census Bureau",
@@ -1544,7 +1544,7 @@
       "parent_subgraph": "SG_DOT",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-aviation-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-aviation-administration",
       "proposed_canonical_name": "Federal Aviation Administration",
       "proposed_aliases": [
         "FAA"
@@ -1584,7 +1584,7 @@
       "parent_subgraph": "SG_USDA",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:forest-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:forest-service",
       "proposed_canonical_name": "Forest Service",
       "proposed_aliases": [
         "USFS",
@@ -1620,7 +1620,7 @@
       "parent_subgraph": "SG_DOI",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:bureau-of-land-management",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:bureau-of-land-management",
       "proposed_canonical_name": "Bureau of Land Management",
       "proposed_aliases": [
         "BLM",
@@ -1661,7 +1661,7 @@
       "parent_subgraph": "SG_DOI",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-park-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-park-service",
       "proposed_canonical_name": "National Park Service",
       "proposed_aliases": [
         "NPS"
@@ -1701,7 +1701,7 @@
       "parent_subgraph": "SG_DOJ",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-bureau-of-investigation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-bureau-of-investigation",
       "proposed_canonical_name": "Federal Bureau of Investigation",
       "proposed_aliases": [
         "FBI"
@@ -1741,7 +1741,7 @@
       "parent_subgraph": "SG_DOJ",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:bureau-of-alcohol-tobacco-firearms-and-explosives",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:bureau-of-alcohol-tobacco-firearms-and-explosives",
       "proposed_canonical_name": "Bureau of Alcohol, Tobacco, Firearms and Explosives",
       "proposed_aliases": [
         "ATF",
@@ -1782,7 +1782,7 @@
       "parent_subgraph": "SG_DOJ",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:drug-enforcement-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:drug-enforcement-administration",
       "proposed_canonical_name": "Drug Enforcement Administration",
       "proposed_aliases": [
         "DEA"
@@ -1822,7 +1822,7 @@
       "parent_subgraph": "SG_DOJ",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-marshals-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-marshals-service",
       "proposed_canonical_name": "United States Marshals Service",
       "proposed_aliases": [
         "U.S. Marshals",
@@ -1864,7 +1864,7 @@
       "parent_subgraph": "SG_DHS",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:federal-emergency-management-agency",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-emergency-management-agency",
       "proposed_canonical_name": "Federal Emergency Management Agency",
       "proposed_aliases": [
         "FEMA"
@@ -1897,7 +1897,7 @@
       "parent_subgraph": "SG_DOC",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-weather-service",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-weather-service",
       "proposed_canonical_name": "National Weather Service",
       "proposed_aliases": [
         "NWS",
@@ -1946,7 +1946,7 @@
       "parent_subgraph": "SG_DOJ",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Seat",
-      "proposed_canonical_id": "urn:catalyst:seat:us-federal:attorney-general",
+      "proposed_canonical_id": "urn:catalyst:gov-os:seat:us-federal:attorney-general",
       "proposed_canonical_name": "Attorney General of the United States",
       "proposed_aliases": [
         "Attorney General",
@@ -1987,7 +1987,7 @@
       "parent_subgraph": "SG_DOJ",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-special-counsel",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-special-counsel",
       "proposed_canonical_name": "Office of Special Counsel",
       "proposed_aliases": [
         "OSC",
@@ -2029,7 +2029,7 @@
       "parent_subgraph": "SG_DOD",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-the-army",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-army",
       "proposed_canonical_name": "Department of the Army",
       "proposed_aliases": [
         "Department of the Army",
@@ -2038,7 +2038,7 @@
         "U.S. Army",
         "USA"
       ],
-      "rationale": "AMBIGUOUS LABEL BETWEEN A MILITARY DEPARTMENT AND A MILITARY SERVICE - INPUT_REVIEW item (c). The chart label 'Army' names the armed-force SERVICE, but the chart position (an immediate component of the Department of Defense) is occupied by the military DEPARTMENT. These are two distinct entities that statute keeps separate, and they must not be merged. Corrected: the node resolves to 'Department of the Army', the entity that the drawn position requires. The service is a separate canonical entity, 'urn:catalyst:org:us-federal:united-states-army' (United States Army), which is proposed on the relation row as the second narrower claim of a split. The service aliases are listed here only so the chart label is findable; they are NOT asserted to be names of the department. NOTE: an administrative organization chart of this kind is not evidence of operational command (INPUT_REVIEW item (d)); no command predicate is proposed.",
+      "rationale": "AMBIGUOUS LABEL BETWEEN A MILITARY DEPARTMENT AND A MILITARY SERVICE - INPUT_REVIEW item (c). The chart label 'Army' names the armed-force SERVICE, but the chart position (an immediate component of the Department of Defense) is occupied by the military DEPARTMENT. These are two distinct entities that statute keeps separate, and they must not be merged. Corrected: the node resolves to 'Department of the Army', the entity that the drawn position requires. The service is a separate canonical entity, 'urn:catalyst:gov-os:org:us-federal:united-states-army' (United States Army), which is proposed on the relation row as the second narrower claim of a split. The service aliases are listed here only so the chart label is findable; they are NOT asserted to be names of the department. NOTE: an administrative organization chart of this kind is not evidence of operational command (INPUT_REVIEW item (d)); no command predicate is proposed.",
       "evidence": [
         {
           "authority": "federal-register-agencies",
@@ -2080,7 +2080,7 @@
       "parent_subgraph": "SG_DOD",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-the-navy",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-navy",
       "proposed_canonical_name": "Department of the Navy",
       "proposed_aliases": [
         "Department of the Navy",
@@ -2089,7 +2089,7 @@
         "U.S. Navy",
         "USN"
       ],
-      "rationale": "AMBIGUOUS LABEL BETWEEN A MILITARY DEPARTMENT AND A MILITARY SERVICE - INPUT_REVIEW item (c). The chart label 'Navy' names the armed-force SERVICE, but the chart position (an immediate component of the Department of Defense) is occupied by the military DEPARTMENT. These are two distinct entities that statute keeps separate, and they must not be merged. Corrected: the node resolves to 'Department of the Navy', the entity that the drawn position requires. The service is a separate canonical entity, 'urn:catalyst:org:us-federal:united-states-navy' (United States Navy), which is proposed on the relation row as the second narrower claim of a split. The service aliases are listed here only so the chart label is findable; they are NOT asserted to be names of the department. NOTE: an administrative organization chart of this kind is not evidence of operational command (INPUT_REVIEW item (d)); no command predicate is proposed.",
+      "rationale": "AMBIGUOUS LABEL BETWEEN A MILITARY DEPARTMENT AND A MILITARY SERVICE - INPUT_REVIEW item (c). The chart label 'Navy' names the armed-force SERVICE, but the chart position (an immediate component of the Department of Defense) is occupied by the military DEPARTMENT. These are two distinct entities that statute keeps separate, and they must not be merged. Corrected: the node resolves to 'Department of the Navy', the entity that the drawn position requires. The service is a separate canonical entity, 'urn:catalyst:gov-os:org:us-federal:united-states-navy' (United States Navy), which is proposed on the relation row as the second narrower claim of a split. The service aliases are listed here only so the chart label is findable; they are NOT asserted to be names of the department. NOTE: an administrative organization chart of this kind is not evidence of operational command (INPUT_REVIEW item (d)); no command predicate is proposed.",
       "evidence": [
         {
           "authority": "federal-register-agencies",
@@ -2131,7 +2131,7 @@
       "parent_subgraph": "SG_DOD",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-the-air-force",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-air-force",
       "proposed_canonical_name": "Department of the Air Force",
       "proposed_aliases": [
         "Department of the Air Force",
@@ -2140,7 +2140,7 @@
         "U.S. Air Force",
         "USAF"
       ],
-      "rationale": "AMBIGUOUS LABEL BETWEEN A MILITARY DEPARTMENT AND A MILITARY SERVICE - INPUT_REVIEW item (c). The chart label 'Air Force' names the armed-force SERVICE, but the chart position (an immediate component of the Department of Defense) is occupied by the military DEPARTMENT. These are two distinct entities that statute keeps separate, and they must not be merged. Corrected: the node resolves to 'Department of the Air Force', the entity that the drawn position requires. The service is a separate canonical entity, 'urn:catalyst:org:us-federal:united-states-air-force' (United States Air Force), which is proposed on the relation row as the second narrower claim of a split. The service aliases are listed here only so the chart label is findable; they are NOT asserted to be names of the department. NOTE: an administrative organization chart of this kind is not evidence of operational command (INPUT_REVIEW item (d)); no command predicate is proposed.",
+      "rationale": "AMBIGUOUS LABEL BETWEEN A MILITARY DEPARTMENT AND A MILITARY SERVICE - INPUT_REVIEW item (c). The chart label 'Air Force' names the armed-force SERVICE, but the chart position (an immediate component of the Department of Defense) is occupied by the military DEPARTMENT. These are two distinct entities that statute keeps separate, and they must not be merged. Corrected: the node resolves to 'Department of the Air Force', the entity that the drawn position requires. The service is a separate canonical entity, 'urn:catalyst:gov-os:org:us-federal:united-states-air-force' (United States Air Force), which is proposed on the relation row as the second narrower claim of a split. The service aliases are listed here only so the chart label is findable; they are NOT asserted to be names of the department. NOTE: an administrative organization chart of this kind is not evidence of operational command (INPUT_REVIEW item (d)); no command predicate is proposed.",
       "evidence": [
         {
           "authority": "federal-register-agencies",
@@ -2182,7 +2182,7 @@
       "parent_subgraph": "SG_DOD",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-marine-corps",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-marine-corps",
       "proposed_canonical_name": "United States Marine Corps",
       "proposed_aliases": [
         "Marine Corps",
@@ -2231,7 +2231,7 @@
       "parent_subgraph": "SG_DOD",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:united-states-space-force",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-space-force",
       "proposed_canonical_name": "United States Space Force",
       "proposed_aliases": [
         "Space Force",
@@ -2284,11 +2284,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:centers-for-disease-control-and-prevention",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:centers-for-disease-control-and-prevention",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2327,11 +2327,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:food-and-drug-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:food-and-drug-administration",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2370,11 +2370,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-institutes-of-health",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-institutes-of-health",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2413,11 +2413,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:internal-revenue-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:internal-revenue-service",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-treasury",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-treasury",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2456,11 +2456,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-mint",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-mint",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-treasury",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-treasury",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2499,11 +2499,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:occupational-safety-and-health-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:occupational-safety-and-health-administration",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-labor",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-labor",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2542,11 +2542,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:bureau-of-labor-statistics",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:bureau-of-labor-statistics",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-labor",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-labor",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2585,11 +2585,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:transportation-security-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:transportation-security-administration",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2621,11 +2621,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-secret-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-secret-service",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2664,11 +2664,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:us-immigration-and-customs-enforcement",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:us-immigration-and-customs-enforcement",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2700,11 +2700,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:us-customs-and-border-protection",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:us-customs-and-border-protection",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2736,11 +2736,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-emergency-management-agency",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-emergency-management-agency",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2772,11 +2772,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-patent-and-trademark-office",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-patent-and-trademark-office",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-commerce",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2815,11 +2815,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:bureau-of-the-census",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:bureau-of-the-census",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-commerce",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2865,11 +2865,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-aviation-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-aviation-administration",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-transportation",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-transportation",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2908,11 +2908,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:forest-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:forest-service",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-agriculture",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-agriculture",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2944,11 +2944,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:bureau-of-land-management",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:bureau-of-land-management",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-interior",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-interior",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -2987,11 +2987,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-park-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-park-service",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-interior",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-interior",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -3030,11 +3030,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:federal-bureau-of-investigation",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-bureau-of-investigation",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -3073,11 +3073,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:bureau-of-alcohol-tobacco-firearms-and-explosives",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:bureau-of-alcohol-tobacco-firearms-and-explosives",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -3116,11 +3116,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:drug-enforcement-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:drug-enforcement-administration",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -3159,11 +3159,11 @@
       "proposed_disposition": "retained",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-marshals-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-marshals-service",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -3202,11 +3202,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-weather-service",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-weather-service",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:national-oceanic-and-atmospheric-administration",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-oceanic-and-atmospheric-administration",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -3215,11 +3215,11 @@
           "direction_note": "Source arrow points parent-to-child (container reading). COMPONENT_OF in SPEC section 4 is directed child-to-parent, so this assertion inverts the drawn arrow. The institutional relation is unchanged; only the predicate's declared direction differs from the diagram convention."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-oceanic-and-atmospheric-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-oceanic-and-atmospheric-administration",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-commerce",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": null
@@ -3272,11 +3272,11 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:attorney-general",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:attorney-general",
           "predicate": "SEAT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "28 U.S.C. 503"
@@ -3285,11 +3285,11 @@
           "direction_note": "Source arrow is drawn department-to-office. SEAT_OF is directed Seat-to-Organization, so this assertion inverts the drawn arrow."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:attorney-general",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:attorney-general",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": "leadership_kind=executive_head",
             "condition": null,
             "authority_ref": "28 U.S.C. 503 ('The Attorney General is the head of the Department of Justice.')"
@@ -3364,11 +3364,11 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-the-army",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-army",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-defense",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "10 U.S.C. 111(b)"
@@ -3377,11 +3377,11 @@
           "direction_note": "Source arrow points parent-to-child (container reading). COMPONENT_OF in SPEC section 4 is directed child-to-parent, so this assertion inverts the drawn arrow. The institutional relation is unchanged; only the predicate's declared direction differs from the diagram convention."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-army",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-army",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-army",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-army",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "10 U.S.C. 7062(b) 'Policy; composition; organized peace establishment' (2023 edition)"
@@ -3434,11 +3434,11 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-the-navy",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-navy",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-defense",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "10 U.S.C. 111(b)"
@@ -3447,11 +3447,11 @@
           "direction_note": "Source arrow points parent-to-child (container reading). COMPONENT_OF in SPEC section 4 is directed child-to-parent, so this assertion inverts the drawn arrow. The institutional relation is unchanged; only the predicate's declared direction differs from the diagram convention."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-navy",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-navy",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-navy",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-navy",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "10 U.S.C. 8062(a) 'United States Navy: composition; functions' (2023 edition)"
@@ -3504,11 +3504,11 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-the-air-force",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-air-force",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-defense",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "10 U.S.C. 111(b)"
@@ -3517,11 +3517,11 @@
           "direction_note": "Source arrow points parent-to-child (container reading). COMPONENT_OF in SPEC section 4 is directed child-to-parent, so this assertion inverts the drawn arrow. The institutional relation is unchanged; only the predicate's declared direction differs from the diagram convention."
         },
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-air-force",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-air-force",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-air-force",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-air-force",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "10 U.S.C. 9062(b) 'Policy; composition; aircraft authorization' (2023 edition)"
@@ -3574,11 +3574,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-marine-corps",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-marine-corps",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-navy",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-navy",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "10 U.S.C. 8063(a) ('The Marine Corps, within the Department of the Navy, ...')"
@@ -3631,11 +3631,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:united-states-space-force",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-space-force",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-air-force",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-air-force",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "10 U.S.C. 9081(a) ('There is established a United States Space Force as an armed force within the Department of the Air Force.')"
@@ -3688,11 +3688,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -3738,11 +3738,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-the-treasury",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-treasury",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -3788,11 +3788,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-labor",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-labor",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -3838,11 +3838,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -3888,11 +3888,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-commerce",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -3938,11 +3938,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-transportation",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-transportation",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -3988,11 +3988,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-agriculture",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-agriculture",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -4038,11 +4038,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-the-interior",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-interior",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -4088,11 +4088,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -4138,11 +4138,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-defense",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -4188,11 +4188,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-energy",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-energy",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -4238,11 +4238,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-state",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-state",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -4288,11 +4288,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-education",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-education",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -4338,11 +4338,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-veterans-affairs",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-veterans-affairs",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"
@@ -4388,11 +4388,11 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:department-of-housing-and-urban-development",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-housing-and-urban-development",
           "predicate": "IN_SCOPE",
-          "object_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
           "qualifiers": {
-            "scope": "urn:catalyst:scope:us-federal:executive-branch",
+            "scope": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
             "capacity": null,
             "condition": null,
             "authority_ref": "5 U.S.C. 101"

@@ -10,7 +10,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:executive-branch",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
       "proposed_canonical_name": "Executive Branch",
       "proposed_aliases": [
         "Article II branch",
@@ -44,7 +44,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Seat",
-      "proposed_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
       "proposed_canonical_name": "President of the United States",
       "proposed_aliases": [
         "POTUS",
@@ -79,7 +79,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Seat",
-      "proposed_canonical_id": "urn:catalyst:seat:us-federal:vice-president-of-the-united-states",
+      "proposed_canonical_id": "urn:catalyst:gov-os:seat:us-federal:vice-president-of-the-united-states",
       "proposed_canonical_name": "Vice President of the United States",
       "proposed_aliases": [
         "VP",
@@ -128,7 +128,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
       "proposed_canonical_name": "The Cabinet",
       "proposed_aliases": [
         "Cabinet",
@@ -169,7 +169,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
       "proposed_canonical_name": "Executive Office of the President",
       "proposed_aliases": [
         "EOP"
@@ -216,7 +216,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
       "proposed_canonical_name": "Department of Health and Human Services",
       "proposed_aliases": [
         "HHS",
@@ -250,7 +250,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-the-treasury",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-treasury",
       "proposed_canonical_name": "Department of the Treasury",
       "proposed_aliases": [
         "Treasury",
@@ -285,7 +285,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-energy",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-energy",
       "proposed_canonical_name": "Department of Energy",
       "proposed_aliases": [
         "DOE",
@@ -320,7 +320,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-state",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-state",
       "proposed_canonical_name": "Department of State",
       "proposed_aliases": [
         "State",
@@ -355,7 +355,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-labor",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-labor",
       "proposed_canonical_name": "Department of Labor",
       "proposed_aliases": [
         "DOL",
@@ -390,7 +390,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
       "proposed_canonical_name": "Department of Homeland Security",
       "proposed_aliases": [
         "DHS",
@@ -424,7 +424,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-commerce",
       "proposed_canonical_name": "Department of Commerce",
       "proposed_aliases": [
         "DOC",
@@ -459,7 +459,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-education",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-education",
       "proposed_canonical_name": "Department of Education",
       "proposed_aliases": [
         "ED",
@@ -494,7 +494,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-veterans-affairs",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-veterans-affairs",
       "proposed_canonical_name": "Department of Veterans Affairs",
       "proposed_aliases": [
         "VA",
@@ -528,7 +528,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-housing-and-urban-development",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-housing-and-urban-development",
       "proposed_canonical_name": "Department of Housing and Urban Development",
       "proposed_aliases": [
         "HUD",
@@ -569,7 +569,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-transportation",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-transportation",
       "proposed_canonical_name": "Department of Transportation",
       "proposed_aliases": [
         "DOT",
@@ -603,7 +603,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-agriculture",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-agriculture",
       "proposed_canonical_name": "Department of Agriculture",
       "proposed_aliases": [
         "USDA",
@@ -638,7 +638,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-the-interior",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-interior",
       "proposed_canonical_name": "Department of the Interior",
       "proposed_aliases": [
         "DOI",
@@ -673,7 +673,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-defense",
       "proposed_canonical_name": "Department of Defense",
       "proposed_aliases": [
         "DOD",
@@ -709,7 +709,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
       "proposed_canonical_name": "Department of Justice",
       "proposed_aliases": [
         "DOJ",
@@ -744,7 +744,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:white-house-office",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:white-house-office",
       "proposed_canonical_name": "White House Office",
       "proposed_aliases": [
         "The White House Office",
@@ -792,7 +792,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-the-vice-president",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-the-vice-president",
       "proposed_canonical_name": "Office of the Vice President",
       "proposed_aliases": [
         "OVP"
@@ -832,7 +832,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:national-security-council",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-security-council",
       "proposed_canonical_name": "National Security Council",
       "proposed_aliases": [
         "NSC"
@@ -872,7 +872,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-administration",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-administration",
       "proposed_canonical_name": "Office of Administration",
       "proposed_aliases": [
         "OA",
@@ -913,7 +913,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-management-and-budget",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-management-and-budget",
       "proposed_canonical_name": "Office of Management and Budget",
       "proposed_aliases": [
         "OMB",
@@ -954,7 +954,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:council-of-economic-advisers",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:council-of-economic-advisers",
       "proposed_canonical_name": "Council of Economic Advisers",
       "proposed_aliases": [
         "CEA"
@@ -1001,7 +1001,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:council-on-environmental-quality",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:council-on-environmental-quality",
       "proposed_canonical_name": "Council on Environmental Quality",
       "proposed_aliases": [
         "CEQ"
@@ -1041,7 +1041,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-national-drug-control-policy",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-national-drug-control-policy",
       "proposed_canonical_name": "Office of National Drug Control Policy",
       "proposed_aliases": [
         "ONDCP"
@@ -1081,7 +1081,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "historical",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-policy-development",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-policy-development",
       "proposed_canonical_name": "Office of Policy Development",
       "proposed_aliases": [
         "Domestic Policy Staff",
@@ -1136,7 +1136,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-science-and-technology-policy",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-science-and-technology-policy",
       "proposed_canonical_name": "Office of Science and Technology Policy",
       "proposed_aliases": [
         "OSTP"
@@ -1183,7 +1183,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:office-of-the-united-states-trade-representative",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-the-united-states-trade-representative",
       "proposed_canonical_name": "Office of the United States Trade Representative",
       "proposed_aliases": [
         "USTR",
@@ -1232,7 +1232,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "retained",
       "proposed_entity_type": "Organization",
-      "proposed_canonical_id": "urn:catalyst:org:us-federal:congress",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress",
       "proposed_canonical_name": "Congress of the United States",
       "proposed_aliases": [
         "Congress",
@@ -1267,7 +1267,7 @@
       "parent_subgraph": "",
       "proposed_disposition": "corrected",
       "proposed_entity_type": "InstitutionalScope",
-      "proposed_canonical_id": "urn:catalyst:scope:us-federal:judicial-branch",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
       "proposed_canonical_name": "Judicial Branch",
       "proposed_aliases": [
         "Federal Judiciary",
@@ -1385,9 +1385,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "predicate": "ADVISES",
-          "object_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "qualifiers": {
             "scope": "advice to the President on subjects relating to the duties of the principal officers of the executive departments",
             "capacity": "collegial advisory body",
@@ -1464,9 +1464,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-health-and-human-services",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-health-and-human-services",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-health-and-human-services",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1477,9 +1477,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-health-and-human-services",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-health-and-human-services",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -1527,9 +1527,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-the-treasury",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-the-treasury",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-treasury",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-treasury",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1540,9 +1540,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-the-treasury",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-the-treasury",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -1590,9 +1590,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-energy",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-energy",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-energy",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-energy",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1603,9 +1603,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-energy",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-energy",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -1653,9 +1653,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-state",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-state",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-state",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-state",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1666,9 +1666,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-state",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-state",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -1716,9 +1716,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-labor",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-labor",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-labor",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-labor",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1729,9 +1729,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-labor",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-labor",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -1779,9 +1779,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-homeland-security",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-homeland-security",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-homeland-security",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-homeland-security",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1792,9 +1792,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-homeland-security",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-homeland-security",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -1849,9 +1849,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-commerce",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-commerce",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-commerce",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-commerce",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1862,9 +1862,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-commerce",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-commerce",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -1912,9 +1912,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-education",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-education",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-education",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-education",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1925,9 +1925,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-education",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-education",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -1975,9 +1975,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-veterans-affairs",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-veterans-affairs",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-veterans-affairs",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-veterans-affairs",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -1988,9 +1988,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-veterans-affairs",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-veterans-affairs",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -2038,9 +2038,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-housing-and-urban-development",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-housing-and-urban-development",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-housing-and-urban-development",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-housing-and-urban-development",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -2051,9 +2051,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-housing-and-urban-development",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-housing-and-urban-development",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -2108,9 +2108,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-transportation",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-transportation",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-transportation",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-transportation",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -2121,9 +2121,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-transportation",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-transportation",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -2171,9 +2171,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-agriculture",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-agriculture",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-agriculture",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-agriculture",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -2184,9 +2184,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-agriculture",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-agriculture",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -2234,9 +2234,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-the-interior",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-the-interior",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-the-interior",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-the-interior",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -2247,9 +2247,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-the-interior",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-the-interior",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -2297,9 +2297,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-defense",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-defense",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-defense",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-defense",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -2310,9 +2310,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:secretary-of-defense",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:secretary-of-defense",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -2360,9 +2360,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:attorney-general",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:attorney-general",
           "predicate": "LEADS",
-          "object_canonical_id": "urn:catalyst:org:us-federal:department-of-justice",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-justice",
           "qualifiers": {
             "scope": "executive headship of the department",
             "capacity": "leadership_kind=executive_head",
@@ -2373,9 +2373,9 @@
           "direction_note": "The source arrow runs Cabinet -> department; this assertion captures neither end of that arrow but the leadership relation the arrow conflates with Cabinet membership."
         },
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:attorney-general",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:attorney-general",
           "predicate": "MEMBER_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:cabinet",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:cabinet",
           "qualifiers": {
             "scope": "Cabinet membership attaching to the head of an executive department",
             "capacity": "member",
@@ -2423,9 +2423,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:white-house-office",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:white-house-office",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2473,9 +2473,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:office-of-the-vice-president",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-the-vice-president",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2523,9 +2523,9 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:national-security-council",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-security-council",
           "predicate": "ADVISES",
-          "object_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "qualifiers": {
             "scope": "advice and assistance to the President on the integration of domestic, foreign and military policies relating to the national security",
             "capacity": "statutory advisory council on which the President sits and at which the President presides",
@@ -2573,9 +2573,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:office-of-administration",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-administration",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2623,9 +2623,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:office-of-management-and-budget",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-management-and-budget",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2673,9 +2673,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:council-of-economic-advisers",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:council-of-economic-advisers",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2723,9 +2723,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:council-on-environmental-quality",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:council-on-environmental-quality",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2773,9 +2773,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:office-of-national-drug-control-policy",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-national-drug-control-policy",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2873,9 +2873,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:office-of-science-and-technology-policy",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-science-and-technology-policy",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2923,9 +2923,9 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:office-of-the-united-states-trade-representative",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:office-of-the-united-states-trade-representative",
           "predicate": "COMPONENT_OF",
-          "object_canonical_id": "urn:catalyst:org:us-federal:executive-office-of-the-president",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:executive-office-of-the-president",
           "qualifiers": {
             "scope": "immediate organizational containment within the Executive Office of the President",
             "capacity": "component office of the EOP",
@@ -2973,7 +2973,7 @@
       "proposed_disposition": "split",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:org:us-federal:congress",
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress",
           "predicate": "FUNDS",
           "object_canonical_id": null,
           "qualifiers": {
@@ -3052,7 +3052,7 @@
       "proposed_disposition": "corrected",
       "proposed_assertions": [
         {
-          "subject_canonical_id": "urn:catalyst:seat:us-federal:president-of-the-united-states",
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
           "predicate": "NOMINATES_FOR",
           "object_canonical_id": null,
           "qualifiers": {
