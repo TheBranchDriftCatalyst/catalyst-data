@@ -29,9 +29,10 @@ Heads(person, org, seat, capacity) :- HeadSupport(person, org, seat, capacity, _
 ```
 
 …produces the semantic fact and its support records as **separate relations**. That is precisely
-§7.2's requirement to keep multiple derivations per fact, and §7.4's requirement to *"retain an
-independently supported eligible path"* when one derivation is retracted. The structure the spec
-asks for in prose is the structure the rule language produces natively.
+§7.2's requirement to keep multiple derivations per fact, and §7.4's requirement to withdraw a
+published fact only when no eligible support remains — *"retain an independently supported
+eligible path"* (`INGESTION_AND_AGENTS.md` §8) when one derivation is retracted. The structure the
+spec asks for in prose is the structure the rule language produces natively.
 
 **2. Retraction becomes recomputation rather than bespoke cleanup.** Drop `Eligible("occ-a1")`
 from the export, re-evaluate, and reconcile against previously published facts. Downstream
@@ -290,8 +291,9 @@ Verified 2026-10-05 against primary sources. **Rule-file discipline stands; no e
 Rules live in version-controlled `.sql` artifacts (`rules/r1…r4`, `containment_closure.v1.sql`),
 loaded as text with **bound parameters only**, registered in a `rule_registry` table, with
 `rule_name`/`rule_version` as foreign keys on `derivations`. A CI check bans f-strings,
-`.format()`, and string concatenation anywhere in the rule-loading path — SPEC §16 requires
-parameterized SQL, and a rule loader is exactly where that discipline erodes.
+`.format()`, and string concatenation anywhere in the rule-loading path — SPEC §17.3's security
+regression requires that no arbitrary-SQL path exist, and a rule loader is exactly where that
+discipline erodes.
 
 Every benefit this ADR was adopted for survives: rules are declarative, version-controlled,
 inspectable, emit support tuples, and retraction is recomputation. What does not ship is a
@@ -335,6 +337,24 @@ stratification is not a constraint it runs into.
 
 Non-negotiable, arising directly from the above:
 
+#### The principle behind `end_openness`, stated once
+
+**When a value can be absent, the absence carries its own discriminator saying *why*.** A nullable
+field collapses distinct epistemic states into one, and a rule reading it then has to either guess
+or fabricate.
+
+This has now been instantiated three times, each time derived independently, which is why it is
+written down here rather than rediscovered a fourth time:
+
+| Instance | Values | Collapses without it |
+|---|---|---|
+| `end_openness` (this ADR) | `continues` / `end_unknown` / `ended_date_unrecorded` | "still serving" vs "we don't know" vs "ended, date unrecorded" |
+| `cardinality_openness` (ADR-0016) | `fixed` / `fixed_basis_unretrieved` / `unknown` | "eight per statute" vs "eight per a statute we haven't read" vs "no idea" |
+| `start_openness` (proposed, `gov_os-cul`) | `started_date_unrecorded` and siblings | a contingent statutory effective date vs an unobserved start |
+
+The test for whether a new field needs one: **can this be null for more than one reason, where the
+reasons would lead a rule to behave differently?** If yes, it needs a discriminator.
+
 - **`end_openness` enum** — `continues | end_unknown | ended_date_unrecorded` — with a CHECK tying
   it to `valid_to` nullability, plus `CHECK (valid_to IS NULL OR valid_to >= valid_from)`.
 - A test that `end_unknown` **cannot** support a current-tenure `HEADS`. This is the enum earning
@@ -368,9 +388,9 @@ right when written and wrong three relations later. That is the specific failure
 layer prevents.
 
 **Full truth maintenance / incremental view maintenance.** Correct and efficient at scale.
-Rejected for P0 — §7.3 explicitly defers *"a full incremental truth-maintenance engine, general
-abductive reasoner, probabilistic graph model."* Bounded recomputation is adequate for 232 source
-occurrences and is honest about what it is.
+Rejected for P0 — `INGESTION_AND_AGENTS.md` §8 explicitly defers *"a full incremental
+truth-maintenance engine, general abductive reasoner, probabilistic graph model."* Bounded
+recomputation is adequate for 232 source occurrences and is honest about what it is.
 
 **Put derivation rules in the database as SQL views or functions.** Keeps evaluation inside the
 transaction, resolving Objection 2 outright. Genuinely worth considering and not yet dismissed —

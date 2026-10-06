@@ -47,7 +47,9 @@ A representation change becomes a committed `spine.*` event only by passing all 
                  never leaves this layer as anything but candidate evidence.
 ④ SILVER     G4  normalise to the SOURCE's vocabulary, version-pinned, with an
                  UNMAPPED sink. Never a substring guess.
-═══ COMMAND BOUNDARY ═══  congress-wtf proposes, the command API decides (§12.3)
+═══ COMMAND BOUNDARY ═══
+             G5  congress-wtf PROPOSES, the command API DECIDES. No external
+                 writer touches canonical tables (INGESTION_AND_AGENTS §5).
 ⑤ INTAKE     G6  enters as claim_kind = reported_observation. NEVER
                  institutional_event. publication_mode set by POLICY, not the submitter.
 ⑥ POLICY     G7  registered identity, policy version, recorded checks. No roster
@@ -200,7 +202,9 @@ Reconciling it against the roster gives 106 reconcile / 30 fail / 94 with no rat
   Chairman and Co-Chairman). §3.3 requires a surfaced conflict or a reviewed seat-level
   cardinality policy. Do not fold `Cochairman` into `chair`, and do not mint 496 Seats
   while `REVIEW.md` §4.2 — *"14 department-secretary Seats: `LEADS` with no `SEAT_OF`"* —
-  is still the first blocking MVP decision. 496 new Seats also approaches §17.3's 500-node
+  was still the first blocking MVP decision (since resolved by **ADR-0016**, which sets the
+  distinguished-office-versus-cardinality policy; the minting itself stays deferred on the
+  `SCNC` collision and the response bound). 496 new Seats also approaches §17.3's 500-node
   response bound.
 - **`ex_officio` as one flag.** The source's header text carries **six** distinct rules on
   only 10 of 27 committees, two of which are attendance rights ("may attend … except for

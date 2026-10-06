@@ -43,7 +43,7 @@ surface it as a first-class per-node panel rather than leaving it to be reconstr
 | Claims in review, by assessment and publication mode | §5.2 |
 
 Drill-down is a first-class interaction: Congress → House / Senate / CBO / GAO / LoC, each
-level showing the same state panel scoped to that node. Expansion stays bounded per §13.3
+level showing the same state panel scoped to that node. Expansion stays bounded per §13.1
 (two hops default, node/edge caps, truncation rather than unbounded work).
 
 ### The architectural consequence, stated explicitly

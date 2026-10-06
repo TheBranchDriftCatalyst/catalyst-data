@@ -8,7 +8,10 @@
 fig · [ADR-0003](adr/0003-dedicated-spine-neo4j.md) dedicated Neo4j ·
 [ADR-0005](adr/0005-standards-aligned-semantic-layer.md) semantic layer ·
 [ADR-0008](adr/0008-source-archive-cdc.md) source archive ·
-[ADR-0009](adr/0009-datalog-derivation-layer.md) derivation layer
+[ADR-0009](adr/0009-datalog-derivation-layer.md) derivation layer ·
+[ADR-0012](adr/0012-layer-vocabulary.md) layer vocabulary (supersedes §3.2's key-layout fragment as
+the citable authority) · [ADR-0013](adr/0013-congress-wtf-v0-dagster-ingestion.md) `congress-wtf` v0
+(amends §6's sequencing)
 
 ## 0. Why this document is a ledger
 
@@ -85,7 +88,7 @@ bitemporality, no evidence/decision separation, and no acceptance policy.
 
 The spine is not a rewrite of this. It is the **referent layer this plane has been missing**:
 the thing that turns a text mention of "Attorney General" into
-`urn:catalyst:seat:us-federal:attorney-general` with an evidence-backed occupancy ledger.
+`urn:catalyst:gov-os:seat:us-federal:attorney-general` with an evidence-backed occupancy ledger.
 
 The two planes meet at exactly one seam, already specified in `SPEC.md` §12.3 — the typed
 ingestion batch envelope submitted to the spine command API.
@@ -119,7 +122,7 @@ Shared IO/ML library, 41 source modules. Domain-agnostic by design.
 | Interface | Disposition | Reason |
 |---|---|---|
 | `io_manager.py`, `local_io_manager.py`, `append_io_manager.py`, `io_backend.py` | `defer` | MinIO/local medallion IO managers swapped by `DAGSTER_IO_BACKEND`. Correct design for an ingestion plane; the spine's P0 persistence is PostgreSQL and needs none of it. Relevant only when `congress-wtf` is extracted. |
-| `path_builder.py` / `paths.py` | `adopt` **as a convention, not as code** | Medallion key layout `{layer}/{code_location}/{group}/{asset}[/config={k}][/partition]` is a sound, stable artifact-addressing scheme. The spine stores `artifact_ref` strings pointing *into* this layout (`EvidenceRecord.artifact_ref`). Record the convention; import nothing. |
+| `path_builder.py` / `paths.py` | `adopt` **as a convention, not as code** | Medallion key layout `{layer}/{code_location}/{group}/{asset}[/config={k}][/partition]` is a sound, stable artifact-addressing scheme. The spine stores `artifact_ref` strings pointing *into* this layout (`EvidenceRecord.artifact_ref`). Record the convention; import nothing. **ADR-0012 is now the citable authority for gov-os layer names and addressing** — it declares the `group` segment (never derived) and drops the `config=` segment; cite it, not this row. |
 | `concordance.py` + `CrossSourceAligner` | `reject` as an authority, `defer` as a proposer | Produces `AlignmentEdge` with a float score. Under `SPEC.md` §5.4 an aligner cannot decide identity — it may only *propose*, with a `ReviewDecision` deciding. See §4.3. |
 | `extraction.py`, `chunking.py`, `llm.py`, `embedding_*.py`, `model_cache.py`, `cluster_cache.py` | `defer` | Extraction-plane machinery. P0 requires no LLM, no API key, no embeddings (`SPEC.md` §1). Correctly factored where it lives; leave it there. |
 | `versioning.py` (`code_version_from_modules`) | `adapt` | Hashes source modules into a Dagster `code_version`. The spine needs an analogous concept for `ontology_version` / rule / reducer versions (`SPEC.md` §7.2), but those must be **explicitly activated reviewed configuration versions**, not implicit source hashes — a changed hash must not silently become a new authoritative revision. |
@@ -286,8 +289,10 @@ context. `WatermarkManager` persists only a pull watermark, not the data it was 
 This is not merely a missed optimization. The spine's `EvidenceRecord` carries
 `content_sha256` and `artifact_ref` precisely because `SPEC.md` §5.1 states *"A URL is not an
 immutable snapshot"* — so without an archive, the deepest claim any evidence record can make is
-"a URL said so once, and we no longer have what it said." It also makes §7.4/§10.3 replay
-impossible: rebuilds must not re-scrape, but there is nothing else to rebuild from.
+"a URL said so once, and we no longer have what it said." (An earlier version of this paragraph
+also claimed the archive is required for §7.4/§10.3 replay; ADR-0008's verification corrected
+that — graph rebuild rests on current PostgreSQL alone. What the archive enables is
+re-normalization and re-interpretation of historical source state.)
 
 **Resolution — ADR-0008.** Source acquisition is reframed as polled change detection over an
 immutable, content-addressed response archive, with the source's own controlled vocabularies
@@ -305,12 +310,15 @@ an LLM where a code vocabulary may suffice.
 This matters because `SPEC.md` §8.1 forbids text-matching classification outright: *"A word such
 as 'confirmed' appearing somewhere in text is not a valid classifier."* An enumerable action-code
 vocabulary is what makes deterministic action classification legitimate rather than heuristic.
-CRS Legislative Subject Terms, if hierarchical, are a direct `skos:ConceptScheme` candidate under
-ADR-0005.
+CRS Legislative Subject Terms are a `skos:ConceptScheme` candidate under ADR-0005 — **verified
+flat**: three facets with no broader/narrower relations, so no `skos:broader` hierarchy may be
+fabricated (ADR-0008 verification item 3).
 
-**Disposition:** `adapt` the field modelling; **reject** treating these as free strings. Whether
-the vocabularies are published as citable, enumerable authority files is under verification
-(ADR-0008 open items 2 and 3) and is decisive for both this and §4.9.
+**Disposition:** `adapt` the field modelling; **reject** treating these as free strings. The
+enumerability question is now answered (ADR-0008 open items 2 and 3): the LoC action-code list is
+authoritative for `sourceSystem` 9 but 403s to automated fetch, no authoritative House list
+exists, and nomination actions carry no `sourceSystem` at all — so classification must be
+per-stream, not global.
 
 ### 4.9 AMR output will arrive at the seam, and resolves nothing by itself
 
@@ -353,6 +361,10 @@ Not cleared for adoption; listed so the gap is visible rather than implied.
 ## 6. Strangler-fig sequencing
 
 Per owner decision: discovery now, extraction later. The spine does **not** wait on this.
+
+> **Amended by ADR-0013:** `congress-wtf` v0 — Dagster triggers plus stone capture only — runs in
+> parallel with step 1, because stone capture needs no spine and senate.gov bucket state cannot be
+> backfilled. The seam gate (step 2) still governs everything from bronze onward.
 
 1. **P0 — spine standalone.** Build against synthetic fixtures per `SPEC.md` §17.1. No upstream
    dependency, no `../` import, no network. `catalyst-data` stays cold and untouched.

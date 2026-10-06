@@ -65,7 +65,7 @@ gov-os/
 │   ├── adr/                  # decision records
 │   └── integration-discovery.md   # strangler-fig disposition ledger vs ../catalyst-data
 ├── Tiltfile                  # the primary dev loop — `make dev` (ADR-0006 §3)
-├── Makefile                  # canonical task runner (SPEC §16); no Taskfile, see ADR-0012
+├── Makefile                  # canonical task runner (SPEC §16); no Taskfile — see docs/STATUS.md "Task runner"
 ├── compose.yaml              # DATABASES ONLY — for CI and host-process debugging
 ├── k8s/
 │   ├── base/                 # the whole topology, with NO cluster specifics
@@ -91,10 +91,10 @@ cluster-specific gotchas that are easier to read about than to rediscover.
 | [0002](docs/adr/0002-gov-os-monorepo-strangler-fig.md) | `gov-os` monorepo; strangler-fig the congress domain out of `catalyst-data` | Accepted |
 | [0003](docs/adr/0003-dedicated-spine-neo4j.md) | The spine owns a dedicated Neo4j instance | Accepted |
 | [0004](docs/adr/0004-domain-full-protocol-thin-p0.md) | P0 is domain-full and protocol-thin | Accepted |
-| [0005](docs/adr/0005-standards-aligned-semantic-layer.md) | Standards-aligned semantic layer, not a standards-based runtime | Proposed |
-| [0006](docs/adr/0006-deployment-k8s-argocd.md) | Deployment: colocated `k8s/`, ArgoCD to talos-homelab, Compose for dev | Proposed |
+| [0005](docs/adr/0005-standards-aligned-semantic-layer.md) | Standards-aligned semantic layer, not a standards-based runtime | Accepted |
+| [0006](docs/adr/0006-deployment-k8s-argocd.md) | Deployment: colocated `k8s/`, ArgoCD to talos-homelab, Tilt for dev | Proposed |
 | [0007](docs/adr/0007-spine-as-view-layer.md) | The spine is also the view layer: an institutional state explorer | Accepted |
-| [0008](docs/adr/0008-source-archive-cdc.md) | Source acquisition is CDC over an immutable response archive | Proposed |
+| [0008](docs/adr/0008-source-archive-cdc.md) | Source acquisition is CDC over an immutable response archive | Accepted (with corrections) |
 | [0009](docs/adr/0009-datalog-derivation-layer.md) | Declarative Datalog-style derivation layer | Accepted (engine open) |
 | [0010](docs/adr/0010-proceedings-are-cross-institutional.md) | Proceedings are first-class and cross-institutional | Proposed |
 | [0011](docs/adr/0011-mvp-entity-scope.md) | MVP entity scope: the main machinery first | Proposed |
@@ -102,6 +102,7 @@ cluster-specific gotchas that are easier to read about than to rediscover.
 | [0013](docs/adr/0013-congress-wtf-v0-dagster-ingestion.md) | `congress-wtf` v0: Dagster runs the ingestion triggers | Proposed |
 | [0014](docs/adr/0014-event-kinds-and-person-activity.md) | Three event kinds, and the Person-activity predicates | Proposed |
 | [0015](docs/adr/0015-modular-frontend-architecture.md) | Modular-monolith web UI: `packages/web` is the shell, packages own `packages/<pkg>/web` | Proposed |
+| [0016](docs/adr/0016-seat-identity-and-cardinality.md) | Seat identity: `SEAT_OF` is mandatory; collective bodies use cardinality | Proposed |
 
 `Proposed` means the direction is settled but named specifics await verification; each such ADR
 lists its open items.

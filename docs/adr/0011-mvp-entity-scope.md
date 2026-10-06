@@ -55,8 +55,8 @@ dispositioned **`split`** into `LEADS; MEMBER_OF`. So:
 - **Keep the `LEADS` half.** "The Secretary of State seat leads the Department of State" *is* the
   machinery, and it is what the derived `HEADS` rule (§7.1 R2) consumes.
 - **Drop the `MEMBER_OF` half.** Cabinet membership is advisory. It confers no authority the
-  departmental leadership relation does not already carry, and SPEC §3.3 warns that an institution
-  labelled "Cabinet" is not itself the office being filled.
+  departmental leadership relation does not already carry, and `INPUT_REVIEW.md` warns that an
+  institution called "Cabinet" is not itself the individual office being filled.
 
 This is the `split` disposition paying for itself: because the arrow was decomposed into two narrow
 claims rather than one bundled edge, half can be published and half deferred **without re-opening
@@ -132,8 +132,9 @@ through the first acceptance gate for entities that do not constitute government
 
 **Defer charts 05 and 06 but keep the Cabinet.** Rejected: the Cabinet is the clearest case of a
 node that looks structural and is not. It has no leadership seat of its own, confers no authority,
-and §3.3 explicitly warns against treating it as the office being filled. Keeping it would mean
-publishing 15 `MEMBER_OF` edges whose institutional content is already carried by `LEADS`.
+and `INPUT_REVIEW.md` explicitly warns against treating it as the office being filled. Keeping it
+would mean publishing 15 `MEMBER_OF` edges whose institutional content is already carried by
+`LEADS`.
 
 **Defer chart 07 as well,** on the grounds that process flow is harder than structure. Rejected
 firmly — chart 07 *is* the machinery. It carries `CONSENTS_FOR`, `NOMINATES_FOR`, and

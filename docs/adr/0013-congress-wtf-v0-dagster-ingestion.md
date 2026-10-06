@@ -135,8 +135,9 @@ nothing but the repository.
 **P1: `congress-wtf` depends on the spine. The spine never depends back.** And critically, that
 dependency is on the **API contract**, not on spine code:
 
-- `congress-wtf` generates a client from the spine's **OpenAPI schema** (FastAPI emits it; SPEC §16
-  requires generated API schemas) and commits the generated client.
+- `congress-wtf` generates a client from the spine's **OpenAPI schema** (FastAPI emits it; SPEC
+  §11.3 requires schemas generated from the typed models rather than divergent handwritten ones)
+  and commits the generated client.
 - There is **no shared Python package** between them. No `packages/contracts` middle layer, no path
   dependency.
 
@@ -148,7 +149,7 @@ schema versions cleanly; a shared type package makes every envelope change a two
 
 #### Enforcement — four checks, not four intentions
 
-1. The spine's test suite runs with `congress-wtf` **uninstalled** (§5 below).
+1. The spine's test suite runs with `congress-wtf` **uninstalled** (§6 below).
 2. A static check: no `import congress_wtf` anywhere under `catalyst_spine`.
 3. No shared package may be added between them. A proposed `packages/contracts` is a design
    discussion, not a refactor.
@@ -172,14 +173,15 @@ Resolution: **the spine stores the ref and the digest; it does not resolve them 
 operation.** An evidence record is complete and useful without the bytes — it carries the locator,
 `observed_on`, and what the source establishes. Resolving a ref is an **optional verification
 capability**: when the store is unreachable, the inspector reports *"source artifact not available"*
-and keeps working. That is the same "not connected" discipline SPEC §13.3 requires of every
-unimplemented integration, applied to an implemented one that happens to be absent.
+and keeps working. That is the same "not connected" discipline the spec family requires of every
+unimplemented integration (SPEC §13.3's action registry; `INGESTION_AND_AGENTS.md` §1 states it
+verbatim), applied to an implemented one that happens to be absent.
 
 **(c) The UI wanting to show the raw response.** Same as (b), and the same answer. Attractive, and it
 must stay optional — the moment the evidence inspector cannot render without stone, the spine depends
 on the object store.
 
-### 5. The acceptance gate is unaffected, and that is testable
+### 6. The acceptance gate is unaffected, and that is testable
 
 The P0 gate stays: a clean checkout starts PostgreSQL, Neo4j, the API, the projector, and the UI, and
 shows a seeded graph. **No Dagster, no API key, no network, no object store.**

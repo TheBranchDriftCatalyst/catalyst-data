@@ -4,7 +4,8 @@
 clarification (the **stone** layer — a raw dump); **three claims I made were wrong** and are corrected under
 "Verification outcome". Remaining open items carry an explicit status.
 **Date:** 2026-10-05
-**Related:** ADR-0002, ADR-0005, `catalyst-spine-handoff/SPEC.md` §5.1, §12.3
+**Related:** ADR-0002, ADR-0005, ADR-0012 (supersedes §2 here as the citable layer authority),
+ADR-0013 (runs the capture), `catalyst-spine-handoff/SPEC.md` §5.1, §12.3
 
 ## Context
 
@@ -63,6 +64,10 @@ would otherwise invite it.
 
 ### 2. Named layers, with the spine's authority starting only at the last
 
+> **Citable authority:** ADR-0012 now owns layer names, addressing, and ownership, and
+> supersedes this section as the thing to cite. The ladder below is retained as the original
+> reasoning; where the two differ, ADR-0012 governs.
+
 ```text
 STONE   raw HTTP responses            immutable, content-addressed, append-only
           ↓                            NO interpretation whatsoever
@@ -87,12 +92,14 @@ assumptions accumulate. Each step adds exactly one class of assumption:
 | silver → gold | canonical institutional identity, and acceptance policy |
 
 **The silver→gold step crosses the command boundary** and is where the spine's authority begins.
-§12.3 is unambiguous: an external I/O manager *"must not write the spine's canonical `assertions`,
-`published_facts`, or `dataset_state` tables directly."* Stone through silver are owned by
-`congress-wtf`; gold is owned by the spine.
+`INGESTION_AND_AGENTS.md` §5 is unambiguous: the asset I/O manager *"must not write the spine's
+canonical `assertions`, `published_facts`, or `dataset_state` tables directly"* (SPEC §12.3 states
+the same rule: canonical row writes remain inside spine services). Stone through silver are owned
+by `congress-wtf`; gold is owned by the spine.
 
 (`catalyst-data` uses *platinum* above gold for cross-source entity resolution — the
-responsibility ADR-0002 dispositions as `supersede`, because that is the spine's job.)
+responsibility ADR-0002 dispositions as `supersede`, because that is the spine's job. The
+platinum↔gold mapping is stated authoritatively in ADR-0012 §5.)
 
 #### Iron is reserved, deliberately unspecified
 
@@ -256,8 +263,8 @@ permanent source of record. It is also stricter than bronze:
 | gold | spine assertions against canonical institutional identity | identity resolution, policy |
 
 So the full progression is **stone → bronze → (iron) → silver → gold**, matching §2's ladder. Each
-step adds exactly one class of assumption. (The platinum mapping is stated once, in §2 — not
-repeated here.)
+step adds exactly one class of assumption. (The platinum mapping is stated once, in ADR-0012 §5 —
+not repeated here.)
 
 Exploding a response into records is **already a transformation**. A parser bug or a
 newly-noticed field becomes unrecoverable for all history the moment you store only its output.
@@ -308,8 +315,10 @@ the CDC design is still open.
 SPEC §1 names "object store" in the P0 forbidden list, and that stands. The resolution is
 sequencing, not disagreement:
 
-- **The capture starts now, as a standalone concern outside the spine's dependency set.** A cron job
-  writing content-addressed objects. The spine does not import it, depend on it, or fail without it.
+- **The capture starts now, as a standalone concern outside the spine's dependency set.** This ADR
+  originally proposed a cron job writing content-addressed objects; **ADR-0013 supersedes that
+  form** — the capture runs as Dagster-triggered `congress-wtf` v0 assets, still with zero spine
+  coupling. The spine does not import it, depend on it, or fail without it.
 - **The spine's P0 reads local fixtures** through the `ArtifactStore` protocol, under the identical
   key layout and `eco://sha256/<hex>` refs.
 - Because the contract is the same, P1 is a **copy, not a migration**, and no `EvidenceRecord`
@@ -406,7 +415,8 @@ On accrual, "one year" was my framing and it is wrong. Honest buckets:
   for Rule XXXI returns; **~2 years** for any Congress-transition claim. A year is a milestone, not
   a prerequisite.
 
-Cost to start: a cron job writing to a local content-addressed directory, plus nine conditional
+Cost to start: a scheduled capture writing to a local content-addressed directory (per ADR-0013,
+Dagster schedules rather than the cron job originally proposed here), plus nine conditional
 GETs per hour using **`If-Modified-Since`, not `If-None-Match`** — senate.gov serves an ETag but
 does not honour it.
 

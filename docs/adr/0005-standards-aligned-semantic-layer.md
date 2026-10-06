@@ -1,9 +1,8 @@
 # ADR-0005 — Standards-aligned semantic layer, not a standards-based runtime
 
-**Status:** **Accepted**, with **one** open item. The four-layer model stands and the tooling is
-settled on verified evidence — see "Verification outcome". The sole remaining decision is
-**URN versus dereferenceable `https` IRI**, which is irreversible after publication and belongs to
-the owner.
+**Status:** **Accepted.** No open items. The four-layer model stands, the tooling is settled on
+verified evidence (see "Verification outcome"), and the identifier form was decided 2026-10-06
+(see "Identifiers").
 **Date:** 2026-10-05
 **Related:** `catalyst-spine-handoff/SPEC.md` §3.4, §4, §5, §7
 
@@ -61,9 +60,8 @@ Four layers, each with one owner:
 ### Adopt now (cheap, and effectively irreversible if skipped)
 
 - **Stable identifiers with a reserved namespace.** Minted once, immutable after publication.
-  Whether these are URNs (`urn:catalyst:seat:us-federal:attorney-general`) or dereferenceable
-  `https` IRIs is **the one open item** — see "The one open item" below. It is the only decision
-  here that cannot be changed later, and it blocks minting production identifiers (nothing else).
+  **Decided: `urn:catalyst:gov-os:<type>:<scope>:<slug>`** — see "Identifiers" below for the
+  reasoning, the derived-URL rule, and the honest NID caveat.
 - **Vocabulary alignment recorded declaratively**, as `exact`/`close`/`narrow` mappings on each
   spine type and predicate — not as inheritance, and not as imported axioms:
   - `Organization` → `org:Organization`; `Seat` → `org:Post`, constrained by a **SHACL node
@@ -135,9 +133,9 @@ and that is a P0 correctness concern rather than a scale concern.
 - **Scoping a cardinality constraint wrongly.** A "one current substantive occupant per seat"
   rule must not be applied to a graph containing every historical occupant. **Answered:** the
   interval-overlap constraint is a PostgreSQL `EXCLUDE` over a `daterange`; SHACL validates an
-  effective-time snapshot, where it collapses to simple cardinality. Historically this read: keep
-  the interval-overlap constraint in application
-  code — the latter is likely correct, and is **pending verification**.
+  effective-time snapshot, where it collapses to simple cardinality. (This bullet originally
+  proposed keeping the interval-overlap constraint in application code, pending verification —
+  superseded by the Verification outcome, §1 and §5.)
 - **Letting an AMR graph become the only retained representation of a source.** AMR's own
   guidelines document limitations around tense, aspect, quantifier scope, and cross-sentence
   information. The original passage and explicitly extracted dates must always be retained.
@@ -324,23 +322,81 @@ layer and ADR-0014 for the Person-activity predicates — rather than being rest
 result that belongs in this ADR: **no government-published RDF/SKOS/OWL ontology of US federal
 organizational structure exists**, verified by search. The spine is not duplicating one.
 
-## The one open item
+## Identifiers — decided 2026-10-06
 
-**URN versus dereferenceable `https` IRI for minted identifiers.** Still open, still irreversible
-after publication, and still the owner's call.
+```text
+urn:catalyst:gov-os:<type>:<scope>:<slug>
+urn:catalyst:gov-os:seat:us-federal:attorney-general
+    └─org──┘ └proj┘ └ty┘ └─scope──┘ └────slug─────┘
+```
 
-The research did not settle it but supplied one input worth weighing: **ORG-EP enforces identity
-with `sh:nodeKind sh:IRI` and an `sh:pattern` over a dereferenceable `https` namespace** — evidence
-that the profiling mechanism this ADR now adopts (§2 above) assumes IRIs rather than URNs. That is
-a real argument for `https`, though not a decisive one: `sh:nodeKind sh:IRI` accepts a `urn:` IRI,
-since URNs *are* IRIs.
+**URN, not a dereferenceable `https` IRI.** The deciding factor was that an https IRI bakes a
+domain into every identifier permanently, and there is no domain to commit to. `catalyst.io`
+appears throughout the homelab but as **Kubernetes API groups** (`db.catalyst.io`,
+`net.catalyst.io`) — a naming convention implying no ownership. A URN commits to nothing, cannot
+404, and no registrar or DNS failure can invalidate it.
 
-The trade in one line each: an `https` IRI can dereference to the entity's own page and matches
-every published vocabulary's convention; a `urn:` makes it explicit that the identifier is not a
-location and will never 404.
+SPEC agrees in its examples, though not consistently — §3.1 gives
+`urn:catalyst:gov-os:seat:us-federal:attorney-general` as `<type>:<scope>:<slug>` while §9.3's receipt uses
+`urn:catalyst:demo:command:example` as `<dataset>:<type>:<name>`. **The spec wobbles on segment
+order**, so this picks a deliberate shape rather than breaking a convention.
 
-Everything else in this ADR can proceed while this is open — **except minting production
-identifiers**, which must wait.
+**`urn:catalyst:gov-os:` over `urn:catalyst-gov:`** because one NID with hierarchy inside is how URN
+namespaces are meant to work (`urn:ietf:rfc:2648`, not `urn:ietf-rfc:`); it mirrors the
+`db.catalyst.io` / `net.catalyst.io` convention already in use; and it scales to further catalyst
+projects without minting a fresh unregistered NID each time. **`gov-os` rather than `spine`**
+because these identify *institutional entities*, which belong to the project rather than to one
+deployable — `congress-wtf` will reference them without minting any.
+
+`<scope>` stays distinct from `dataset_id`: `us-federal` is the jurisdiction, `federal`/`demo` is
+which database. The demo dataset holds synthetic entities that are still `us-federal`-shaped.
+
+### URLs are derived, never stored
+
+A URL is a pure function of the URN and a configured base, resolved **at render time**:
+
+```text
+urn:catalyst:gov-os:seat:us-federal:attorney-general
+  → {base}/id/seat/us-federal/attorney-general
+```
+
+The base is runtime configuration, **absent by default** — so P0 needs no public deployment, and an
+unset base means there is no URL and the UI renders the URN. Changing the host changes every URL and
+no identifier.
+
+**The hard rule: never persist a derived URL.** Not in an assertion, a published fact, an evidence
+record, a graph property, or a ledger row. The moment one is stored it is an identifier again and
+the domain commitment returns. The subtle case is RDF export — if it emits derived https IRIs as
+`@id`, consumers treat *those* as identity. So the export keeps the URN as canonical `@id` and
+offers the https form as `rdfs:seeAlso`: a link, not an identity. The SHACL identity shape (§2 of
+the Verification outcome) therefore patterns on `urn:`, not on a host.
+
+### The honest caveat
+
+**`catalyst` is not an IANA-registered NID.** RFC 8141 namespaces go through a registration process;
+`urn:catalyst:` is squatting on an unregistered one. This is extremely common in practice and breaks
+nothing technically, but it is formally improper and is recorded rather than omitted. The clean
+alternative — `urn:uuid:` plus a separate readable slug — was rejected because it forfeits the
+human-readable identifier §3.1 explicitly wanted.
+
+### When this actually locks
+
+Not at "publication", which was an earlier and too-absolute framing. The real boundary is:
+
+> **Does the database contain decisions that cannot be reproduced from the seed?**
+
+While everything is re-derivable — true now and through Milestone C — changing the namespace is
+`regenerate the seed → make reset-hard → re-seed`, which sidesteps append-only history entirely by
+replacing a reproducible artifact rather than mutating records. It stops being cheap once the
+database holds what the seed cannot regenerate: manually entered occupants, accepted ingestion
+batches, human `ReviewDecision`s. Then §10.1's append-only rule means superseding every affected
+assertion, and §7.2's "an old graph edge can still be explained by its original immutable records"
+breaks. It is never cheap for anything outside the spine holding a copy — of which there are
+currently none.
+
+**Applied:** 1,010 occurrences rewritten across `docs/grounding/` (8 chart proposals,
+`cross-chart-identity.json`, the node ledger, `REVIEW.md`). All JSON parses, 232/166 ledger rows
+intact, zero old-form URNs remain.
 
 ## Alternatives considered
 

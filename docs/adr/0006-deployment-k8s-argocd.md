@@ -1,4 +1,4 @@
-# ADR-0006 — Deployment: colocated `k8s/`, ArgoCD to talos-homelab, Compose for development
+# ADR-0006 — Deployment: colocated `k8s/`, ArgoCD to talos-homelab, Tilt for development
 
 **Status:** Proposed
 **Date:** 2026-10-05

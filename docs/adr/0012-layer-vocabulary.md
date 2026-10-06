@@ -97,8 +97,9 @@ stone ──▶ bronze ──▶ (iron) ──▶ silver  │  gold
 ```
 
 `congress-wtf` owns stone through silver. The spine owns gold. **The silver→gold transition crosses
-the command boundary** — §12.3: an external I/O manager *"must not write the spine's canonical
-`assertions`, `published_facts`, or `dataset_state` tables directly."*
+the command boundary** — `INGESTION_AND_AGENTS.md` §5: the asset I/O manager *"must not write the
+spine's canonical `assertions`, `published_facts`, or `dataset_state` tables directly"*; SPEC §12.3
+states the same rule (canonical row writes remain inside spine services).
 
 Stated as an invariant rather than a habit, because upstream broke its own version of this rule:
 their `PROJECTION_LAYERS.md` says "a layer is an addressable boundary, not a processing step" and

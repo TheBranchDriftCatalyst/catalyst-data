@@ -93,8 +93,9 @@ would stop being a shell. The second module is not what justifies the structure.
 ### 3. `packages/congress-wtf/web` is **not** created now
 
 ADR-0013 scopes v0 to stone capture, which has no screen: its triggers, runs and asset lineage are
-served by Dagster's own UI on `:3000`, and `SPEC.md` §13.3 is explicit that an unimplemented
-integration must read as *not connected* rather than acquire a placeholder surface. ADR-0014
+served by Dagster's own UI on `:3000`, and the spec is explicit that an unimplemented integration
+must read as *not connected* rather than acquire a placeholder surface (`INGESTION_AND_AGENTS.md`
+§1; `SPEC.md` §13.3's action registry). ADR-0014
 anticipates a roster review queue in `congress-wtf` eventually; that is the trigger. **The
 architecture accommodates it and does not pre-build it:** the registry takes a second entry, and every
 boundary rule in §8 is written package-generically from the start, so nothing is retrofitted when the

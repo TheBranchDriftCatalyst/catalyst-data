@@ -27,6 +27,7 @@ A follow-along index. For the architecture, read the [README](../README.md); for
 | **Local dev** | Tilt against `k8s/local`; databases-only Compose for CI and host debugging (ADR-0006) |
 | **Deployment** | Colocated `k8s/`, ArgoCD `path: k8s/talos00`, operator-provisioned PG and ingress (ADR-0006) |
 | **Source archive** | **stone** layer — raw HTTP responses, content-addressed, append-only; capture starts outside the P0 dependency set (ADR-0008) |
+| **Identifiers** | `urn:catalyst:gov-os:<type>:<scope>:<slug>`. URLs derived at render time, never persisted (ADR-0005) |
 | **Medallion layers** | stone → bronze → (iron, reserved) → silver → gold. Closed enum, missing layer is a hard error; stone is content-addressed, gold is PG rows (ADR-0012) |
 | **Ingestion** | `congress-wtf` v0 now: Dagster runs the triggers + stone capture, **outside** the spine's dependency set (ADR-0013) |
 | **Task runner** | Makefile canonical — SPEC §16 names the targets and §17.1 gates on them. No Taskfile |
@@ -35,11 +36,9 @@ A follow-along index. For the architecture, read the [README](../README.md); for
 
 ## In flight
 
-Two research runs. Both write into the repo; neither modifies `catalyst-spine-handoff/`.
-
-| Run | Agents | Produces |
-|---|---:|---|
-| **Activity event streams** | 9 | Disambiguates the three event kinds, closes the Person-activity predicate gap, specifies the person timeline view → **ADR-0012** |
+No research run is currently in flight. The last one — activity event streams — completed and
+produced **ADR-0014** (see "Completed" below). Runs write into the repo; none modifies
+`catalyst-spine-handoff/`.
 
 ### Folded into ADR-0014 ✓
 
@@ -58,14 +57,13 @@ diffing published state** rather than hand-emitted, or second-order consequences
 | Activity event streams | 8 (1.76M tokens) | Three event kinds separated; `SERVES_ON`/`REPORTED_MEMBER_OF` added; ADR-0009's own rule corrected for joint committees; ADR-0014 written |
 | Medallion consistency | 7 (1.31M tokens) | Iron ≠ concordance, on the spec alone — upstream has no such split. Makefile over Taskfile. ADR-0012 written; ADR-0008 contradiction fixed |
 | Seed grounding | 14 (2.96M tokens) | All 398 occurrences dispositioned with evidence → [`grounding/REVIEW.md`](grounding/REVIEW.md). 307 on the MVP path, 11 decision classes awaiting the owner |
-| Standards alignment | 14 (2.43M tokens) | `org:Post` confirmed as the Seat model; four ORG entailment traps found; ADR-0006 written |
+| Standards alignment | 14 (2.43M tokens) | `org:Post` confirmed as the Seat model; four ORG entailment traps found; ADR-0005 written |
 | Datalog + CDC | 7 (1.20M tokens) | Engine settled (parameterized SQL, in-process); `end_openness` requirement found; ADR-0008/0009 corrected |
 
 ## Open — blocking nothing yet, but due
 
 | Question | Where | Why it matters |
 |---|---|---|
-| URN vs dereferenceable `https` IRI for minted IDs | ADR-0005 item 1 | **Irreversible after publication.** IDs are immutable by design. |
 | SHACL vs ShEx | ADR-0005 item 4 | Pick one; maintaining both is explicitly rejected |
 | **Three PostgreSQL roles are not provisionable** | ADR-0006 | SPEC §15 requires separate migration/app/projector roles; the CNPG claim exposes only `database`/`owner`. This is the DB-level boundary stopping the projector writing canonical rows |
 | Stage vocabularies: fold into ADR-0010 or file under **the next free ADR number** | open question to owner | Mechanism is settled (versioned definition + rule artifact + config activation); only the filing is open. 0011 is MVP scope, **0015 is the frontend architecture**, 0016 is seat identity — so the earmark in this row is stale and the number must be re-picked when it is filed |

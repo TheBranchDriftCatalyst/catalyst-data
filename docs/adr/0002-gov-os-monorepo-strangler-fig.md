@@ -68,6 +68,11 @@ forbids, and three of its seven exports are dispositioned `reject`.
 | 4 | Cut over. `congress-data` and the legislative part of `knowledge-graph` are retired upstream. | step 3 |
 | 5 | Reassess `media-ingest` / `open-leaks` — adopt the seam or stay an independent extraction graph. | step 4 |
 
+> **Amended by ADR-0013.** `congress-wtf` v0 — Dagster ingestion triggers plus **stone capture
+> only** — now runs **in parallel with step 1** rather than waiting for step 3, because stone
+> capture needs no spine and senate.gov bucket state is lost every day it is not captured. The
+> seam gate above still applies to everything from bronze onward; steps 2–5 are unchanged.
+
 ## Consequences
 
 **The rewrite is real, not a move.** `congress-wtf` is written fresh against the frozen seam.
