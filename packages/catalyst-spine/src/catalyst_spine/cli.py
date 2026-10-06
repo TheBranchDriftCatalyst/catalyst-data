@@ -19,9 +19,36 @@ _NOT_YET = "Not implemented in the scaffold. Milestone A-D — see docs/adr/."
 
 
 @migrate_app.command("postgres")
-def migrate_postgres() -> None:
-    """Apply Alembic migrations. Alembic owns the PostgreSQL schema (SPEC §2.2)."""
-    typer.echo(f"spine migrate postgres: {_NOT_YET}")
+def migrate_postgres(
+    revision: str = typer.Option("head", "--revision", help="Target revision."),
+) -> None:
+    """Apply Alembic migrations. Alembic owns the PostgreSQL schema (SPEC §2.2).
+
+    Idempotent: running this against an up-to-date database is a no-op, which is what
+    makes it safe in a container start-up path and in `make seed`.
+    """
+    from catalyst_spine.infrastructure.db import migrate
+
+    before = migrate.current_revision()
+    migrate.upgrade(revision)
+    after = migrate.current_revision()
+    if before == after:
+        typer.echo(f"already at {after} — nothing to do")
+    else:
+        typer.echo(f"migrated {before or 'empty'} -> {after}")
+
+
+@migrate_app.command("status")
+def migrate_status() -> None:
+    """Report the database revision against the revision this build carries."""
+    from catalyst_spine.infrastructure.db import migrate
+
+    head = migrate.head_revision()
+    current = migrate.current_revision()
+    typer.echo(f"head:    {head}")
+    typer.echo(f"current: {current or 'unmigrated'}")
+    if current != head:
+        raise typer.Exit(1)
 
 
 @migrate_app.command("neo4j")

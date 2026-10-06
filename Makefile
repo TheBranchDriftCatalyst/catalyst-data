@@ -123,8 +123,13 @@ test: ## Run the offline suite. No databases, no network required.
 
 .PHONY: test-integration
 test-integration: ## Run the integration suite against real PostgreSQL + Neo4j (SPEC §17.3)
-	@docker compose ps --services --filter status=running 2>/dev/null | grep -q postgres \
-		|| { echo "✖ databases not running. Start them with:  make dev-db"; exit 1; }
+	@# TESTCONTAINERS, not `make dev-db`. The schema tests migrate a THROWAWAY database
+	@# and pass its URL to alembic explicitly, so a misconfigured environment cannot
+	@# point them at a developer's real data. The old precondition checked for a running
+	@# compose postgres, which is no longer what these tests use — and which would have
+	@# let them run against a database holding real seed rows.
+	@docker info >/dev/null 2>&1 \
+		|| { echo "✖ docker daemon not reachable. Integration tests start their own containers."; exit 1; }
 	uv run pytest -m integration
 
 .PHONY: test-spine-isolated
