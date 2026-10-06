@@ -59,8 +59,17 @@ def test_one_nid_with_hierarchy_inside() -> None:
     (`urn:ietf:rfc:2648`, not `urn:ietf-rfc:`), it mirrors the `db.catalyst.io` /
     `net.catalyst.io` convention already in the homelab, and it scales to further
     catalyst projects without minting a fresh unregistered NID each time.
+
+    `PREFIX` is asserted against a LITERAL rather than against
+    `f"urn:{NID}:{PROJECT}:"`, which is how it was first written. That form
+    re-derives the expected value from the same two constants the module builds
+    `PREFIX` from, so it reads as a check on the shape while mostly checking that an
+    f-string is an f-string. The literal is strictly stronger — it pins the
+    separator, the ordering and both segments at once — and these identifiers are
+    immutable the moment the database holds a decision that cannot be reproduced
+    from the seed (ADR-0005), so the literal is the thing that actually matters.
     """
-    assert f"urn:{NID}:{PROJECT}:" == PREFIX
+    assert PREFIX == "urn:catalyst:gov-os:"
     assert NID == "catalyst"
     assert PROJECT == "gov-os"
 

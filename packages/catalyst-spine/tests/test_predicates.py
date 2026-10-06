@@ -23,10 +23,15 @@ import pytest
 from catalyst_spine.domain import enums
 from catalyst_spine.domain.enums import (
     Capacity,
+    CardinalityOpenness,
+    EndOpenness,
     EntityType,
     LeadershipKind,
+    LifecycleStatus,
+    OccupancyStatus,
     Predicate,
     SourceKind,
+    StartOpenness,
     TemporalKind,
 )
 from catalyst_spine.domain.predicates import (
@@ -150,6 +155,19 @@ def test_cross_institutional_capabilities_are_not_acyclic(predicate: Predicate) 
 def test_no_predicate_uses_a_prohibited_alignment_target() -> None:
     """ADR-0005: "`org:holds` / `org:heldBy` are prohibited outright — an acknowledged
     erratum, and neither can carry an interval."
+
+    KEPT, BUT IT CANNOT FAIL ON ITS OWN, and that should be said rather than
+    discovered. `Alignment.__post_init__` refuses a prohibited target at
+    construction, so `PREDICATES` can never contain one: a registry entry that tried
+    would raise at IMPORT and this module would not collect at all. Mutating the
+    constructor guard away is caught by
+    `test_a_prohibited_alignment_target_is_refused_at_construction`, not here.
+
+    It stays because it states the invariant at the level a reader looks for it —
+    "no predicate in this registry aligns to the prohibited targets" — and because
+    it is the test that would fail first if the enforcement ever moves out of the
+    type. It is not evidence that the prohibition works; that evidence is the fire
+    test below.
     """
     for predicate, entry in PREDICATES.items():
         assert entry.alignment.target not in PROHIBITED_ALIGNMENT_TARGETS, (
@@ -161,6 +179,12 @@ def test_every_predicate_carries_an_explicit_alignment_decision() -> None:
     """ADR-0005 wants "a predicate added later without an alignment decision" to fail
     CI. `MappingKind.NONE` IS a decision — but only with a reason, which is what
     separates "no standard property means this" from "nobody looked".
+
+    Same standing as the test above: `Alignment.__post_init__` enforces both halves,
+    so no single-line change to the registry can make this fail — it would raise at
+    import instead. The enforcement is proved by
+    `test_an_alignment_without_a_reason_is_refused` and
+    `test_a_none_alignment_cannot_carry_a_target`.
     """
     for predicate, entry in PREDICATES.items():
         assert entry.alignment.note.strip(), f"{predicate}'s alignment has no reason"
@@ -339,6 +363,10 @@ def test_occupies_requires_a_capacity() -> None:
 
 
 def test_required_qualifiers_are_always_allowed() -> None:
+    """Also enforced in `PredicateSpec.__post_init__`, so this scan cannot fail on its
+    own either — the fire test `required-but-not-allowed-qualifier` is what proves the
+    rule bites. Kept as the statement of the invariant over the real registry.
+    """
     for predicate, entry in PREDICATES.items():
         assert entry.required_qualifiers <= entry.allowed_qualifiers, (
             f"{predicate} requires a qualifier it does not allow."
@@ -547,8 +575,38 @@ def test_values_preserves_declaration_order() -> None:
 
     Sorting would reshuffle the CHECK's value list whenever a member lands
     alphabetically early, turning a one-line addition into an unreviewable rewrite.
+
+    THIS TEST WAS WRITTEN WRONG FIRST and the mutation that exposed it belongs in
+    the record. `values()` was changed to `tuple(sorted(...))` and this test still
+    passed, because `TemporalKind`'s three values are already in alphabetical order
+    (`dated_interval` < `observed_on` < `unknown`). The one example it pinned was
+    sort-INVARIANT, so the single property the test exists to defend was the one
+    property it could not see — the same shape of failure as
+    `test_no_enum_has_duplicate_values` below, and SESSION_STATUS.md gotcha 1 for
+    the third time in this file's history.
+
+    So the load-bearing assertion is on a vocabulary whose declaration order is NOT
+    its sorted order. `LifecycleStatus` opens with `active` and keeps `abolished`
+    fourth; under `sorted()`, `abolished` would lead and the CHECK's value list
+    would be rewritten rather than appended to.
     """
     assert enums.values(TemporalKind) == ("dated_interval", "observed_on", "unknown")
+
+    declared = enums.values(LifecycleStatus)
+    assert declared == (
+        "active",
+        "inactive",
+        "abolished",
+        "superseded",
+        "proposed",
+        "unresolved",
+    )
+    assert declared != tuple(sorted(declared)), (
+        "This example must stay order-SENSITIVE or the assertion above goes blind to "
+        "a sorted() creeping back into values(). If LifecycleStatus is ever reordered "
+        "into alphabetical order, pin a different vocabulary here instead of deleting "
+        "this line."
+    )
 
 
 def test_no_enum_has_duplicate_values() -> None:
@@ -600,3 +658,114 @@ def test_no_enum_has_duplicate_values() -> None:
         f"vocabulary's base is no longer StrEnum, in which case `values()` cannot "
         f"generate its CHECK constraint."
     )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The honesty invariants that live in the VOCABULARIES rather than in code
+#
+# These enums are themselves the enforcement, and nothing reads them yet — the
+# derivation layer and the schema are Milestone B. So a deleted member breaks no
+# import, fails no test, and surfaces for the first time as a seat rendering as
+# vacant on a published page. Pinning the member sets is the only guard available
+# before there is code to guard. All three were found UNGUARDED by mutation.
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_unknown_occupancy_is_not_vacancy() -> None:
+    """SPEC §6.2: "No occupant record means `unknown`, not `explicitly_vacant`."
+
+    These two members ARE the mechanism. Absence of evidence gets its own value so
+    it cannot render as evidence of vacancy, and `EXPLICITLY_VACANT` requires a
+    supported vacancy statement rather than the expiry of the last known term.
+    Drop `UNKNOWN` and a caller with no occupant record has nothing honest to write:
+    the 24 Seats whose establishing instrument nobody has retrieved (ADR-0016 §2,
+    gov_os-77f) would publish as vacant offices of the United States.
+
+    FOUND BY MUTATION: deleting `OccupancyStatus.UNKNOWN` broke no test in this
+    suite. `VACANCY_STATUS` names this enum as its `literal_enum`, so the generated
+    CHECK constraint would have quietly stopped admitting the honest value while
+    every other test stayed green.
+    """
+    assert OccupancyStatus.UNKNOWN.value == "unknown"
+    assert OccupancyStatus.EXPLICITLY_VACANT.value == "explicitly_vacant"
+    assert OccupancyStatus.UNKNOWN is not OccupancyStatus.EXPLICITLY_VACANT
+
+    # The full set, because the other distinctions are the same kind of claim:
+    # REPORTED_OCCUPIED is a roster's word rather than a confirmed tenure (SPEC
+    # §6.1), and DISPUTED is not a quiet pick between two conflicting occupants.
+    assert set(enums.values(OccupancyStatus)) == {
+        "occupied",
+        "reported_occupied",
+        "explicitly_vacant",
+        "unknown",
+        "disputed",
+        "inactive",
+    }
+    assert spec(Predicate.VACANCY_STATUS).literal_enum is OccupancyStatus
+
+
+def test_the_three_service_capacities_stay_distinct() -> None:
+    """SPEC §3.3: "Acting service, substantive service, and delegated performance are
+    not silently collapsed."
+
+    Three different things, and the third is routinely rendered as the second:
+    `DELEGATED_PERFORMANCE` is someone performing the duties without holding the
+    office at all, which is common in the executive branch. ADR-0016 §3 also hangs
+    occupancy exclusivity off this distinction — two SUBSTANTIVE occupants of a
+    cardinality-1 seat is a conflict, a substantive and an acting one overlapping is
+    ordinary government — so collapsing `ACTING` into `SUBSTANTIVE` would fire the
+    exclusivity check on every acting appointment.
+
+    FOUND BY MUTATION: deleting `Capacity.ACTING` broke no test. Nothing consumes
+    this enum yet; `QUALIFIER_VOCABULARIES["capacity"]` only names it, and naming an
+    enum does not pin its members.
+    """
+    assert set(enums.values(Capacity)) == {
+        "substantive",
+        "acting",
+        "delegated_performance",
+        "unknown",
+    }
+    assert QUALIFIER_VOCABULARIES["capacity"] is Capacity
+    assert "capacity" in spec(Predicate.OCCUPIES).required_qualifiers
+
+
+def test_the_openness_discriminators_keep_their_distinct_reasons() -> None:
+    """ADR-0009, and SESSION_STATUS.md gotcha 3 as a test: "when a value can be
+    absent, the absence needs its own discriminator saying WHY."
+
+    Each enum here exists because a nullable column collapsed states a rule has to
+    treat differently, and each has a worked counterexample behind it:
+
+    - `EndOpenness` — only `CONTINUES` may support a current tenure. `END_UNKNOWN`
+      doing so would publish a sitting officeholder on the strength of nobody having
+      looked. (`temporal.py` references all three members by name, so this set is
+      the one the import would already protect — asserted anyway, because the next
+      two are not so lucky.)
+    - `StartOpenness` — a statute with a contingent effective date ("upon
+      confirmation of the first Director") has a start that is *defined and not yet
+      determined*; a roster observation has one that was *never observed*. A
+      derivation must be able to refuse the second without refusing the first.
+      `STARTED_DATE_UNRECORDED` is referenced by no production code, so nothing
+      else in the suite notices if it disappears.
+    - `CardinalityOpenness` — the MIDDLE value is the whole point. "Eight, per a
+      statute we have not retrieved" (the Associate Justice seat) supports eight
+      published occupants with a recorded citation gap; "we have no idea how many"
+      must surface rather than defaulting to 1 and throwing a conflict on a
+      commission's second member (ADR-0016 §3). No code reads this enum yet at all.
+    """
+    assert set(enums.values(EndOpenness)) == {
+        "continues",
+        "end_unknown",
+        "ended_date_unrecorded",
+    }
+    assert set(enums.values(StartOpenness)) == {
+        "started_date_unrecorded",
+        "start_contingent",
+        "start_unknown",
+    }
+    assert set(enums.values(CardinalityOpenness)) == {
+        "fixed",
+        "fixed_basis_unretrieved",
+        "unknown",
+    }

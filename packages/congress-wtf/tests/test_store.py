@@ -105,10 +105,82 @@ def test_large_payload_is_stored_zst_compressed(store: LocalArtifactStore) -> No
 
 
 def test_no_partial_file_is_left_behind(store: LocalArtifactStore) -> None:
-    """put() writes to `.partial` then renames, so a crash cannot leave a truncated
-    object at a key that claims to be its own content hash. Nothing should survive."""
+    """Nothing temporary survives a SUCCESSFUL put.
+
+    Only half the property, and not the interesting half — a run that never creates a
+    `.partial` file passes this too. See the crash test below for the other half;
+    neither is sufficient alone.
+    """
     store.put(LARGE)
     assert list(Path(store.root).rglob("*.partial")) == []
+
+
+def test_a_crash_before_the_rename_leaves_nothing_at_the_content_key(
+    store: LocalArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """put() must stage to a temp path and RENAME, never write in place.
+
+    FOUND BY MUTATION: replacing the write-then-rename with a plain
+    `target.write_bytes(payload)` broke no test. `test_no_partial_file_is_left_behind`
+    passes either way, because no `.partial` survives a run that never made one — it
+    was asserting a non-behaviour, which is the most expensive kind of green.
+
+    The property is only observable by interrupting the write, so that is what this
+    does. What must never happen is bytes sitting at a key that CLAIMS to be their own
+    content hash without being it: `exists()` would answer True so the fetch is never
+    retried, `get()` would raise `stone corruption` whenever anyone finally read it,
+    and the HTTP response that produced it is long gone — stone is the provenance
+    anchor, and it has no second copy to recover from.
+    """
+
+    def _crash(self: Path, target: object) -> None:
+        raise RuntimeError("crash between write and rename")
+
+    monkeypatch.setattr(Path, "replace", _crash)
+
+    with pytest.raises(RuntimeError, match="crash between write and rename"):
+        store.put(LARGE)
+
+    final = Path(store.root) / cas_key(digest_bytes(LARGE), compressed=True)
+    assert not final.exists(), (
+        "the payload went straight to its content-addressed key, so an interrupted "
+        "write would leave bytes there that do not hash to it"
+    )
+    assert list(Path(store.root).rglob("*.partial")), (
+        "nothing was staged at a temporary path, so there was no rename and the "
+        "publish was never atomic"
+    )
+
+
+def test_the_compression_threshold_is_inclusive_at_its_boundary(
+    store: LocalArtifactStore,
+) -> None:
+    """`>=`, not `>`, pinned at the exact boundary.
+
+    FOUND BY MUTATION: flipping the comparison to `>` broke no test. The two fixtures
+    sit 14 bytes and ~2.4KB either side of a 1024-byte threshold and nothing probed
+    the boundary itself, so a one-character change silently moved which payloads get
+    compressed.
+
+    Why that is not cosmetic: the compression flag decides the KEY — `.zst` or not —
+    so a payload stored under the wrong flag lands at a different path for the same
+    digest. `get()` still finds it (it tries both forms) and `exists()` still answers
+    True, so the damage is invisible locally and shows up as two keys for one artifact
+    once the same bytes are re-fetched by a build on the other side of the change.
+    That is ADR-0012 §3's silently-wrong-prefix failure with a one-byte cause.
+
+    Pinned RELATIVE to the constant rather than to 1024: "below this, compression
+    costs more than it saves" is a tuning knob and moving it is allowed. Making the
+    comparison exclusive is not.
+    """
+    at_boundary = b"x" * COMPRESS_THRESHOLD_BYTES
+    just_below = b"y" * (COMPRESS_THRESHOLD_BYTES - 1)
+
+    assert (Path(store.root) / cas_key(store.put(at_boundary), compressed=True)).is_file(), (
+        "a payload of exactly COMPRESS_THRESHOLD_BYTES must be compressed — the "
+        "threshold is the first compressed size, not the last uncompressed one"
+    )
+    assert (Path(store.root) / cas_key(store.put(just_below), compressed=False)).is_file()
 
 
 # ── put() is idempotent ───────────────────────────────────────────────────────
@@ -311,10 +383,57 @@ def test_observation_to_json_carries_the_ref_and_the_request_detail() -> None:
     assert payload["retrieved_at"] == "2026-10-05T12:30:00+00:00"
 
 
+def _object_key_orders(node: object) -> list[list[str]]:
+    """Every JSON object's key order in a parse tree, outermost first.
+
+    Needed because `sort_keys=True` is RECURSIVE and so the check has to be. Parsed
+    with `object_pairs_hook` returning a tagged tuple so an object is unambiguously
+    distinguishable from a JSON array.
+    """
+    if isinstance(node, tuple) and len(node) == 2 and node[0] == "_obj":
+        pairs: list[tuple[str, object]] = node[1]
+        orders = [[key for key, _ in pairs]]
+        for _, value in pairs:
+            orders.extend(_object_key_orders(value))
+        return orders
+    return []
+
+
 def test_observation_to_json_is_deterministic() -> None:
-    """Sorted keys, no whitespace. Two identical observations must be byte-identical,
-    or an append-only log cannot be diffed or deduplicated downstream."""
-    assert _observation("e" * 64).to_json() == _observation("e" * 64).to_json()
+    """Sorted keys and no whitespace, asserted on the ENCODED TEXT.
+
+    WRITTEN WRONG FIRST. This compared `to_json()` against `to_json()` on two
+    identically-constructed observations — which is true of any pure function and
+    cannot distinguish `sort_keys=True` from `sort_keys=False`, or
+    `separators=(",", ":")` from json's padded defaults. Verified by mutation: BOTH
+    of those changes passed, and they passed every other test in this file too,
+    because every other test parses the JSON back and key order and whitespace are
+    invisible to a parser. (SESSION_STATUS.md gotcha 1: the assertion was comparing a
+    value against a transformation of itself.)
+
+    Why the two properties matter, separately:
+
+    - **Sorted keys.** The payload dict's insertion order is
+      `artifact_digest, artifact_ref, request, response, retrieved_at, completeness,
+      …`, which is not its sorted order — so `sort_keys=False` changes the bytes
+      while changing nothing a reader would notice.
+    - **No whitespace.** Two encodings of one observation are two LINES in an
+      append-only gzipped JSONL log, so downstream dedup and diffing see change
+      where there was none — and "unchanged for six weeks", the recorded fact rule 1
+      exists to produce (ADR-0008), becomes six weeks of spurious churn.
+    """
+    text = _observation("e" * 64).to_json()
+
+    assert text == _observation("e" * 64).to_json()
+
+    for order in _object_key_orders(json.loads(text, object_pairs_hook=lambda ps: ("_obj", ps))):
+        assert order == sorted(order), f"unsorted object keys in the encoding: {order}"
+
+    assert '", "' not in text and '": "' not in text, (
+        "json's default separators padded the encoding. The same observation would "
+        "then serialise to different bytes depending on which call site wrote it, and "
+        "the append-only log stops being diffable."
+    )
 
 
 def test_record_observation_appends_one_line_per_fetch(store: LocalArtifactStore) -> None:

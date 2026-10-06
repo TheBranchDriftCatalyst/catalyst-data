@@ -13,6 +13,7 @@ that direction wrong is how a system invents a sitting officeholder.
 
 from __future__ import annotations
 
+import itertools
 from datetime import date, timedelta
 
 import pytest
@@ -179,6 +180,35 @@ def test_containment_distinguishes_no_from_unknown() -> None:
     )
 
 
+def test_an_unestablished_start_is_undetermined_not_a_definite_no() -> None:
+    """The three-valued answer applies to the START bound too, and only here.
+
+    `NO` from `contains()` is a CLAIM: the fact provably did not hold that day. An
+    interval whose beginning was never established cannot support that claim about a
+    day before its end — "absence of a record is never evidence of absence"
+    (SESSION_STATUS.md gotcha 7) binds the start bound exactly as it binds the end.
+
+    FOUND BY MUTATION: flipping this branch to `Containment.NO` broke no test. Every
+    `UNKNOWN` assertion in this file was about an open END; the open-START half of
+    `Containment.UNKNOWN`'s reason for existing was unguarded. The consequence is
+    quiet and in the wrong direction — a definite `NO` lets an effective-date query
+    DROP rows it should be holding for review, so the failure looks like a clean
+    result set rather than like missing data.
+    """
+    open_start = DatedInterval(None, date(2020, 1, 1), None, StartOpenness.START_CONTINGENT)
+
+    # Before the known end: undetermined. There is no beginning to be outside of.
+    assert open_start.contains(date(2019, 6, 1)) is Containment.UNKNOWN
+    # At and after the known end: a DEFINITE no, because that bound IS established.
+    assert open_start.contains(date(2020, 1, 1)) is Containment.NO
+    assert open_start.contains(date(2021, 1, 1)) is Containment.NO
+
+    # With neither bound dated, nothing is ever definite — and nothing is current.
+    wholly_open = DatedInterval(None, None, EndOpenness.CONTINUES, StartOpenness.START_UNKNOWN)
+    assert wholly_open.contains(date(2019, 6, 1)) is Containment.UNKNOWN
+    assert wholly_open.supports_current_tenure(date(2019, 6, 1)) is False
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # The open-interval trap — ADR-0009 asks for this guard by name
 # ──────────────────────────────────────────────────────────────────────────────
@@ -210,6 +240,29 @@ def test_a_sentinel_cannot_be_stored_as_a_bound(sentinel: date) -> None:
     """
     with pytest.raises(TemporalError, match="sentinel"):
         DatedInterval(date(2020, 1, 1), sentinel)
+
+
+def test_the_queryable_bound_is_pinned_to_a_literal_date() -> None:
+    """Where the sentinel boundary actually sits, asserted against something that
+    does not move with it.
+
+    FOUND BY MUTATION: the parametrised test above feeds `MAX_QUERYABLE_DATE` to
+    itself, so it travels with the constant. Pushing the bound out to 2300 broke no
+    test — and that is not a cosmetic change: every date from 2200 to 2300 silently
+    stops being a refused sentinel and becomes a storable claim about the world,
+    which is the exact shape of the open-interval trap ADR-0009 asks for a guard on.
+
+    So the bound is pinned to a literal, and the days either side of it are checked:
+    a real date just below must remain storable, or the guard has eaten the republic's
+    actual future.
+    """
+    assert date(2200, 1, 1) == MAX_QUERYABLE_DATE
+
+    just_inside = DatedInterval(date(2020, 1, 1), date(2199, 12, 31))
+    assert just_inside.valid_to == date(2199, 12, 31)
+
+    with pytest.raises(TemporalError, match="sentinel"):
+        DatedInterval(date(2020, 1, 1), MAX_QUERYABLE_DATE)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -462,3 +515,155 @@ def test_an_unknown_start_propagates_through_intersection() -> None:
     assert overlap.valid_from is None
     assert overlap.start_openness is StartOpenness.START_CONTINGENT
     assert overlap.supports_current_tenure(date(2018, 1, 1)) is False
+
+
+def test_two_continuing_intervals_still_continue() -> None:
+    """The row of `intersect`'s table that lets a derived fact be CURRENT at all.
+
+    `CONTINUES` ∩ `CONTINUES` → `CONTINUES`. Every other row in that table degrades
+    to an end state that cannot support a current tenure, so this is the only path by
+    which SPEC §7.1 R2 can ever publish a sitting department head.
+
+    FOUND BY MUTATION: changing this branch to `END_UNKNOWN` broke no test. The two
+    soundness properties above only constrain the direction that FABRICATES currency —
+    "if the overlap is current, both inputs were" — and a derivation that can never be
+    current satisfies that trivially. A guard against over-claiming is half a guard;
+    without this one, `HEADS` would quietly never be publishable and the "who runs this
+    department today" screen (ADR-0007) would read as missing data rather than as a bug.
+    """
+    overlap = intersect(
+        DatedInterval(date(2017, 1, 20), None, EndOpenness.CONTINUES),
+        DatedInterval(date(2021, 1, 20), None, EndOpenness.CONTINUES),
+    )
+    assert overlap == DatedInterval(date(2021, 1, 20), None, EndOpenness.CONTINUES)
+    assert overlap is not None
+    assert overlap.contains(date(2026, 1, 1)) is Containment.YES
+    assert overlap.supports_current_tenure(date(2026, 1, 1)) is True
+
+
+def test_an_already_ended_side_stays_ended_rather_than_unknown() -> None:
+    """`ENDED_DATE_UNRECORDED` ∩ anything → `ENDED_DATE_UNRECORDED`, never `END_UNKNOWN`.
+
+    Both refuse a current tenure, so the two are interchangeable as far as the currency
+    property can see — which is why nothing noticed when this branch was mutated to
+    `END_UNKNOWN`. They are not interchangeable. "It ended; we cannot date it" is a
+    fact about the world; "we never established whether it ended" is a fact about our
+    records. ADR-0009's whole premise is that collapsing those forces the next rule to
+    guess, and they do not even route to the same place: an `END_UNKNOWN` row is work
+    for whoever goes looking for an end date, an ended one is not.
+    """
+    against_continuing = intersect(
+        DatedInterval(date(2017, 1, 20), None, EndOpenness.ENDED_DATE_UNRECORDED),
+        DatedInterval(date(2015, 1, 1), None, EndOpenness.CONTINUES),
+    )
+    assert against_continuing is not None
+    assert against_continuing.end_openness is EndOpenness.ENDED_DATE_UNRECORDED
+
+    # It also wins against the other side's UNKNOWN end: not having looked cannot
+    # resurrect a fact one side says is over.
+    against_unknown = intersect(
+        DatedInterval(date(2017, 1, 20), None, EndOpenness.ENDED_DATE_UNRECORDED),
+        DatedInterval(date(2015, 1, 1), None, EndOpenness.END_UNKNOWN),
+    )
+    assert against_unknown is not None
+    assert against_unknown.end_openness is EndOpenness.ENDED_DATE_UNRECORDED
+
+
+def test_two_different_absent_start_reasons_join_to_start_unknown() -> None:
+    """Two DIFFERENT reasons for an absent start do not compose into either of them.
+
+    A statute with a contingent effective date and a roster whose start was never
+    observed are different constraints and we do not know which binds, so
+    `START_UNKNOWN` is the honest join.
+
+    PINNED SEPARATELY BECAUSE COMMUTATIVITY DOES NOT CATCH IT. `reasons` is a set, and
+    set iteration order is a function of the members' hashes rather than of insertion
+    order — so `next(iter(reasons))` is perfectly commutative while being wrong, and
+    `test_intersection_is_commutative` passes on it. Verified by mutation: that exact
+    rewrite passed every other test in this file. The bug it hides is the one ADR-0009
+    names — a rule reading the surviving reason would apply a constraint the other side
+    contradicts.
+    """
+    contingent = DatedInterval(None, date(2020, 1, 1), None, StartOpenness.START_CONTINGENT)
+    unobserved = DatedInterval(None, date(2021, 1, 1), None, StartOpenness.STARTED_DATE_UNRECORDED)
+
+    for left, right in ((contingent, unobserved), (unobserved, contingent)):
+        overlap = intersect(left, right)
+        assert overlap is not None
+        assert overlap.start_openness is StartOpenness.START_UNKNOWN, (
+            "Keeping either input's reason asserts a constraint the other side does "
+            "not support. START_UNKNOWN is the only join both sides agree on."
+        )
+
+    # ...and a reason shared by both sides SURVIVES. Without this half the join could
+    # be a blanket downgrade, and every absent start would lose its reason on first use.
+    same_reason = intersect(
+        contingent,
+        DatedInterval(None, None, EndOpenness.CONTINUES, StartOpenness.START_CONTINGENT),
+    )
+    assert same_reason is not None
+    assert same_reason.start_openness is StartOpenness.START_CONTINGENT
+
+
+#: Every end shape `DatedInterval` admits: two dated ends and the three opennesses.
+_END_SHAPES: tuple[tuple[date | None, EndOpenness | None], ...] = (
+    (date(2020, 1, 1), None),
+    (date(2030, 1, 1), None),
+    (None, EndOpenness.CONTINUES),
+    (None, EndOpenness.END_UNKNOWN),
+    (None, EndOpenness.ENDED_DATE_UNRECORDED),
+)
+
+
+def test_intersection_soundness_on_every_end_shape_pair() -> None:
+    """The two soundness properties above, run DENSELY rather than by sampling.
+
+    MEASURED, not assumed: with hypothesis's default 100 examples, the
+    `if overlap.contains(day) is Containment.YES` body of
+    `test_intersection_never_invents_coverage` executes a median of SIX times across
+    30 seeded runs (range 2-13). The other ~94 draws build intervals and assert
+    nothing. That is not vacuous — it never reached zero — but the headline property
+    of this module is defended by about six random probes per run, and which six
+    changes every time, so a regression in one corner of the openness table is a coin
+    flip rather than a failure.
+
+    So this pins the same two implications over the FULL 5x5 cross product of end
+    shapes with deliberately overlapping starts, on days placed before, inside, and
+    after every bound. The `exercised` counter is the anti-vacuity guard: if a future
+    edit to the probe dates stops producing definitely-covered days, this test says so
+    instead of passing while checking nothing.
+    """
+    earlier_start = date(2015, 1, 1)
+    later_start = date(2018, 1, 1)
+    probes = (
+        date(2014, 1, 1),  # before both starts
+        date(2016, 1, 1),  # inside the earlier only
+        date(2019, 1, 1),  # inside both
+        date(2025, 1, 1),  # past the nearer dated end
+        date(2035, 1, 1),  # past both dated ends
+    )
+
+    exercised = 0
+    for (left_to, left_open), (right_to, right_open) in itertools.product(_END_SHAPES, repeat=2):
+        left = DatedInterval(earlier_start, left_to, left_open)
+        right = DatedInterval(later_start, right_to, right_open)
+        overlap = intersect(left, right)
+        if overlap is None:
+            continue
+        for day in probes:
+            if overlap.contains(day) is Containment.YES:
+                exercised += 1
+                assert left.contains(day) is Containment.YES, (
+                    f"{left} ∩ {right} claims to cover {day}, which the left input "
+                    f"does not — the derivation invented coverage."
+                )
+                assert right.contains(day) is Containment.YES
+            if overlap.supports_current_tenure(day):
+                assert left.supports_current_tenure(day)
+                assert right.supports_current_tenure(day)
+
+    assert exercised >= 10, (
+        f"only {exercised} (shape pair, day) combinations produced a definitely-covered "
+        f"day, so this test asserted almost nothing. Fix the probe dates rather than "
+        f"lowering this floor."
+    )

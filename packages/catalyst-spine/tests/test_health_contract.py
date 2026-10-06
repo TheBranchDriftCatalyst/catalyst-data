@@ -123,8 +123,60 @@ def test_ready_does_not_consult_neo4j(client: TestClient, monkeypatch: pytest.Mo
     assert client.get("/health/ready").status_code == 503
 
 
+def test_redaction_strips_both_passwords_from_driver_error_text() -> None:
+    """THE password test that can actually fail. The two endpoint-level ones cannot.
+
+    MEASURED: with nothing listening on 5432 or 7687, psycopg reports
+    `OperationalError: connection failed: connection to server at "127.0.0.1", port
+    5432 failed: ... Connection refused` and the Neo4j driver reports
+    `ServiceUnavailable: Couldn't connect to 127.0.0.1:7687 ... Connection refused`.
+    Neither echoes the DSN, so neither contains the password — which means deleting
+    `_redact` outright leaves both endpoint leak tests GREEN. Verified by mutation:
+    replacing `_redact`'s body with `return f"{type(exc).__name__}: {exc}"[:300]`
+    broke nothing.
+
+    The leak is real in exactly the case the offline suite cannot reach: a REACHABLE
+    server that refuses the credentials, where psycopg puts the whole DSN —
+    `postgresql://spine:<password>@host:5432/spine` — into the message. That is
+    `make dev` with a stale password, and SPEC §15 forbids logging it.
+
+    So the redaction is asserted DIRECTLY, on an exception carrying both secrets.
+    The two endpoint tests below are kept as the end-to-end half: they are the ones
+    that would catch a future handler returning a probe error without redacting it,
+    and they do bite when the suite runs against a live stack.
+    """
+    from catalyst_spine.api import main
+    from catalyst_spine.settings import settings
+
+    assert settings.postgres_password, "the fixture is only meaningful with a password set"
+    assert settings.neo4j_password
+
+    leaked = RuntimeError(
+        f"connection failed: postgresql://spine:{settings.postgres_password}"
+        f"@db:5432/spine; graph bolt://neo4j:{settings.neo4j_password}@graph:7687"
+    )
+    redacted = main._redact(leaked)
+
+    assert settings.postgres_password not in redacted
+    assert settings.neo4j_password not in redacted
+    assert "***" in redacted, "the secret must be replaced, not merely truncated away"
+    assert "RuntimeError" in redacted, (
+        "the exception type has to survive — a probe REPORTS a reason, and "
+        "'something went wrong' is not a reason an operator can act on"
+    )
+
+
 def test_ready_never_leaks_the_postgres_password(client: TestClient) -> None:
-    """SPEC §15. psycopg echoes the DSN — password included — into its exceptions."""
+    """SPEC §15. psycopg echoes the DSN — password included — into its exceptions.
+
+    END-TO-END HALF ONLY, and it cannot fail in the default offline run: a refused
+    connection produces no DSN, so there is no password in the body whether or not
+    anything redacted it. See
+    `test_redaction_strips_both_passwords_from_driver_error_text` above for the
+    assertion that bites. This one earns its place when the suite runs against a
+    live PostgreSQL with wrong credentials, and as the guard on the whole response
+    body rather than on one helper's return value.
+    """
     from catalyst_spine.settings import settings
 
     body = client.get("/health/ready").text
@@ -157,6 +209,11 @@ def test_graph_returns_200_when_neo4j_is_down(client: TestClient) -> None:
 
 
 def test_graph_never_leaks_the_neo4j_password(client: TestClient) -> None:
+    """The same end-to-end half for the graph probe, with the same caveat: the Neo4j
+    driver's connection-refused text carries no credentials either, so this cannot
+    fail offline. `test_redaction_strips_both_passwords_from_driver_error_text` is
+    the one that proves the redaction happens.
+    """
     from catalyst_spine.settings import settings
 
     body = client.get("/health/graph").text

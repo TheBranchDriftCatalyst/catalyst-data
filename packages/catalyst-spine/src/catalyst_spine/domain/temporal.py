@@ -190,14 +190,32 @@ class DatedInterval:
         a stored `is_current` bit, "which becomes wrong when a date boundary passes".
         This module is pure, so the caller supplies it; nothing here reads a clock.
         """
+        # ── THREE MUTUALLY-PROPPING GUARDS. DELETE NONE OF THEM. ────────────────
+        #
+        # (1) `valid_from is None`                  (2) the end_openness check below
+        # (3) `is Containment.YES`, NOT `is not Containment.NO`
+        #
+        # Each is INDIVIDUALLY redundant, because `contains()` already returns UNKNOWN
+        # for the shapes they exclude — so removing any ONE changes no behaviour at all,
+        # and a reviewer tidying up will find it passes every test. That is the trap.
+        #
+        # Removing any TWO reintroduces the failure this module exists to prevent.
+        # Enumerated over all 25 representable interval shapes × 16 dates:
+        #
+        #   (1) alone        no divergence       (2) alone        no divergence
+        #   (3) alone        no divergence       (1)+(2)          no divergence
+        #   (2)+(3)         44 cases diverge  →  END_UNKNOWN BECOMES CURRENT
+        #   (1)+(3)        114 cases diverge  →  an unestablished start becomes current
+        #   (1)+(2)+(3)    254 cases diverge
+        #
+        # The composite behaviour IS pinned: (2)+(3) fails
+        # test_end_unknown_never_supports_a_current_tenure and (1)+(3) fails
+        # test_an_unestablished_start_never_supports_a_current_tenure. So the tests will
+        # stop you — but only after you have deleted the second line, and the comment
+        # that previously sat here named only one of the three redundancies, which would
+        # have read as permission to remove the other two.
         if self.valid_from is None:
             return False
-        # DELIBERATELY REDUNDANT with `contains()`, which already returns UNKNOWN for
-        # both of these. Verified by mutation: removing this check alone changes no
-        # behaviour, and removing `contains()`'s branch alone is caught by three tests.
-        # Kept because this is where a reader asks "can this be current?", and the rule
-        # should be answerable here without tracing into containment. Do not delete one
-        # on the grounds that the other covers it — delete neither.
         if self.end_openness in (EndOpenness.END_UNKNOWN, EndOpenness.ENDED_DATE_UNRECORDED):
             return False
         return self.contains(as_of) is Containment.YES
