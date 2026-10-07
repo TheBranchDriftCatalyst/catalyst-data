@@ -47,7 +47,11 @@ SMALL = b'{"small":true}'  # below the compression threshold
 # again cannot silently take this fixture below it and turn the compression tests into
 # assertions about the uncompressed path. `test_the_large_fixture_really_is_over_the_threshold`
 # is the guard; this is what keeps the guard from needing a manual edit each time.
-LARGE = b'{"nominations":[' + b'{"n":"PN1"},' * 600 + b"]}"
+# 12 bytes per repetition, THRESHOLD/8 repetitions → ~1.5x the threshold, whatever the
+# threshold becomes. The multiplier was previously the literal `600`, which contradicted
+# the paragraph above claiming the fixture was sized against the constant — true only
+# because the guard test below would have caught the next threshold raise after the fact.
+LARGE = b'{"nominations":[' + b'{"n":"PN1"},' * (COMPRESS_THRESHOLD_BYTES // 8) + b"]}"
 
 
 @pytest.fixture

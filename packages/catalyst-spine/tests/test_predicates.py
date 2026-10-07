@@ -401,6 +401,28 @@ def test_derived_predicates_are_not_admissible_from_a_submitter() -> None:
     assert spec(Predicate.HEADS).derived_only
 
 
+def test_heads_requires_its_via_seat_in_the_registry() -> None:
+    """SPEC §7.1 R2's own output names the seat —
+    `HEADS(person, organization, intersection(...), via_seat=seat, ...)` — and its
+    absence from this package was a real defect (gov_os-bz6): HEADS was the only one of
+    R2's three outputs with nowhere to record which seat the headship ran through.
+
+    FOUND BY MUTATION: dropping `via_seat` from the registry's `required_qualifiers`
+    passed the entire offline suite. The STORAGE half is guarded —
+    `test_only_heads_names_a_via_seat` proves the `fact_versions` CHECK bites — but
+    that test is integration-marked and constrains a different artifact: the database
+    column. This registry entry is what intake and derivation validation read, and with
+    the requirement dropped there, the derivation layer could mint a HEADS fact with no
+    seat and discover it only at the INSERT — after the command body has run, with an
+    error naming a CHECK constraint instead of the rule that forgot the qualifier.
+    `fact_versions` is append-only, so a HEADS row published without its seat could
+    never be corrected, only superseded.
+    """
+    entry = spec(Predicate.HEADS)
+    assert "via_seat" in entry.required_qualifiers
+    assert "via_seat" in entry.allowed_qualifiers
+
+
 def test_deferred_vocabulary_is_registered_but_not_admissible() -> None:
     """ADR-0011 defers taxonomy and proceeding outcomes as DATA while keeping the
     vocabulary. Registered-but-inadmissible is how that is expressed: the predicate

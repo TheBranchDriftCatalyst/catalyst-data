@@ -268,14 +268,21 @@ def test_a_receipt_round_trips_exactly(revision: int, ids: list[str]) -> None:
     the stored body equivalent to returning the original — if `from_json` lost a field,
     a replay would return something that merely looked similar.
     """
+    # Every id tuple is populated, and each with DISTINCT content. FOUND BY MUTATION:
+    # the first version set only `entity_ids` and `event_ids`, so `from_json` silently
+    # dropping `publication_ids` round-tripped `()` to `()` and passed — the untested
+    # field was exactly the one a replay would have lost. Distinct prefixes also catch
+    # a copy-paste cross-wire (`entity_ids=...["publication_ids"]`), which identical
+    # tuples cannot.
     receipt = Receipt(
         command_id="urn:catalyst:gov-os:command:test:one",
         dataset_id="federal",
         dataset_epoch="00000000-0000-4000-8000-000000000001",
         commit_state=CommitState.COMMITTED,
         committed_revision=revision,
-        entity_ids=tuple(ids),
-        event_ids=tuple(ids),
+        entity_ids=tuple(f"ent-{i}" for i in ids),
+        publication_ids=tuple(f"pub-{i}" for i in ids),
+        event_ids=tuple(f"evt-{i}" for i in ids),
     )
     assert Receipt.from_json(receipt.to_json()) == receipt
 

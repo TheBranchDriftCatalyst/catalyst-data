@@ -353,11 +353,23 @@ def test_assertions_can_store_contradictions() -> None:
     assert not [c for c in assertions.constraints if isinstance(c, ExcludeConstraint)]
     for constraint in assertions.constraints:
         columns = {c.name for c in getattr(constraint, "columns", [])}
-        assert not {"subject_id", "predicate"} <= columns or constraint.__class__.__name__ not in (
-            "UniqueConstraint",
+        assert not (
+            constraint.__class__.__name__ == "UniqueConstraint"
+            and {"subject_id", "predicate"} <= columns
         ), (
             "A uniqueness constraint over subject+predicate would reject a conflicting "
             "candidate claim just as surely as an exclusion would."
+        )
+    # Unique INDEXES too — `Index(unique=True)` lives in `table.indexes`, not in
+    # `table.constraints`, so the loop above cannot see one. A unique index over
+    # subject+predicate has exactly the forbidden effect by a door the constraint scan
+    # does not watch, and `CREATE UNIQUE INDEX` is the spelling a well-meaning
+    # performance change would most likely use.
+    for index in assertions.indexes:
+        columns = {c.name for c in index.columns}
+        assert not (index.unique and {"subject_id", "predicate"} <= columns), (
+            f"Unique index {index.name} over {sorted(columns)} rejects conflicting "
+            f"candidate claims — SPEC §10.1 requires them storable."
         )
 
 

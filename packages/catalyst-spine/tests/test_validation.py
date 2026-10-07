@@ -200,8 +200,15 @@ def test_a_containment_cycle_is_reported() -> None:
     )
     assert len(cycles) == 1
     assert cycles[0].predicate is Predicate.COMPONENT_OF
-    assert set(cycles[0].path) == {a, b, c}
-    assert cycles[0].path[0] == cycles[0].path[-1], "a cycle path is closed"
+    # The EXACT path, not just its member set. FOUND BY MUTATION: flipping the edge
+    # direction in `predicate_cycles` (subject→object recorded as object→subject) passed
+    # the whole suite, because a transposed graph has the same cycles as SETS — only the
+    # traversal order betrays the direction. The path is what a human reads in the
+    # ledger to see WHO claims to contain WHOM; a reversed one reports the containment
+    # chain backwards, which for this finding is the difference between "two sources
+    # disagree about DOJ's parent" and the same sentence inverted. `a` sorts lowest, so
+    # the canonical rotation must start there and follow the asserted direction a→b→c.
+    assert cycles[0].path == (a, b, c, a)
 
 
 def test_cross_institutional_powers_may_cycle() -> None:
@@ -308,19 +315,164 @@ def test_the_same_cycle_reports_identically_from_different_entry_points() -> Non
     assert via_c[0].path[0] == min(b, c), "rooted at the cycle's smallest member"
 
 
-def test_a_long_cycle_does_not_raise() -> None:
-    """Iterative DFS, not recursion. A cyclic containment chain is unbounded, and a
-    recursive walk would hit Python's recursion limit and RAISE — turning a data finding
-    into a crash on exactly the input the rule exists to report.
+def test_a_cycle_longer_than_any_depth_limit_is_still_reported() -> None:
+    """**AN IMPLEMENTATION BUG, found by an adversarial audit and verified by execution.**
+
+    The first implementation walked all simple paths and carried a `len(path) > 512` guard to
+    bound the unbounded growth that implies. Measured consequence: a **600-node
+    `COMPONENT_OF` ring reported ZERO cycles** — a finding silently not reported, which is
+    indistinguishable from "no cycle" and is precisely the failure mode this project exists to
+    refuse. The guard even carried a `pragma: no cover` comment, so it was hidden from
+    coverage as well as from the caller.
+
+    The depth limit was papering over the wrong algorithm, not protecting against a real
+    input. A cycle exists iff some strongly connected component has more than one node (or a
+    node self-loops), which Tarjan decides in O(V+E) with no limit at all.
+
+    Sizes chosen to straddle the old limit and then leave it far behind: 400 passed before,
+    600 silently failed, 2000 would have been hopeless.
     """
-    nodes = [str(mint(EntityType.ORGANIZATION, "us-federal", f"org-{i}")) for i in range(400)]
-    assertions = [
-        AssertionRef(nodes[i], Predicate.COMPONENT_OF, nodes[(i + 1) % len(nodes)])
-        for i in range(len(nodes))
-    ]
-    cycles = predicate_cycles(assertions)
+    for size in (400, 600, 2000):
+        nodes = [
+            str(mint(EntityType.ORGANIZATION, "us-federal", f"org-{i:05d}")) for i in range(size)
+        ]
+        ring = [
+            AssertionRef(nodes[i], Predicate.COMPONENT_OF, nodes[(i + 1) % size])
+            for i in range(size)
+        ]
+        cycles = predicate_cycles(ring)
+        assert len(cycles) == 1, f"a {size}-node ring reported {len(cycles)} cycles"
+        assert len(cycles[0].path) == size + 1
+        assert len(cycles[0].members) == size, (
+            "the component's full membership must be reported, not just one path through it"
+        )
+
+
+def test_overlapping_cycles_report_their_full_component() -> None:
+    """One strongly connected component can hold many overlapping cycles, and enumerating them
+    all is exponential in general.
+
+    So the finding reports ONE representative path plus the component's COMPLETE membership.
+    Showing a path alone would hide nodes a reviewer needs; enumerating every rotation would
+    flood the ledger with restatements of one problem. The representative is the SHORTEST
+    cycle through the component's smallest member, so it is reproducible rather than an
+    artefact of traversal order.
+    """
+    a, b, c, d = (str(mint(EntityType.ORGANIZATION, "us-federal", f"node-{x}")) for x in "abcd")
+    # Two cycles sharing an edge: a->b->c->a and a->b->d->a.
+    cycles = predicate_cycles(
+        [
+            AssertionRef(a, Predicate.COMPONENT_OF, b),
+            AssertionRef(b, Predicate.COMPONENT_OF, c),
+            AssertionRef(c, Predicate.COMPONENT_OF, a),
+            AssertionRef(b, Predicate.COMPONENT_OF, d),
+            AssertionRef(d, Predicate.COMPONENT_OF, a),
+        ]
+    )
+    assert len(cycles) == 1, "one entangled component, one finding"
+    assert set(cycles[0].members) == {a, b, c, d}, "every entangled node is named"
+    assert cycles[0].path[0] == cycles[0].path[-1] == min(a, b, c, d)
+    assert len(cycles[0].path) == 4, "the SHORTEST cycle through the smallest member"
+
+
+def test_two_separate_components_report_separately() -> None:
+    """Disjoint cycles are disjoint findings. Collapsing them would under-report, which is the
+    same defect class as the truncation above.
+    """
+    a, b, c, d = (str(mint(EntityType.ORGANIZATION, "us-federal", f"sep-{x}")) for x in "abcd")
+    cycles = predicate_cycles(
+        [
+            AssertionRef(a, Predicate.COMPONENT_OF, b),
+            AssertionRef(b, Predicate.COMPONENT_OF, a),
+            AssertionRef(c, Predicate.COMPONENT_OF, d),
+            AssertionRef(d, Predicate.COMPONENT_OF, c),
+        ]
+    )
+    assert len(cycles) == 2
+    assert {frozenset(x.members) for x in cycles} == {frozenset({a, b}), frozenset({c, d})}
+
+
+def test_a_cycle_assembled_across_two_scopes_is_not_a_cycle() -> None:
+    """**SPEC §4 types containment as "within a stated scope", so a cycle is a contradiction
+    only INSIDE one scope.**
+
+    `COMPONENT_OF` requires a `scope` qualifier, and two sources can legitimately describe
+    containment under different scopes — an administrative hierarchy and a budgetary one need
+    not agree about direction, because they are describing different relationships.
+
+    Walking the UNION of every scope's edges assembles a path that exists in no single scope
+    and reports it as a contradiction. That is a false positive, and a false positive in a
+    ledger is worse than a miss: it sends a reviewer to investigate something that is not a
+    problem, and it teaches them to discount the next finding.
+    """
+    a, b = DOJ, SENATE
+    cycles = predicate_cycles(
+        [
+            AssertionRef(a, Predicate.COMPONENT_OF, b, {"scope": "administrative"}),
+            AssertionRef(b, Predicate.COMPONENT_OF, a, {"scope": "budgetary"}),
+        ]
+    )
+    assert cycles == (), (
+        "two edges in DIFFERENT scopes do not compose into a cycle — each scope's graph is "
+        "acyclic on its own"
+    )
+
+
+def test_a_cycle_within_one_scope_is_still_reported() -> None:
+    """The other half, so the partitioning cannot be a way of never reporting anything."""
+    a, b = DOJ, SENATE
+    cycles = predicate_cycles(
+        [
+            AssertionRef(a, Predicate.COMPONENT_OF, b, {"scope": "administrative"}),
+            AssertionRef(b, Predicate.COMPONENT_OF, a, {"scope": "administrative"}),
+        ]
+    )
     assert len(cycles) == 1
-    assert len(cycles[0].path) == len(nodes) + 1
+    assert cycles[0].partition == (("scope", "administrative"),), (
+        "the finding names WHICH scope contradicts itself — a reviewer needs that to know "
+        "which source to re-read"
+    )
+
+
+def test_taxonomy_schemes_partition_independently() -> None:
+    """SPEC §3.4: "multiple classifications can apply in parallel and be scoped to different
+    legal purposes."
+
+    `BROADER_THAN` requires `scheme` rather than `scope`, and the partition key is read from
+    the registry's own `required_qualifiers` — so a predicate marked acyclic later partitions
+    correctly without anyone editing the cycle checker.
+    """
+    a = str(mint(EntityType.TAXON, "us-federal", "court-type"))
+    b = str(mint(EntityType.TAXON, "us-federal", "appellate"))
+    assert (
+        predicate_cycles(
+            [
+                AssertionRef(a, Predicate.BROADER_THAN, b, {"scheme": "judiciary-act"}),
+                AssertionRef(b, Predicate.BROADER_THAN, a, {"scheme": "crs-subject-terms"}),
+            ]
+        )
+        == ()
+    )
+
+
+def test_assertions_missing_their_scope_are_still_checked_together() -> None:
+    """An assertion missing a required qualifier belongs to NO scope — and is grouped under the
+    empty partition rather than dropped.
+
+    Silently excluding it would be the same defect class as the depth limit this checker used
+    to carry: an input that cannot be answered returning an answer indistinguishable from
+    "clean". The missing qualifier is itself a finding, owned by the qualifier-validation rule;
+    this one must not quietly stop looking because of it.
+    """
+    a, b = DOJ, SENATE
+    cycles = predicate_cycles(
+        [
+            AssertionRef(a, Predicate.COMPONENT_OF, b),
+            AssertionRef(b, Predicate.COMPONENT_OF, a),
+        ]
+    )
+    assert len(cycles) == 1
+    assert cycles[0].partition == (), "reported as unscoped, not dropped"
 
 
 @pytest.mark.parametrize("predicate", [Predicate.LEADS, Predicate.MEMBER_OF, Predicate.ADVISES])

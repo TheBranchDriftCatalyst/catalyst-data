@@ -532,6 +532,34 @@ def test_intersection_refuses_provably_disjoint_intervals() -> None:
     assert intersect(d, c) is None, "and it must hold in both argument orders"
 
 
+def test_abutting_at_the_known_bound_is_disjoint_even_with_an_open_end() -> None:
+    """The BOUNDARY of the disjointness guard: known start == known end, open end in play.
+
+    FOUND BY MUTATION: weakening the guard's `>=` to `>` passed the entire suite.
+    `test_intersection_refuses_provably_disjoint_intervals` uses a five-year gap, so the
+    strict comparison still caught it; `test_abutting_intervals_do_not_overlap` uses two
+    fully dated intervals, which the second (start >= end) guard downstream rescues. The
+    one shape only the FIRST guard's `>=` can refuse is abutment where one side's end is
+    open: the openness ladder nulls the known end before the second guard runs, so a
+    one-character change fabricated `[2015-01-01, None, ENDED_DATE_UNRECORDED)` out of
+    two intervals that provably share no day — and both soundness properties held
+    vacuously, because the fabricated interval answers UNKNOWN everywhere.
+
+    Half-open `[)` is what makes this abutment DISJOINT rather than undetermined: the
+    dated side's last covered day is 2014-12-31, and the open side cannot begin earlier
+    than its established start. Every ordinary succession produces exactly this pair, so
+    getting it wrong would manufacture a phantom "possible overlap" review item per
+    handover.
+    """
+    dated = DatedInterval(date(2010, 1, 1), date(2015, 1, 1))
+    for openness in EndOpenness:
+        open_ended = DatedInterval(date(2015, 1, 1), None, openness)
+        assert intersect(dated, open_ended) is None, (
+            f"[2010,2015) abutting [2015, {openness}) fabricated an overlap"
+        )
+        assert intersect(open_ended, dated) is None, "and in the other argument order"
+
+
 def test_an_unknown_start_cannot_rescue_a_disjoint_overlap_either() -> None:
     """The mirror case. The guard reads KNOWN bounds, so it covers both sides."""
     early = DatedInterval(None, date(2015, 1, 1), None, StartOpenness.START_UNKNOWN)

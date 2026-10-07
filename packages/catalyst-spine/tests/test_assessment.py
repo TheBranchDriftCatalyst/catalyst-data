@@ -148,12 +148,19 @@ def test_adding_a_conflict_never_promotes(
     conflicts: list[ConflictRecord],
     mode: PublicationMode,
 ) -> None:
-    """The monotonicity half: a conflict row can only ever TAKE AWAY publication.
+    """BOTH halves of monotonicity: a conflict row can only ever TAKE AWAY publication.
 
-    Adding an unresolved conflict must never move an assertion toward `accepted`. If it
-    could, then REMOVING a conflict row — which a bug, a cascade, or a careless cleanup
-    might do — would publish something, and `conflicts` is currently in MUTABLE_TABLES
-    (gov_os-lt4).
+    Direction one — never promote: adding an unresolved conflict must never move an
+    assertion toward `accepted`. If it could, then REMOVING a conflict row — which a
+    bug, a cascade, or a careless cleanup might do — would publish something, and
+    `conflicts` is currently in MUTABLE_TABLES (gov_os-lt4).
+
+    Direction two — actually demote: an assertion that WAS `accepted` must come back
+    `disputed` once an unresolved conflict names it. The first version asserted only
+    direction one, whose guard fires only when `before` is NOT accepted — so deleting
+    the reducer's entire demotion branch satisfied this property (the example test
+    caught it; the property advertised monotonicity while checking half of it). A
+    property named "a conflict can only take away" must also observe the taking.
     """
     base = ReadSet(decisions=tuple(decisions), conflicts=tuple(conflicts))
     worse = ReadSet(
@@ -169,6 +176,12 @@ def test_adding_a_conflict_never_promotes(
         assert after.assessment is not Assessment.ACCEPTED, (
             "adding an unresolved conflict promoted an assertion to accepted"
         )
+    else:
+        assert after.assessment is Assessment.DISPUTED, (
+            "an accepted assertion gained an unresolved conflict and was not demoted"
+        )
+        assert after.publication_mode is None
+        assert "c-new" in after.disputing_conflicts
 
 
 @given(_CONFLICTS, st.sampled_from([INSTITUTIONAL, EXPLORATORY]))
@@ -345,6 +358,69 @@ def test_a_machine_accept_without_a_recorded_conflict_scan_does_not_grant() -> N
     assert attested.withheld_for_missing_attestation is False
 
 
+def test_a_passing_check_that_is_not_the_conflict_scan_does_not_attest() -> None:
+    """The attestation is the CONFLICT SCAN specifically, not "some check passed".
+
+    FOUND BY MUTATION: weakening `attests_conflict_scan` to `any(c.passed for c in
+    self.checks)` passed the entire suite, because every existing test recorded either
+    no checks at all or the conflict scan itself. Under that weakening, a policy that
+    recorded only `schema_valid: pass` — a check that says nothing about conflicts —
+    would grant institutional publication without ever having looked for a conflict,
+    which is the absence-to-grant hole reopened behind a plausible-looking record.
+
+    `examples/policy-assessment.json` names the check; a decision attests the scan by
+    recording THAT check as passed, and nothing else counts.
+    """
+    other_check_only = reduce(
+        ReadSet(decisions=(_accept(checks=(CheckRecord("schema_valid", passed=True),)),)),
+        INSTITUTIONAL,
+    )
+    assert other_check_only.assessment is Assessment.PENDING
+    assert other_check_only.withheld_for_missing_attestation is True, (
+        "a passing check with the wrong name is still a missing conflict-scan attestation"
+    )
+
+
+def test_the_conflict_check_name_is_the_spec_fixtures_literal() -> None:
+    """Pin the wire name. The spec's own fixture records
+    `{"check": "no_disqualifying_conflict", "outcome": "pass"}`
+    (catalyst-spine-handoff/examples/policy-assessment.json), and real policy services
+    will write that exact string into `review_decisions.checks` rows.
+
+    FOUND BY MUTATION: renaming the constant passed the entire suite, because every
+    test reaches the name through the same `CONFLICT_CHECK` import the implementation
+    uses — a closed loop that verifies only self-consistency. A renamed constant would
+    make the reducer stop recognising every attestation already recorded under the
+    spec's name, silently withholding every previously valid machine accept. The
+    literal is retyped here ON PURPOSE; do not "fix" this by importing the constant.
+    """
+    assert CONFLICT_CHECK == "no_disqualifying_conflict"
+
+
+def test_a_clean_accept_is_preferred_over_a_defective_duplicate_at_the_same_mode() -> None:
+    """Two standing accepts at ONE mode: one with a failed check, one clean. The clean
+    one must win, whichever order they arrive in.
+
+    FOUND BY MUTATION: replacing `_candidate_accept`'s preference logic with a bare
+    `return at_mode[0]` passed the entire suite. Multiple accepts at one mode are legal
+    (nothing supersedes them, and `_refuse_if_ambiguous` only polices cross-kind
+    contradictions), so a duplicate defective decision — a policy re-run that failed a
+    check it previously passed, say — would MASK the standing clean accept and withhold
+    a fact a valid decision already granted, depending on nothing but row order.
+    """
+    clean = _accept("d-clean")
+    defective = _accept("d-defective", checks=(CheckRecord(CONFLICT_CHECK, passed=False),))
+
+    for ordering in ((defective, clean), (clean, defective)):
+        result = reduce(ReadSet(decisions=ordering), INSTITUTIONAL)
+        assert result.assessment is Assessment.ACCEPTED, (
+            f"with decisions in order {[d.decision_id for d in ordering]}, the clean "
+            f"accept was masked by the defective duplicate"
+        )
+        assert result.witness_decision_id == "d-clean"
+        assert result.withheld_for_failed_checks == ()
+
+
 def test_a_human_accept_needs_no_machine_attestation() -> None:
     """SPEC §5.4 identifies the human principal INSTEAD of requiring a policy and checks.
 
@@ -409,14 +485,46 @@ def test_an_unaccepted_superseding_assertion_does_not_supersede() -> None:
     assert reduce(read_set, INSTITUTIONAL).assessment is Assessment.ACCEPTED
 
 
-@pytest.mark.parametrize("kind", sorted(TERMINAL_KINDS, key=lambda k: k.value))
-def test_every_terminal_kind_maps_to_an_assessment(kind: DecisionKind) -> None:
-    """Exhaustive over TERMINAL_KINDS, so adding one without a mapping fails here rather
-    than falling through to `pending` and silently publishing nothing for an unclear reason.
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [
+        (DecisionKind.REJECT, Assessment.REJECTED),
+        (DecisionKind.RETRACT, Assessment.RETRACTED),
+        (DecisionKind.SUPERSEDE, Assessment.SUPERSEDED),
+    ],
+    ids=lambda v: v.value,
+)
+def test_every_terminal_kind_maps_to_its_own_assessment(
+    kind: DecisionKind, expected: Assessment
+) -> None:
+    """Each terminal kind maps to ITS OWN assessment — the exact member, written out here
+    rather than read from `_TERMINAL_ASSESSMENT`, because asserting the mapping against
+    itself proves nothing.
+
+    FOUND BY MUTATION: the first version asserted only `is not Assessment.PENDING`, and
+    swapping `RETRACT → SUPERSEDED` in `_TERMINAL_ASSESSMENT` passed the entire suite.
+    The three verdicts are not interchangeable: SPEC §5.4's kinds make different claims —
+    a rejection says the assertion was never valid, a retraction says its submitter
+    withdrew it, a supersession says a later record replaced it — and the review queue
+    routes on exactly this distinction. A cross-wired mapping would tell a reviewer the
+    wrong story about why an assertion left publication, with every test green.
+
+    The pairs also stay exhaustive over TERMINAL_KINDS (asserted below), so adding a
+    terminal kind without extending this table still fails loudly rather than falling
+    through to `pending`.
     """
     result = reduce(ReadSet(decisions=(_decision(kind),)), INSTITUTIONAL)
-    assert result.assessment is not Assessment.PENDING
+    assert result.assessment is expected
     assert result.witness_decision_id == "d1"
+
+
+def test_the_terminal_mapping_table_here_is_exhaustive() -> None:
+    """The parametrize list above must cover TERMINAL_KINDS exactly, or a new terminal
+    kind would be tested nowhere while the per-kind test kept passing on the old three.
+    """
+    assert {DecisionKind.REJECT, DecisionKind.RETRACT, DecisionKind.SUPERSEDE} == set(
+        TERMINAL_KINDS
+    )
 
 
 def test_a_terminal_decision_outranks_a_conflict() -> None:

@@ -628,6 +628,12 @@ def test_a_refusal_is_not_retried(committing_engine: Any) -> None:
     A 409 does not become true on the second try. Retrying one would turn a clear
     rejection into a slow one, and a client watching latency would diagnose a database
     problem rather than its own duplicate key.
+
+    TRANSACTIONS ARE COUNTED, not just body calls. FOUND BY MUTATION: the first version
+    asserted only `attempts == 0`, and the body is never called on the conflict path —
+    so a retry loop that silently re-ran refused commands twice more before re-raising
+    passed it. The body counter cannot see a retry that refuses before the body; the
+    number of transactions opened is the only observable that can.
     """
     engine, dataset = committing_engine
     first = CommandEnvelope(
@@ -646,6 +652,18 @@ def test_a_refusal_is_not_retried(committing_engine: Any) -> None:
         attempts += 1
         return _mutating()(ctx)
 
+    class _CountingEngine:
+        """Counts `begin()` calls — one per attempt, by `execute_with_retry`'s shape."""
+
+        def __init__(self, inner: Any) -> None:
+            self._inner = inner
+            self.transactions = 0
+
+        def begin(self) -> Any:
+            self.transactions += 1
+            return self._inner.begin()
+
+    watched = _CountingEngine(engine)
     changed = CommandEnvelope(
         command_id="c-dup",
         dataset_id=dataset,
@@ -654,9 +672,13 @@ def test_a_refusal_is_not_retried(committing_engine: Any) -> None:
         payload={"note": "CHANGED"},
     )
     with pytest.raises(CommandConflict):
-        execute_with_retry(engine, changed, actor_id=ACTOR, body=counting, attempts=3)
+        execute_with_retry(watched, changed, actor_id=ACTOR, body=counting, attempts=3)
 
-    assert attempts == 0, "a conflict must be detected before the body runs, and not retried"
+    assert attempts == 0, "a conflict must be detected before the body runs"
+    assert watched.transactions == 1, (
+        f"the refused command opened {watched.transactions} transactions. A refusal is "
+        f"final on the first attempt (SPEC §9.2); re-running it is retrying a 409."
+    )
 
 
 def test_a_body_bug_is_not_retried(committing_engine: Any) -> None:
