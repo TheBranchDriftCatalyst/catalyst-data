@@ -249,7 +249,27 @@ _REGISTRY: dict[Predicate, PredicateSpec] = {
     Predicate.IN_SCOPE: PredicateSpec(
         label="is in scope",
         value_kind=ValueKind.ENTITY,
-        subject_types=_ORG,
+        # DEVIATION FROM SPEC §4, recorded deliberately. The spec's table types this
+        # `Organization → InstitutionalScope`. A SEAT subject is admitted here because
+        # the two most prominent offices in the federal government cannot be placed any
+        # other way, and the authoritative publication models them exactly like this.
+        #
+        # The US Government Manual gives `<Entity EntityId="96" ParentId="0">` /
+        # `<AgencyName>The President</AgencyName>` /
+        # `<Category>Executive Branch: The President</Category>` — a BRANCH CATEGORY and
+        # NO PARENT ORGANIZATION. The Federal Register's 473 agencies contain no record
+        # for the President at all (and *Franklin v. Massachusetts*, 505 U.S. 788, holds
+        # the President is not an "agency"). "The executive branch" is a scope, not an
+        # Organization — SPEC §3.2 is explicit that an InstitutionalScope is "not a
+        # fabricated institution with a head".
+        #
+        # EXTENDING THIS PREDICATE rather than minting `SEAT_IN_SCOPE`: the relation is
+        # identical — "this thing sits in that scope" — and SPEC §4's own instruction is
+        # that "every relationship must answer one specific question". A second predicate
+        # differing only in subject type is the near-duplicate that makes a vocabulary
+        # rot. Multi-valued by construction, since no cardinality constraint applies to
+        # assertions; the Vice Presidency needs that on day one (see `validation.py`).
+        subject_types=_ORG_OR_SEAT,
         object_types=_SCOPE,
         literal_enum=None,
         temporal_forms=_ANY_TEMPORAL,
@@ -713,8 +733,22 @@ _REGISTRY: dict[Predicate, PredicateSpec] = {
             "OCCUPIES of a seat that LEADS the organisation, with intersecting "
             "intervals. The evidence requirement is discharged by the premises."
         ),
-        allowed_qualifiers=_SCOPE_AND_AUTHORITY | {"capacity", "leadership_kind"},
-        required_qualifiers=frozenset(),
+        allowed_qualifiers=_SCOPE_AND_AUTHORITY | {"capacity", "leadership_kind", "via_seat"},
+        # `via_seat` is REQUIRED, and its absence was a real defect. SPEC §7.1 R2's own
+        # output signature names it —
+        #   => HEADS(person, organization, intersection(...), via_seat=seat, ...)
+        # — and it appeared nowhere in this package. HEADS was the only one of R2's three
+        # predicates not forced to carry its discriminator (OCCUPIES requires `capacity`,
+        # LEADS requires `leadership_kind`), so two derivations through DIFFERENT seats
+        # collapsed into one fact_id and the question R2 exists to answer — through which
+        # office, under what authority — had nowhere to live.
+        #
+        # It had to be fixed BEFORE the first HEADS fact is published: `fact_versions` is
+        # append-only and fact_id canonicalisation covers qualifiers, so adding it later
+        # re-identifies every fact for the same proposition. And no Milestone-B test could
+        # have caught it, because HEADS is `derived_only` and therefore excluded from
+        # `admissible_predicates()` — nothing can produce one yet.
+        required_qualifiers=frozenset({"via_seat"}),
         alignment=Alignment(
             MappingKind.EXACT,
             "org:headOf",
@@ -825,7 +859,9 @@ PREDICATES: Mapping[Predicate, PredicateSpec] = MappingProxyType(_REGISTRY)
 #:
 #: A qualifier absent from this map is free-form — `authority_ref` is a citation and
 #: `condition` is prose, and inventing an enum for either would be fabricating a
-#: vocabulary the sources do not have.
+#: vocabulary the sources do not have. `via_seat` is deliberately absent too: it holds a
+#: Seat IDENTIFIER, which is validated as a URN and as a foreign key rather than against
+#: a closed list.
 QUALIFIER_VOCABULARIES: Mapping[str, type[StrEnum]] = MappingProxyType(
     {
         "capacity": Capacity,
