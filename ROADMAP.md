@@ -46,12 +46,15 @@ browser, rebuildable from scratch without touching the network.**
 | **D** | Manual occupant editor, temporal leadership, change feed, exports | a human can record a head with evidence |
 | **E** | Contract fixtures, policy boundaries, crash/retry/fencing tests | the honesty invariants have tests |
 
-**B is the next real work**, and it is load-bearing in a way the others are not: the storage shape
-is expensive to retrofit and the rules are cheap to add. Bitemporality, the four assertion
-dimensions, and `end_openness` all have to be right from the first row written.
+**B is five-sixths built** (2026-10-07): the schema, the command boundary, the assessment reducer,
+and the placement/cycle validation rules are in. What remains is **R1 publication** — until it
+lands nothing is published, so **C has nothing to render**. That is the only thing between here
+and the acceptance gate.
 
-Three issues are blocked behind it: `gov_os-dlg` needs tables to constrain, `gov_os-77f`'s seats
-need somewhere to land, and no rule can be written before `Eligible` has inputs.
+The storage shape was indeed the expensive part, and the audits proved it: eleven verified defects
+in shipped code, most of them in constraints and most found only by mutating the tests that were
+supposed to catch them. `gov_os-dlg` is closed (the placement rule); `gov_os-77f`'s 24 seats now
+have somewhere to land and a rule that correctly refuses to mint them unsourced.
 
 **Also in Phase 1, in parallel:** the spine's own UI module (`packages/catalyst-spine/web/`,
 ADR-0015) and the generated TypeScript client — which cannot be useful until the API declares real

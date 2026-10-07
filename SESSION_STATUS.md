@@ -2,8 +2,8 @@
 
 <!-- closeout:header -->
 
-**Kind:** Catalyst Spine · evidence-backed institutional map of the US federal government · **Tracker:** beads (`bd`) · **Updated:** 2026-10-06
-**Pick up here:** `gov_os-m2y` (Milestone B — the domain schema and command boundary; three issues are blocked behind it and the storage shape is the expensive thing to retrofit) · **Deadline item:** none dated, but senate.gov nomination-bucket capture loses state daily — see [`ROADMAP.md`](ROADMAP.md) Phase 2
+**Kind:** Catalyst Spine · evidence-backed institutional map of the US federal government · **Tracker:** beads (`bd`) · **Updated:** 2026-10-07
+**Pick up here:** `gov_os-m2y.6` (B6's last piece — R1 publication: derivations, premises, fact_versions, published_facts, published_tenures, the support snapshot, and withdrawal-by-terminal-version) · **Deadline item:** none dated, but senate.gov nomination-bucket capture loses state daily — see [`ROADMAP.md`](ROADMAP.md) Phase 2
 <!-- /closeout:header -->
 
 > Maintained by `/closeout-session`. Newest session first. The index keeps the **last 10**;
@@ -20,8 +20,11 @@ facts; a separate projector copies selected state into the graph and is forbidde
 anything. A React shell renders both — the canvas from the projection, the state panel from
 PostgreSQL, **both revisions always labelled**.
 
-**Pre-implementation.** `make dev` brings up a real 7-pod stack in k3d that serves health endpoints
-and nothing else. There is no domain schema yet.
+**Milestone B, five-sixths built.** 21 tables under Alembic, the typed predicate registry, temporal
+extents, URN identifiers, the one-transaction command boundary, the assessment reducer, and the
+placement/cycle validation rules. 421 offline tests, 56 integration against a real PostgreSQL,
+345 in a wheel-only isolated environment, 6 enforced import contracts. What is missing is R1
+publication — so nothing is published yet, and Milestone C has nothing to render until it is.
 
 - **The long arc:** [`ROADMAP.md`](ROADMAP.md) — phases, gates, what is deliberately far-horizon.
 - **Why anything is the way it is:** [`docs/adr/`](docs/adr/) — 16 ADRs. Do not re-derive; read.
@@ -36,35 +39,74 @@ and nothing else. There is no domain schema yet.
 
 ## Now / next
 
-### Active — `gov_os-m2y`, Milestone B: the domain schema and command boundary
+### Active — `gov_os-m2y.6`, B6's last piece: R1 publication
 
 | | |
 | --- | --- |
-| **Resume here** | Entities, the typed predicate registry, the evidence→assertion→decision→derivation→publication chain, bitemporal columns, Alembic migrations, and the one-transaction command boundary with its dataset lock and durable receipts. |
-| Do first, not after | The `SEAT_OF` validation rule (`gov_os-dlg`) lands **with** the schema. `end_openness` and `cardinality_openness` exist from the first row. The `EXCLUDE` constraint goes on the **published-tenure table only** — SPEC §10.1 forbids rejecting storage of conflicting candidates. |
-| Why it is the gate | The storage shape is expensive to retrofit and the rules are cheap to add. `gov_os-dlg`, `gov_os-77f` and every derivation rule are blocked behind it. |
-| Not in scope | `rules/` artifacts and `rule_registry` — they need `Eligible`, which needs assessment, which needs this. |
-
-### Also open — `gov_os-77f`, source the 24 dangling Seat IDs
-
-| | |
-| --- | --- |
-| State | 24 Seat IDs are referenced by assertions and minted by no node proposal. They stay `unresolved` until each has its establishing instrument. |
-| Why it is good parallel work | 24 independent statute lookups — the only fan-out-shaped item currently open. The departments were created at wildly different times by different mechanisms (State 1789, Education 1979, DHS 2002), several reorganised, so there is no uniform pattern to shortcut. |
+| **Resume here** | An eligible accepted assertion → `derivations` + `derivation_premises` + `fact_versions` + `published_facts` + `published_tenures`. Plus the per-publication support snapshot, withdrawal by repointing to a **terminal** `fact_version` (never DELETE — that makes withdrawn indistinguishable from never-published), and the occupancy/cardinality checks only publication can run. |
+| Do first | The **republication path**, which is what `gov_os-v1f` turned out to be about: withdrawal must remove or supersede the old `published_tenures` row in the same transaction as the new one, or a person conflicts with themselves on the exclusion constraint. |
+| Also owed | The two PostgreSQL timeouts (`idle_in_transaction_session_timeout`, `lock_timeout`) — still unset, and the cheapest high-value fix identified all session: one leaked connection halts every authoritative write and the outbox stops advancing, silently, on a box with no pager. |
+| Decided, not yet built | A **targeted** cycle check at intake — adding edge `A→B` can only create a cycle through that edge, so "does B already reach A?" is one bounded query naming the exact path. The batch SCC pass stays for seed validate, where thousands of edges arrive at once. Same rule, two evaluations; add a property test that they agree. |
 
 ### Explicitly **not** next
 
 | | |
 | --- | --- |
-| The TypeScript boundary enforcement (ADR-0015 §8) | **Vacuous until a second web module exists.** Writing it now produces rules that pass because there is nothing to violate — exactly how three other guards in this repo ended up checking nothing. It must land in the same change that creates `packages/catalyst-spine/web/`, and in CI at the same time. |
-| `congress-wtf` live acquisition | The ingestion seam should be frozen against a real schema first. One exception, if the lost-state risk starts to bite: **stone capture alone** has no spine coupling and could start independently (ADR-0013). |
-| Promoting the `Proposed` ADRs | Several are load-bearing — 0012's `Layer` enum is shipped code, 0013's guards are in the Makefile. Worth doing, but it is a judgement call about what "Accepted" means here, not a mechanical sweep. |
-
+| Moving validation into the rules layer | Blocked on `gov_os-9yi`, the stratification checker. We have adopted stratified negation's semantics with nothing that checks stratification — Soufflé rejects `A(x) :- !B(x). B(x) :- !A(x).` at compile time; a SQL realisation computes wrong answers **silently**. Moving the guard that catches bad data behind a guard that cannot catch bad rules is backwards. |
+| Milestone C (the acceptance gate) | Needs publication output to render. Clear the three remaining non-B6 items first rather than carry them into a UI milestone, where they surface as inexplicable display behaviour. |
+| `congress-wtf` live acquisition | Unchanged from last session: freeze the ingestion seam against a real schema first. Stone capture alone has no spine coupling and could start independently if the lost-state risk starts to bite. |
 <!-- /closeout:next -->
 
 <!-- closeout:sessions -->
 
 ## Sessions
+
+### 2026-10-06 → 10-07 — Milestone B built to five-sixths, then audited until it hurt
+
+**Commits:** 13 · **Scope:** `packages/catalyst-spine/{src,tests}`, `packages/congress-wtf`, `docs/adr/`, `pyproject.toml`, `Makefile`
+
+**Filed:** `gov_os-m2y.1`–`.6`, `gov_os-bwo`, `gov_os-9oz`, `gov_os-lt4`, `gov_os-ijv`, `gov_os-bz6`, `gov_os-v1f`, `gov_os-1qq`, `gov_os-02w`, `gov_os-9yi`
+**Closed:** `gov_os-m2y.1`–`.5`, `gov_os-dlg`, `gov_os-bwo`, `gov_os-9oz`, `gov_os-lt4`, `gov_os-ijv`, `gov_os-bz6`, `gov_os-v1f`
+**Carried:** `gov_os-m2y.6` (R1 publication — the only thing between here and Milestone C), `gov_os-9yi` (gates the rules layer), `gov_os-iai` (in progress — two checks land with the generated client), `gov_os-77f` / `gov_os-e6r` (sourcing work), `gov_os-02w` / `gov_os-1qq` (deferred by decision)
+
+Milestone B went from zero implementation to 21 tables, the command boundary, the assessment
+reducer, and the validation rules. 421 offline tests, 56 integration, 345 in a wheel-only
+environment, 6 enforced import contracts.
+
+**The more useful half is what the audits found.** Three independent adversarial passes ran —
+one on the B6 rule set before implementation (75 agents), two on the test suite, plus web
+research grounding the architecture against external practice. Between them they produced
+**eleven verified defects in shipped code**, nine of them mine. The three worst:
+
+`intersect()` was **unsound** — it invented overlaps between provably disjoint intervals,
+because the emptiness guard sat below the openness ladder and the ladder had already discarded
+the known bound it needed. Both soundness property tests passed, because they `assume(overlap is
+not None)` then check only the YES direction, and the degraded result answers UNKNOWN
+everywhere. A fabricated interval passed a test named *"never invents coverage"*.
+
+A `CheckConstraint("fact_id !~ ':rev[0-9]+'")` compiled to `'NULL[0-9]+'`, because SQLAlchemy
+consumed `:rev` as a bind parameter. The deployed constraint rejected the literal string
+`NULL42` and happily accepted `urn:fact:x:rev42` — so POSTGRES_PROJECTION §2's revision
+tripwire **did not exist in any database** for the whole milestone. `alembic check` was
+structurally blind: autogenerate renders the model, which renders it the same wrong way.
+
+A 600-node containment ring reported **zero cycles**. An all-simple-paths walk with a
+`len(path) > 512` guard — carrying a `pragma: no cover` comment, so hidden from coverage as well
+as from the caller. Replaced with Tarjan's SCC, which needs no limit and handles 5,000 nodes.
+
+**Two owner questions changed the design.** *"Isn't the owning organization of the president the
+executive branch?"* turned out to expose that ADR-0016 §1's rule **rejected the Vice
+President** — it demanded a `SEAT_OF` of every seat that `LEADS`, and the Government Manual
+gives that office `ParentId="0"`. The rule became *placement* (`SEAT_OF` **or** `IN_SCOPE`),
+which is exactly GOVMAN's own data model. And *"can't we make the check organization aware
+instead of some arbitrary limit?"* exposed that the cycle check ignored the `scope` qualifier
+`COMPONENT_OF` requires — so two sources describing containment under different scopes would
+assemble into a false-positive cycle. Partitioning by scope made it both correct and cheap.
+
+**Cost.** Roughly 8.9M subagent tokens across one workflow and four agents. Earned: every pass
+found something the previous one had missed, and the audit's verdict on my own method was the
+single most useful output of the session — see gotcha 11.
+
 
 ### 2026-10-05 — Bootstrap: spec handoff → running stack, 16 ADRs, 398 occurrences grounded
 
@@ -148,6 +190,25 @@ keeping is distilled up here first. Fuller detail lives in the ADRs and in file-
    departure ten days post-mortem.
 8. **Probe timeouts must be measured, not guessed.** `cypher-shell` takes 0.93–1.17s because it
    spawns a JVM, against Kubernetes' 1s default — a coin flip against its own runtime.
+
+9. **A bound that makes an expensive algorithm terminate returns a clean-looking answer on
+   every input that exceeds it.** A 600-node containment ring reported *zero* cycles because of
+   a `len(path) > 512` guard. If a limit is genuinely necessary, exceeding it must be its own
+   reported finding — the `{passed, failed, NOT EVALUATED}` discipline. Usually the limit means
+   the algorithm is wrong: here, Tarjan's SCC needs none.
+10. **A rule that ignores the qualifier its predicate requires will report false positives.**
+   `COMPONENT_OF` requires `scope`, so a "cycle" assembled from two different scopes exists in
+   neither. Partition by the required qualifiers — read from the registry, never hand-listed,
+   because ADR-0016 §1's hand-written list has been wrong twice. A false positive in a ledger is
+   worse than a miss: it teaches reviewers to discount the next finding.
+11. **Choosing a mutation after writing the test is regression pinning, not mutation testing.**
+   An independent audit of this repo's own method found the honest first-run figure was 64/77,
+   not the "all caught" being reported — because the mutations had been picked at sites already
+   known to be broken. Two blind spots recur: **a constant imported by both test and
+   implementation is a closed loop no mutation can see** (renaming `CONFLICT_CHECK` passed
+   everything), and **a property test guarding the direction you fear is blind to the adjacent
+   one** ("never promote" without "actually demote"). Mutate like a careless developer — wrong
+   enum member, weakened predicate, flipped comparison — not like someone who knows the bug.
 
 <!-- /closeout:gotchas -->
 
