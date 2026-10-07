@@ -160,6 +160,18 @@ you cannot cite is the same fabrication as asserting an organization you cannot 
 checks that an office is *placed*, and the evidence chain checks that the placement is *supported*.
 Nothing here lowers that bar.
 
+#### The cycle check is the same shape, and lives in the same module
+
+SPEC §4 requires acyclicity validation on the predicates that need it — `COMPONENT_OF`
+(immediate administrative containment) and `BROADER_THAN` (taxonomy) — and forbids doing it
+globally: *"Do not prohibit all cycles in the overall graph; cross-institutional powers need
+not form a tree."* A global check would report the Appointments Clause as a data defect, since
+the President nominates to seats in a Senate that consents for them.
+
+A containment cycle means **two sources disagree about which body contains which**, so it is a
+conflict to surface rather than a write to refuse — the same disposition as an unplaced seat.
+See ADR-0009 for why this validation lives in the spine rather than in the rule engine.
+
 #### The violation outcome: store and mark unresolved, never refuse
 
 A placement violation produces a **finding**, not a raised exception. SPEC §11.2 keeps unresolved

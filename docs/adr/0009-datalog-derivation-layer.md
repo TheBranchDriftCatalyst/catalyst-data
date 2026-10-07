@@ -155,6 +155,98 @@ The actual constraint is **MVCC**. §9.2 step 4's inputs include rows appended b
 **Resolution: derivation is in-process, on the same connection** — parameterized SQL rule
 artifacts for P0. Any future engine must be **in-process and pip-pinnable**.
 
+## Validation stays outside the engine too — and acyclicity is the test case
+
+**Added 2026-10-07**, prompted by an owner question: *"won't prolog or datalog or whatever
+enforce that?"* — about the `COMPONENT_OF` / `BROADER_THAN` cycle check SPEC §4 requires.
+
+**Yes. Trivially.** Cycle detection is the canonical Datalog example, and it is one line:
+
+```prolog
+reaches(X, Y) :- component_of(X, Y).
+reaches(X, Z) :- component_of(X, Y), reaches(Y, Z).
+cycle(X)      :- reaches(X, X).
+```
+
+Recursion over a transitive closure is precisely what Datalog is for, and it is more natural
+there than the Tarjan SCC walk now in `domain/validation.py`. So the question is not *can it*
+— it is *which phase does the answer belong to*. Four reasons it is in the spine today, and
+they are not equally strong.
+
+### 1. Phase. Validation answers BEFORE the write; derivation runs AFTER it
+
+This is the load-bearing one. The Verification outcome above fixes the engine's model as
+**bounded snapshot recomputation** — "export a consistent snapshot, evaluate, reconcile" —
+which is a post-commit batch operation. A cycle finding must be available at command intake,
+inside the locked transaction, so the dataset's own ledger records it against the revision
+that introduced it.
+
+Running the engine there is specifically ruled out by this ADR's own objection resolution:
+forking a subprocess while holding `SELECT ... FOR UPDATE` on `dataset_state` converts a fork
+failure, OOM or hang into a held lock on the most critical path in the system. And a held lock
+there halts every authoritative write.
+
+### 2. Input set. The engine consumes assessed facts; validation consumes raw assertions
+
+The engine takes `Eligible` plus premises — facts that have already been through assessment.
+A cycle check runs over the **raw assertion graph**, before anything is assessed, because its
+whole purpose is to flag the data on arrival. Different inputs, not merely different timing.
+
+### 3. The engine does not exist yet, and the ecosystem is thinner than when this ADR was written
+
+Checked 2026-10: **DDlog was archived by its owner in July 2026**; CozoDB's last release was
+December 2023; Soufflé's was March 2024. The Verification outcome's resolution — versioned rule
+files realised as parameterised SQL, engine choice left open — is vindicated rather than
+embarrassed by that. But it also means "Datalog will enforce it" currently resolves to "a
+`WITH RECURSIVE` CTE will enforce it", which is a real option and a different decision from the
+one this ADR made.
+
+### 4. Output shape — weaker, but it may outlive the other three
+
+`cycle(X) :- reaches(X, X)` yields the **set of nodes** in a cycle. It does not yield a path
+through them, and extracting one in Datalog is awkward. A ledger row a human acts on wants the
+path: *"DOJ → Justice Management → DOJ"* is actionable; *"these four ids participate in a
+cycle"* is a research task. The current implementation reports a shortest representative path
+**and** the full component membership, which is strictly more than the one-liner gives.
+
+### One argument deliberately NOT made
+
+An earlier draft of this section claimed `seed validate` must run with no database, so the
+check had to be pure Python. **That is wrong and was removed after checking.** SPEC §17.1
+requires a clean checkout to *start* PostgreSQL, Neo4j, API, projector and UI — a database is
+available. Recording the retraction because the argument is superficially convincing and would
+otherwise be re-derived.
+
+### When this should move, and the precondition
+
+When the rules layer lands, acyclicity is a good candidate to migrate — it is declarative,
+recursive, and has no side effects. **The precondition is the stratification checker.** The
+systems grounding found this repo's single most valuable unguarded gap: we have adopted
+stratified negation's semantics with nothing that checks stratification. Soufflé rejects
+`A(x) :- !B(x). B(x) :- !A(x).` at compile time; a SQL realisation computes wrong answers
+silently. Moving validation rules into the engine before that checker exists would put the
+guard that catches bad data behind a guard that cannot catch bad rules.
+
+### The bug this section exists because of
+
+The first implementation walked **all simple paths** with a `len(path) > 512` guard to bound
+the unbounded growth that implies. Measured: a **600-node `COMPONENT_OF` ring reported zero
+cycles.** A finding silently not reported, indistinguishable from "no cycle" — the failure mode
+this project exists to refuse — and the guard carried a `pragma: no cover` comment, so it was
+hidden from coverage as well as from the caller. Found by an adversarial test audit, verified by
+execution.
+
+The depth limit was papering over the wrong algorithm, not protecting against a real input.
+A cycle exists iff some strongly connected component has more than one node, or a node
+self-loops — Tarjan decides that in O(V+E) with no limit at all, and the implementation now
+handles a 5,000-node ring.
+
+**The transferable lesson is not about graphs.** A bound introduced to make an expensive
+algorithm terminate will, on the inputs that exceed it, return an answer indistinguishable from
+a clean result. If a limit is genuinely necessary, exceeding it must be its own reported finding
+— the same three-valued discipline as `{passed, failed, NOT EVALUATED}` elsewhere in this
+system. Here no limit was necessary, so the honest fix was to remove the need for one.
+
 ## Consequences
 
 **If the engine is Soufflé, P0 inherits a C++ toolchain.** Soufflé compiles Datalog to C++. P0
