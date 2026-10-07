@@ -1,7 +1,12 @@
-# ADR-0016 — Seat identity: `SEAT_OF` is mandatory, and collective bodies use cardinality
+# ADR-0016 — Seat identity: every office is PLACED, and collective bodies use cardinality
 
 **Status:** Proposed
-**Date:** 2026-10-06
+**Date:** 2026-10-06 · **Amended 2026-10-07**
+
+The title previously read "`SEAT_OF` is mandatory". It is not, and the correction is the substance
+of §1: an office must be *placed* — inside an organization **or** inside an institutional scope.
+Requiring `SEAT_OF` rejected the Vice President, whose office the US Government Manual gives no
+parent organization at all.
 **Resolves:** `docs/grounding/REVIEW.md` §4.2 and §4.11 — the first blocking MVP decisions
 **Related:** ADR-0004 (domain-full), ADR-0011 (MVP scope), ADR-0014 (committee membership), SPEC §0, §3.3, §4
 
@@ -42,12 +47,126 @@ policy question, not a reconciliation question. This ADR is the missing policy.
 
 ## Decision
 
-### 1. Every Seat has at least one `SEAT_OF`, enforced
+### 1. Every Seat must be PLACED — `SEAT_OF` **or** `IN_SCOPE`, enforced
 
-A Seat that is the subject of `LEADS`, or the object of `SEAT_OF`, `CONSENTS_FOR`,
-`NOMINATES_FOR`, or `APPOINTS_TO`, **must** have at least one `SEAT_OF`. This is a validation rule
-in the predicate registry, checked at seed `validate` and at command intake — not a review
-convention.
+> **Amended 2026-10-07.** This section originally required a `SEAT_OF` of every referenced Seat,
+> and it was wrong twice. Both corrections are kept visible rather than silently rewritten,
+> because the second one was found only by someone asking an ordinary question about the Vice
+> President — and the shape of the mistake is worth more than a clean rule.
+
+**The rule, as implemented:** a Seat referenced by any assertion must have at least one `SEAT_OF`
+**or** at least one `IN_SCOPE`. An office must be *locatable in the government*; "locatable" does
+not have to mean "inside an organization". Computed from the predicate registry rather than from a
+hand-written list of predicates, and checked at seed `validate` and at command intake — not a
+review convention.
+
+#### Correction 1 — "the object of `SEAT_OF`" cannot occur
+
+The original text required a `SEAT_OF` of "a Seat that is … the object of `SEAT_OF`". SPEC §4 types
+`SEAT_OF` as `Seat → Organization`, so a Seat is its **subject**, where the rule would be a
+tautology. The intent is stated correctly in §2 below — *every* referenced Seat needs its own node
+proposal — so the implementation derives the reference positions from the registry, which also means
+a predicate added later is covered without anyone remembering to extend a list.
+
+#### Correction 2 — the original rule REJECTED THE VICE PRESIDENT
+
+This is the consequential one. The rule demanded a `SEAT_OF` of every Seat that is the subject of
+`LEADS`. Art. I §3 cl. 4 — *"The Vice President of the United States shall be President of the
+Senate"* — makes the VP's seat the subject of `LEADS(→ Senate, presiding_officer)`. And the US
+Government Manual gives that office no parent organization at all:
+
+```xml
+<Entity EntityId="97" ParentId="0" SortOrder="15">
+    <Category>Executive Branch: The President</Category>
+    <AgencyName>The Vice President</AgencyName>
+```
+
+So a validation rule whose entire purpose is catching dangling seats would have failed seed import
+on the second-most-prominent office in the federal government. **The Presidency is likely worse:**
+GOVMAN's *"The President is the administrative head of the executive branch"* is not a `LEADS` at
+all, because a branch is an `InstitutionalScope` and `LEADS` is typed `Seat → Organization` — so the
+Presidency may have **neither** `SEAT_OF` nor `LEADS`, and nothing but placement-by-scope locates it.
+
+Corroborating evidence, all retrieved: the Federal Register's 473 agencies contain **no** record for
+the President, the Vice President, or "Executive Branch" — only the EOP and bodies under the
+President. *Franklin v. Massachusetts*, 505 U.S. 788, holds the President is not an "agency", which
+is why. And `SEAT_OF(President → Executive Office of the President)` is anachronistic: EO 8248
+created the EOP in **1939**, 150 years after the Presidency, and 3 U.S.C. §105 — titled "Assistance
+and services for the President" — makes the President the appointing authority over EOP staff, not
+a member of it.
+
+**The placement rule is exactly GOVMAN's own data model**: a `Category` (scope) plus `ParentId="0"`
+(no owning organization). We are not inventing a shape; we are adopting the authoritative
+publication's.
+
+#### The scope link is multi-valued, and must be
+
+`IN_SCOPE` was typed `Organization → InstitutionalScope` by SPEC §4; admitting a Seat subject is a
+recorded deviation (see `domain/predicates.py`). It is multi-valued because **the Vice Presidency is
+genuinely contested**, not merely unmodelled:
+
+| Authority | Says |
+|---|---|
+| GOVMAN 2025 | files the VP under `Executive Branch: The President` |
+| **senate.gov** | files the VP under the Senate's own "Officers & Staff" |
+| CRS RL30842 | *"the Vice President soon came to be regarded as a legislative branch official"* |
+| **The OVP itself, 2007** | asserted it is *"not an entity within the executive branch"* |
+
+An executive office formally denying its own branch membership is as direct as contestation evidence
+gets. A single-scope model would force us to pick a side four authorities dispute; the honest record
+is both placements, each with its own evidence, and the disagreement surfaced rather than resolved.
+
+#### "101 senators" does not arise
+
+| Question | Predicate | Answer |
+|---|---|---|
+| What offices belong to the Senate? | `SEAT_OF → Senate` | 100 member seats + its own officers |
+| Who presides over the Senate? | `LEADS → Senate` | the VP's seat, and the President pro tempore's |
+
+Different questions, different predicates. The President pro tempore **is** a separate Seat (Art. I
+§3 cl. 5, chosen by the Senate, existing for the VP's absence) with both a `SEAT_OF` and a `LEADS`.
+Two seats both leading as presiding officer is fine: SPEC §3.3 permits several leadership roles, and
+`LEADS` is a **capability**, not an activity — who actually presides on a given day is a fact about
+proceedings.
+
+#### One office, two roles — not two seats
+
+The VP is **not** two seats. The test: *two seats that can never diverge in occupancy are one seat
+with two roles.* Art. I §3 cl. 4 says the VP **shall be** President of the Senate — *ex officio*,
+inseparable, never separately confirmed. Two seats would have to be kept in occupancy lockstep
+forever, and any divergence would be a data bug representing nothing real. GOVMAN agrees in its own
+label: **"Vice President/President of the Senate"**.
+
+The pattern generalises. 20 U.S.C. §41 constitutes the Smithsonian with *"the President, the Vice
+President, the Chief Justice and the heads of executive departments"* as members, so the **Chief
+Justice is ex officio a Smithsonian regent** — a judicial officer inside a quasi-official body. The
+chart-02 seed proposal already flags the consequence: *"any branch-scope assignment is therefore a
+reviewed decision, not a derivation."*
+
+#### Placement is NOT an escape hatch for the 24 unsourced seats
+
+The obvious misreading, foreclosed here because it would quietly undo §2. ADR-0014 records that
+`REVIEW.md` §4.2 found *"14 department-secretary Seats: `LEADS` with no `SEAT_OF`"*. Those are
+**not** resolved by the new rule, and must not be.
+
+A department secretary **does** have an owning organization — the department. What is missing is the
+retrieved organic statute, not the relationship. So the honest fix is still to source
+`SEAT_OF(secretary → department)`, and those 14 stay `unresolved` until someone does (`gov_os-77f`).
+
+Placement by scope is for offices that genuinely belong to **no** organization, and the evidence bar
+is identical: an `IN_SCOPE` assertion needs its own `authority_ref` like any other — Art. II §1 for
+the Presidency, Art. I §3 cl. 4 for the Vice Presidency. Satisfying the rule by asserting a scope
+you cannot cite is the same fabrication as asserting an organization you cannot cite; the rule
+checks that an office is *placed*, and the evidence chain checks that the placement is *supported*.
+Nothing here lowers that bar.
+
+#### The violation outcome: store and mark unresolved, never refuse
+
+A placement violation produces a **finding**, not a raised exception. SPEC §11.2 keeps unresolved
+items inspectable and unpublished, and §2 below leaves 24 referenced Seats `unresolved` rather than
+unminted. Refusing the command would make the seed unimportable until all 24 organic statutes are
+retrieved — trading 24 honest gaps for zero data, which is the opposite of what the ledger is for.
+`domain/validation.py` has a test pinning the report-not-raise contract.
 
 **Rejected: deriving `SEAT_OF` from `LEADS` at projection time.** §4 defines the two predicates to
 mean different things. `LEADS` is a *role*; `SEAT_OF` is *belonging*. **A seat can belong without
