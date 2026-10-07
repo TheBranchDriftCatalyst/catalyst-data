@@ -1,8 +1,8 @@
 """baseline domain schema
 
-Revision ID: 46b8b4e69446
+Revision ID: 7589d912a344
 Revises:
-Create Date: 2026-10-06 20:30:14.002513+00:00
+Create Date: 2026-10-07 18:19:44.982954+00:00
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from catalyst_spine.infrastructure.db.models import (
     PARTIALLY_IMMUTABLE_TABLES,
 )
 
-revision: str = "46b8b4e69446"
+revision: str = "7589d912a344"
 down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -455,8 +455,8 @@ def upgrade() -> None:
             name=op.f("ck_assertions_an_assertion_does_not_supersede_itself"),
         ),
         sa.CheckConstraint(
-            "valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from",
-            name=op.f("ck_assertions_assertions_end_not_before_start"),
+            "valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from",
+            name=op.f("ck_assertions_assertions_end_after_start"),
         ),
         sa.ForeignKeyConstraint(
             ["dataset_id", "object_id"],
@@ -618,6 +618,7 @@ def upgrade() -> None:
         sa.Column("observed_on", sa.Date(), nullable=True),
         sa.Column("publication_mode", sa.Text(), nullable=False),
         sa.Column("revision", sa.Integer(), nullable=False),
+        sa.Column("via_seat_id", sa.Text(), nullable=True),
         sa.Column(
             "explanation",
             postgresql.JSONB(astext_type=sa.Text()),
@@ -629,6 +630,10 @@ def upgrade() -> None:
             sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
             nullable=False,
+        ),
+        sa.CheckConstraint(
+            "(predicate = 'HEADS') = (via_seat_id IS NOT NULL)",
+            name=op.f("ck_fact_versions_only_heads_names_a_via_seat"),
         ),
         sa.CheckConstraint(
             "\n            (valid_from IS NULL OR valid_from < DATE '2200-01-01')\n            AND (valid_to IS NULL OR valid_to < DATE '2200-01-01')\n            AND (observed_on IS NULL OR observed_on < DATE '2200-01-01')\n            ",
@@ -667,8 +672,8 @@ def upgrade() -> None:
             name=op.f("ck_fact_versions_exactly_one_of_object_or_literal"),
         ),
         sa.CheckConstraint(
-            "valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from",
-            name=op.f("ck_fact_versions_fact_versions_end_not_before_start"),
+            "valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from",
+            name=op.f("ck_fact_versions_fact_versions_end_after_start"),
         ),
         sa.ForeignKeyConstraint(
             ["dataset_id", "object_id"],
@@ -680,7 +685,15 @@ def upgrade() -> None:
             ["entities.dataset_id", "entities.id"],
             name="fk_fact_versions_subject",
         ),
+        sa.ForeignKeyConstraint(
+            ["dataset_id", "via_seat_id"],
+            ["entities.dataset_id", "entities.id"],
+            name="fk_fact_versions_via_seat",
+        ),
         sa.PrimaryKeyConstraint("publication_id", name=op.f("pk_fact_versions")),
+        sa.UniqueConstraint(
+            "publication_id", "dataset_id", "fact_id", name="uq_fact_versions_publication_fact"
+        ),
     )
     op.create_index(
         "ix_fact_versions_fact",
@@ -773,6 +786,17 @@ def upgrade() -> None:
             sa.DateTime(timezone=True),
             server_default=sa.text("now()"),
             nullable=False,
+        ),
+        sa.CheckConstraint(
+            "revision >= 1", name=op.f("ck_published_facts_a_pointer_belongs_to_a_real_revision")
+        ),
+        sa.ForeignKeyConstraint(
+            ["dataset_id"], ["dataset_state.dataset_id"], name="fk_published_facts_dataset"
+        ),
+        sa.ForeignKeyConstraint(
+            ["publication_id", "dataset_id", "fact_id"],
+            ["fact_versions.publication_id", "fact_versions.dataset_id", "fact_versions.fact_id"],
+            name="fk_published_facts_version_of_the_same_fact",
         ),
         sa.ForeignKeyConstraint(
             ["publication_id"],
@@ -873,7 +897,11 @@ def upgrade() -> None:
         sa.Column(
             "checks", postgresql.JSONB(astext_type=sa.Text()), server_default="[]", nullable=False
         ),
-        sa.Column("publication_mode", sa.Text(), nullable=False),
+        sa.Column("publication_mode", sa.Text(), nullable=True),
+        sa.CheckConstraint(
+            "(decision = 'accept') = (publication_mode IS NOT NULL)",
+            name=op.f("ck_review_decisions_only_an_accept_grants_a_publication_mode"),
+        ),
         sa.CheckConstraint(
             "\n            actor_kind <> 'policy_service'\n            OR (policy_id IS NOT NULL\n                AND policy_version IS NOT NULL\n                AND jsonb_array_length(checks) > 0)\n            ",
             name=op.f("ck_review_decisions_machine_acceptance_needs_policy_and_checks"),
@@ -887,7 +915,7 @@ def upgrade() -> None:
             name=op.f("ck_review_decisions_decision_enum"),
         ),
         sa.CheckConstraint(
-            "publication_mode IN ('institutional', 'exploratory', 'forecast', 'review_only')",
+            "publication_mode IS NULL OR publication_mode IN ('institutional', 'exploratory', 'forecast', 'review_only')",
             name=op.f("ck_review_decisions_publication_mode_enum"),
         ),
         sa.CheckConstraint(
@@ -903,11 +931,17 @@ def upgrade() -> None:
             name=op.f("fk_review_decisions_assertion_id_assertions"),
         ),
         sa.ForeignKeyConstraint(
+            ["supersedes_decision_id", "assertion_id"],
+            ["review_decisions.id", "review_decisions.assertion_id"],
+            name="fk_review_decisions_supersedes_same_assertion",
+        ),
+        sa.ForeignKeyConstraint(
             ["supersedes_decision_id"],
             ["review_decisions.id"],
             name=op.f("fk_review_decisions_supersedes_decision_id_review_decisions"),
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_review_decisions")),
+        sa.UniqueConstraint("id", "assertion_id", name="uq_review_decisions_id_assertion"),
     )
     op.create_index(
         "ix_review_decisions_assertion",
@@ -931,6 +965,10 @@ def upgrade() -> None:
             "detail", postgresql.JSONB(astext_type=sa.Text()), server_default="{}", nullable=False
         ),
         sa.Column("resolution_decision_id", sa.Text(), nullable=True),
+        sa.CheckConstraint(
+            "conflict_kind IN ('occupancy_exclusivity', 'cardinality_exceeded', 'contradictory_literal', 'predicate_cycle')",
+            name=op.f("ck_conflicts_conflict_kind_enum"),
+        ),
         sa.ForeignKeyConstraint(
             ["dataset_id"], ["dataset_state.dataset_id"], name="fk_conflicts_dataset"
         ),

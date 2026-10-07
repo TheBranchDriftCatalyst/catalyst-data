@@ -43,7 +43,11 @@ SMALL = b'{"small":true}'  # below the compression threshold
 # Deliberately low-entropy so zstd genuinely shrinks it — a payload that compresses to
 # MORE than its input would still be stored .zst and the test would still pass, but it
 # would stop demonstrating what the threshold is for.
-LARGE = b'{"nominations":[' + b'{"n":"PN1"},' * 200 + b"]}"
+# Sized against COMPRESS_THRESHOLD_BYTES rather than a literal, so raising the threshold
+# again cannot silently take this fixture below it and turn the compression tests into
+# assertions about the uncompressed path. `test_the_large_fixture_really_is_over_the_threshold`
+# is the guard; this is what keeps the guard from needing a manual edit each time.
+LARGE = b'{"nominations":[' + b'{"n":"PN1"},' * 600 + b"]}"
 
 
 @pytest.fixture

@@ -64,7 +64,10 @@ def _intervals(
     end = draw(st.sampled_from([None, *EndOpenness])) if end_openness is _ANY else end_openness
     if end is None and known_start:
         assert valid_from is not None
-        span = draw(st.integers(min_value=0, max_value=100_000))
+        # min_value=1: a zero-length interval is now refused at construction, matching
+        # SQL:2011's strict inequality. Generating one would make every property test fail
+        # on an input the domain cannot represent.
+        span = draw(st.integers(min_value=1, max_value=100_000))
         valid_to = min(valid_from + timedelta(days=span), date(2199, 12, 31))
         return DatedInterval(valid_from, valid_to, None, start_openness)
     if end is None:
@@ -98,9 +101,22 @@ def test_the_end_date_is_not_covered(start: date, span: int) -> None:
 
 
 @given(_DATES)
-def test_a_zero_length_interval_covers_nothing(day: date) -> None:
-    """`[d, d)` is empty, which is what makes same-day succession expressible."""
-    assert DatedInterval(day, day).contains(day) is Containment.NO
+def test_a_zero_length_interval_is_refused(day: date) -> None:
+    """`[d, d)` is refused at construction, matching SQL:2011's strict inequality.
+
+    The standard's editors: "the period end time must be greater than its period start
+    time; in fact, declaring a period definition in a table implies a table constraint that
+    enforces this property" (Kulkarni & Michels, SIGMOD Record 41(3)).
+
+    An earlier version of this test ASSERTED the empty interval was constructible and merely
+    covered nothing, on the reasoning that it made same-day succession expressible. That was
+    wrong: succession is `[2017, 2021-01-20)` then `[2021-01-20, …)` — neither interval is
+    empty, and the half-open bound already does the work. An empty interval is not "served
+    for zero days", it is "nothing happened", and a fact that held at no moment has no
+    business in an institutional record.
+    """
+    with pytest.raises(TemporalError, match="is empty"):
+        DatedInterval(day, day)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

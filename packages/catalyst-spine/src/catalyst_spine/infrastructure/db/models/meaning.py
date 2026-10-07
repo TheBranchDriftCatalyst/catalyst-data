@@ -135,6 +135,15 @@ class FactVersion(Base):
     publication_mode: Mapped[str] = mapped_column(Text, nullable=False)
     revision: Mapped[int] = mapped_column(Integer, nullable=False)
 
+    #: WHICH SEAT a derived leadership fact runs through. SPEC §7.1 R2's own output signature
+    #: names it — `via_seat=seat` — and it existed nowhere in this package.
+    #:
+    #: A real foreign key, not a qualifiers JSONB entry: SPEC §10.1 keeps entity references
+    #: as foreign keys and says "JSONB is not a substitute for referential integrity". Without
+    #: it, two derivations through DIFFERENT seats collapse into one fact_id and the question
+    #: R2 exists to answer — through which office, under what authority — has nowhere to live.
+    via_seat_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     #: The explanation: rule versions, decision ids, support paths. JSONB because its
     #: shape follows the rule that produced it; the PREMISES themselves are foreign
     #: keys in `derivation_premises`, because SPEC §10.1 forbids JSONB standing in for
@@ -161,6 +170,20 @@ class FactVersion(Base):
         enum_check("fact_versions", "publication_mode", PublicationMode),
         enum_check("fact_versions", "end_openness", EndOpenness, nullable=True),
         enum_check("fact_versions", "start_openness", StartOpenness, nullable=True),
+        ForeignKeyConstraint(
+            ["dataset_id", "via_seat_id"],
+            ["entities.dataset_id", "entities.id"],
+            name="fk_fact_versions_via_seat",
+        ),
+        # A biconditional, so neither half can drift: HEADS always names its seat, and no
+        # other predicate carries one. Enforced here rather than in the registry alone,
+        # because `fact_versions` is APPEND-ONLY — a HEADS row published without it could
+        # never be corrected, only superseded, and every later fact_id for the same
+        # proposition would differ from it.
+        CheckConstraint(
+            f"(predicate = '{Predicate.HEADS.value}') = (via_seat_id IS NOT NULL)",
+            name="only_heads_names_a_via_seat",
+        ),
         CheckConstraint(
             "(object_id IS NULL) != (literal_value IS NULL)",
             name="exactly_one_of_object_or_literal",
@@ -194,6 +217,11 @@ class FactVersion(Base):
             " AND fact_id !~ '(^|[^a-z0-9])rev[0-9]+'",
             name="fact_id_embeds_no_date_or_revision",
         ),
+        # The target of `published_facts`' composite FK. `publication_id` is already the
+        # primary key, so this costs an index and buys the cross-proposition guarantee.
+        UniqueConstraint(
+            "publication_id", "dataset_id", "fact_id", name="uq_fact_versions_publication_fact"
+        ),
         Index("ix_fact_versions_fact", "dataset_id", "fact_id", "revision"),
     )
 
@@ -218,6 +246,30 @@ class PublishedFact(Base):
     revision: Mapped[int] = mapped_column(Integer, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        # This table had NO constraints at all. The pointer could resolve to a fact_versions
+        # row for a DIFFERENT proposition, or for a different dataset — and SPEC §17.3's
+        # Isolation row requires that "Demo/federal PG and graph data cannot mix".
+        #
+        # The composite FK ties all three columns together, so a pointer can only ever name a
+        # version OF THE SAME FACT in the SAME dataset. That is the guarantee §7.2 rests on:
+        # "an old graph edge can still be explained by its original immutable records" is
+        # meaningless if the pointer can address an unrelated proposition.
+        ForeignKeyConstraint(
+            ["dataset_id"], ["dataset_state.dataset_id"], name="fk_published_facts_dataset"
+        ),
+        ForeignKeyConstraint(
+            ["publication_id", "dataset_id", "fact_id"],
+            [
+                "fact_versions.publication_id",
+                "fact_versions.dataset_id",
+                "fact_versions.fact_id",
+            ],
+            name="fk_published_facts_version_of_the_same_fact",
+        ),
+        CheckConstraint("revision >= 1", name="a_pointer_belongs_to_a_real_revision"),
     )
 
 

@@ -164,7 +164,16 @@ def _assertion(
     return assertion_id
 
 
-def _fact_version(db: Connection, subject_id: str, object_id: str) -> str:
+def _fact_version(
+    db: Connection, subject_id: str, object_id: str, *, fact_id: str | None = None
+) -> str:
+    """Insert a `fact_versions` row, optionally for a NAMED proposition.
+
+    `fact_id` is a parameter because republication means two VERSIONS OF ONE proposition.
+    This helper used to stamp a fresh uuid4 fact_id on every row, which made the
+    republication test point one `published_facts` pointer at two versions of two DIFFERENT
+    facts — and it passed, because `published_facts` had no constraints at all (gov_os-ijv).
+    """
     publication_id = f"urn:publication:{uuid.uuid4()}"
     db.execute(
         text(
@@ -176,7 +185,7 @@ def _fact_version(db: Connection, subject_id: str, object_id: str) -> str:
         {
             "p": publication_id,
             "d": DATASET,
-            "f": f"urn:fact:{uuid.uuid4()}",
+            "f": fact_id or f"urn:fact:{uuid.uuid4()}",
             "s": subject_id,
             "pr": Predicate.OCCUPIES.value,
             "o": object_id,
@@ -420,9 +429,14 @@ def test_a_published_fact_pointer_can_be_updated(db: Connection) -> None:
     """
     person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
     seat = _seat(db, "attorney-general")
-    first = _fact_version(db, person, seat)
-    second = _fact_version(db, person, seat)
+    # BOTH versions name the SAME proposition, which is what republication IS. The composite
+    # FK now enforces it: a pointer can only ever address a version of its own fact, in its
+    # own dataset. Before that constraint existed this test passed while pointing at two
+    # unrelated propositions — so it demonstrated repointing without demonstrating that the
+    # pointer points at the right thing.
     fact_id = "urn:fact:stable"
+    first = _fact_version(db, person, seat, fact_id=fact_id)
+    second = _fact_version(db, person, seat, fact_id=fact_id)
 
     db.execute(
         text(
@@ -763,6 +777,176 @@ def test_the_day_shift_makes_an_ordinary_succession_collide(
     _tenure(db, seat, outgoing, "[2017-01-20,2021-01-20]", end_openness=None)
     with refuses("no_two_substantive_occupants_of_a_singular_seat"):
         _tenure(db, seat, incoming, "[2021-01-20,)")
+
+
+def test_a_pointer_cannot_address_another_proposition(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """**The constraint `published_facts` had none of** (gov_os-ijv).
+
+    A pointer naming fact A resolving to a `fact_versions` row for fact B would make SPEC
+    §7.2's guarantee — "an old graph edge can still be explained by its original immutable
+    records" — meaningless, because the records it resolves to would be about something else.
+
+    The composite FK ties `(publication_id, dataset_id, fact_id)` together, so the pointer and
+    the version must agree on both the proposition and the dataset. SPEC §17.3's Isolation
+    row requires the second half: "Demo/federal PG and graph data cannot mix."
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    seat = _seat(db, "attorney-general")
+    other_version = _fact_version(db, person, seat, fact_id="urn:fact:something-else")
+
+    with refuses("fk_published_facts_version_of_the_same_fact"):
+        db.execute(
+            text(
+                "INSERT INTO published_facts (dataset_id, fact_id, publication_id, revision)"
+                " VALUES (:d, 'urn:fact:mine', :p, 1)"
+            ),
+            {"d": DATASET, "p": other_version},
+        )
+
+
+def test_a_decision_cannot_supersede_one_on_another_assertion(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """gov_os-bwo's second half. The FK targeted `id` alone, so a decision on assertion A
+    could supersede a decision on assertion B — and B's reduction, which queries by
+    `assertion_id`, would never see the override.
+
+    The consequence is subtle and bad: B's standing set would keep including a decision
+    somebody had already reversed, so B would stay published on a decision that no longer
+    stands. Widening the FK to `(id, assertion_id)` makes it referentially impossible.
+    """
+    seat = _seat(db, "attorney-general")
+    one = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    two = _entity(db, EntityType.PERSON, "bbbbbbbb-0000-4000-8000-000000000002")
+    first = _assertion(db, one, Predicate.OCCUPIES, seat)
+    second = _assertion(db, two, Predicate.OCCUPIES, seat)
+
+    def decide(assertion_id: str, decision_id: str, supersedes: str | None) -> None:
+        db.execute(
+            text(
+                "INSERT INTO review_decisions (id, dataset_id, assertion_id, decision,"
+                " decision_actor_id, actor_kind, reason, recorded_at, revision,"
+                " supersedes_decision_id, publication_mode)"
+                " VALUES (:i, :d, :a, 'accept', 'a-human', 'human', 'because', :now, 1, :s,"
+                " 'institutional')"
+            ),
+            {
+                "i": decision_id,
+                "d": DATASET,
+                "a": assertion_id,
+                "now": datetime.now(UTC),
+                "s": supersedes,
+            },
+        )
+
+    decide(first, "dec-1", None)
+    with refuses("fk_review_decisions_supersedes_same_assertion"):
+        decide(second, "dec-2", "dec-1")
+
+
+def test_only_an_accept_may_carry_a_publication_mode(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """gov_os-9oz. The column was NOT NULL, so a `supersede` closing a tenure had to stamp an
+    affirmative publication grant it does not make.
+
+    Either value was wrong: `institutional` and a reducer reading the mode off the latest
+    decision publishes a fact that decision had just ended; `review_only` and the same reducer
+    drops a thirty-year sourced tenure from the institutional view. Nullable with a
+    biconditional means the absence is now a stated fact rather than a forced lie.
+    """
+    seat = _seat(db, "attorney-general")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    assertion_id = _assertion(db, person, Predicate.OCCUPIES, seat)
+
+    def decide(decision: str, mode: str | None, decision_id: str) -> None:
+        db.execute(
+            text(
+                "INSERT INTO review_decisions (id, dataset_id, assertion_id, decision,"
+                " decision_actor_id, actor_kind, reason, recorded_at, revision, publication_mode)"
+                " VALUES (:i, :d, :a, :k, 'a-human', 'human', 'because', :now, 1, :m)"
+            ),
+            {
+                "i": decision_id,
+                "d": DATASET,
+                "a": assertion_id,
+                "k": decision,
+                "m": mode,
+                "now": datetime.now(UTC),
+            },
+        )
+
+    decide("accept", "institutional", "d-ok")
+    decide("supersede", None, "d-also-ok")
+    with refuses("only_an_accept_grants_a_publication_mode"):
+        decide("supersede", "institutional", "d-bad")
+    with refuses("only_an_accept_grants_a_publication_mode"):
+        decide("accept", None, "d-also-bad")
+
+
+def test_only_heads_names_a_via_seat(db: Connection, refuses: Callable[[str], Any]) -> None:
+    """gov_os-bz6's storage half, as a biconditional so neither side can drift.
+
+    `fact_versions` is APPEND-ONLY, so a HEADS row published without its seat could never be
+    corrected — only superseded, with every later fact_id for the same proposition differing
+    from it. And a non-HEADS row carrying one would mean the column's meaning depended on
+    which predicate you happened to be looking at.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    seat = _seat(db, "attorney-general")
+    org = _entity(db, EntityType.ORGANIZATION, "department-of-justice")
+
+    def publish(predicate: str, object_id: str, via_seat: str | None, fact: str) -> None:
+        db.execute(
+            text(
+                "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
+                " predicate, object_id, temporal_kind, valid_from, valid_to, publication_mode,"
+                " revision, via_seat_id)"
+                " VALUES (:p, :d, :f, :s, :pr, :o, 'dated_interval', :vf, :vt, 'institutional',"
+                " 1, :vs)"
+            ),
+            {
+                "p": f"urn:publication:{uuid.uuid4()}",
+                "d": DATASET,
+                "f": fact,
+                "s": person,
+                "pr": predicate,
+                "o": object_id,
+                "vf": date(2021, 1, 20),
+                "vt": date(2025, 1, 20),
+                "vs": via_seat,
+            },
+        )
+
+    publish("HEADS", org, seat, "urn:fact:heads-ok")
+    publish("OCCUPIES", seat, None, "urn:fact:occupies-ok")
+    with refuses("only_heads_names_a_via_seat"):
+        publish("HEADS", org, None, "urn:fact:heads-no-seat")
+    with refuses("only_heads_names_a_via_seat"):
+        publish("OCCUPIES", seat, seat, "urn:fact:occupies-with-seat")
+
+
+def test_an_empty_interval_is_refused(db: Connection, refuses: Callable[[str], Any]) -> None:
+    """SQL:2011 requires a period's end to be strictly greater than its start; the CHECK was
+    `>=` and admitted `[d, d)`.
+
+    An empty interval is not "served for zero days", it is "nothing happened" — a fact that
+    held at no moment. `domain/temporal.py` refuses it too, so a value the application cannot
+    construct is also one the database will not store.
+    """
+    seat = _seat(db, "attorney-general")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    with refuses("end_after_start"):
+        _assertion(
+            db,
+            person,
+            Predicate.OCCUPIES,
+            seat,
+            valid_from=date(2021, 1, 20),
+            valid_to=date(2021, 1, 20),
+        )
 
 
 # ──────────────────────────────────────────────────────────────────────────────

@@ -314,6 +314,37 @@ class Capacity(StrEnum):
     UNKNOWN = "unknown"
 
 
+class ConflictKind(StrEnum):
+    """What KIND of incompatibility a `conflicts` row records. SPEC §5.5.
+
+    This was the only finite discriminator in the claims schema declared as bare text, which
+    the coverage test could not notice because the test only looks for the column names it
+    already knows. A free-text kind would make the review queue unfilterable and let two
+    detectors spell the same condition differently.
+
+    Deliberately narrow: exactly the four conditions the implemented rules can actually
+    detect. Inventing kinds for conditions nothing produces would create a vocabulary whose
+    unused members look like gaps in detection rather than absences of definition.
+    """
+
+    #: Two substantive occupants of a seat whose cardinality is 1. ADR-0016 §3 — the
+    #: database refuses this at publication; the application records it instead of raising.
+    OCCUPANCY_EXCLUSIVITY = "occupancy_exclusivity"
+
+    #: More substantive occupants than the seat's `cardinality` permits. The N>1 case the
+    #: partial EXCLUDE deliberately does not cover, so only the application can find it.
+    CARDINALITY_EXCEEDED = "cardinality_exceeded"
+
+    #: Two literal-valued assertions asserting different values of the same status over
+    #: overlapping time — e.g. one source saying a seat is vacant while another names an
+    #: occupant.
+    CONTRADICTORY_LITERAL = "contradictory_literal"
+
+    #: A cycle in a predicate the registry marks acyclic (SPEC §4). Two sources disagreeing
+    #: about which body contains which, rather than one source being wrong.
+    PREDICATE_CYCLE = "predicate_cycle"
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Temporal — SPEC §6
 # ──────────────────────────────────────────────────────────────────────────────

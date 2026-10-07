@@ -42,6 +42,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from catalyst_spine.domain.enums import (
     ActorKind,
     ClaimKind,
+    ConflictKind,
     DecisionKind,
     EndOpenness,
     Predicate,
@@ -94,10 +95,15 @@ def _temporal_columns_check(table: str) -> tuple[CheckConstraint, ...]:
             """,
             name=f"{table}_temporal_shape_matches_its_kind",
         ),
-        # ADR-0009: CHECK (valid_to IS NULL OR valid_to >= valid_from)
+        # STRICTLY greater, matching SQL:2011. Its editors: "the period end time must be
+        # greater than its period start time; in fact, declaring a period definition in a
+        # table implies a table constraint that enforces this property" (Kulkarni & Michels,
+        # SIGMOD Record 41(3)). This was `>=`, which admitted the EMPTY interval `[d, d)` —
+        # a fact that held at no moment, which is not a representable institutional state.
+        # `domain/temporal.py` refuses it too, so both halves now agree.
         CheckConstraint(
-            "valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from",
-            name=f"{table}_end_not_before_start",
+            "valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from",
+            name=f"{table}_end_after_start",
         ),
         # ADR-0009's open-interval trap, closed at the storage layer. An open end is
         # `valid_to IS NULL` plus an `end_openness`, NEVER a far-future date — a
@@ -389,12 +395,23 @@ class ReviewDecision(Base):
     policy_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     policy_version: Mapped[str | None] = mapped_column(Text, nullable=True)
     checks: Mapped[JsonArray] = mapped_column(JSONB, nullable=False, server_default="[]")
-    publication_mode: Mapped[str] = mapped_column(Text, nullable=False)
+
+    #: NULLABLE, and set exactly when the decision is an `accept`. It was NOT NULL, which
+    #: forced a `supersede` closing a tenure to stamp an affirmative publication grant it
+    #: does not make — so a reducer reading "the mode on the latest decision" would either
+    #: publish a fact the decision had just ended, or drop a thirty-year sourced tenure from
+    #: the institutional view. `PublicationMode` has no non-publishing member, and adding one
+    #: would mean inventing a vocabulary entry to paper over a nullability bug.
+    publication_mode: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     __table_args__ = (
         enum_check("review_decisions", "decision", DecisionKind),
         enum_check("review_decisions", "actor_kind", ActorKind),
-        enum_check("review_decisions", "publication_mode", PublicationMode),
+        enum_check("review_decisions", "publication_mode", PublicationMode, nullable=True),
+        CheckConstraint(
+            f"(decision = '{DecisionKind.ACCEPT.value}') = (publication_mode IS NOT NULL)",
+            name="only_an_accept_grants_a_publication_mode",
+        ),
         CheckConstraint(
             f"""
             actor_kind <> '{ActorKind.POLICY_SERVICE.value}'
@@ -408,6 +425,20 @@ class ReviewDecision(Base):
         CheckConstraint(
             "supersedes_decision_id IS NULL OR supersedes_decision_id <> id",
             name="a_decision_does_not_supersede_itself",
+        ),
+        # A decision may only supersede one on the SAME assertion, enforced by widening the
+        # foreign key rather than by a trigger. Previously the FK targeted `id` alone, so a
+        # decision on assertion A could supersede a decision on assertion B — and B's
+        # reduction, which queries by `assertion_id`, would never see the override. The
+        # standing set would silently include a decision someone had already reversed.
+        #
+        # `(id, assertion_id)` is trivially unique because `id` is the primary key, so the
+        # extra UNIQUE costs an index and buys a referential guarantee.
+        UniqueConstraint("id", "assertion_id", name="uq_review_decisions_id_assertion"),
+        ForeignKeyConstraint(
+            ["supersedes_decision_id", "assertion_id"],
+            ["review_decisions.id", "review_decisions.assertion_id"],
+            name="fk_review_decisions_supersedes_same_assertion",
         ),
         Index("ix_review_decisions_assertion", "dataset_id", "assertion_id", "recorded_at"),
     )
@@ -447,6 +478,7 @@ class Conflict(Base):
         ForeignKeyConstraint(
             ["dataset_id"], ["dataset_state.dataset_id"], name="fk_conflicts_dataset"
         ),
+        enum_check("conflicts", "conflict_kind", ConflictKind),
         Index(
             "ix_conflicts_unresolved",
             "dataset_id",

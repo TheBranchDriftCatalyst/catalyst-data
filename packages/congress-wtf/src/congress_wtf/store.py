@@ -33,7 +33,7 @@ from typing import Any, Protocol, runtime_checkable
 import zstandard
 
 #: Below this, compression costs more than it saves.
-COMPRESS_THRESHOLD_BYTES = 1024
+COMPRESS_THRESHOLD_BYTES = 4096
 
 
 def cas_key(digest: str, *, compressed: bool) -> str:

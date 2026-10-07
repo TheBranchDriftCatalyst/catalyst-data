@@ -125,12 +125,30 @@ class DatedInterval:
                 f"Got valid_from={self.valid_from!r}, start_openness={self.start_openness!r}."
             )
         # ADR-0009: CHECK (valid_to IS NULL OR valid_to >= valid_from)
-        if (
-            self.valid_from is not None
-            and self.valid_to is not None
-            and self.valid_to < self.valid_from
-        ):
-            raise TemporalError(f"valid_to {self.valid_to} precedes valid_from {self.valid_from}")
+        # STRICTLY greater, matching SQL:2011. The standard's own editors: "For a given row,
+        # the period end time must be greater than its period start time; in fact, declaring
+        # a period definition in a table implies a table constraint that enforces this
+        # property" (Kulkarni & Michels, SIGMOD Record 41(3)).
+        #
+        # An empty interval `[d, d)` is a fact that was never in effect at any moment, which
+        # is not a representable institutional state — not "served for zero days" but
+        # "nothing happened". The honest encoding of "served only on day d" is `[d, d+1)`.
+        # The database CHECK previously admitted it (`>=`), so this closes both halves.
+        if self.valid_from is not None and self.valid_to is not None:
+            # TWO distinct messages for two distinct mistakes. An inverted interval is a
+            # transposition; an empty one is a misunderstanding of the half-open bound. One
+            # shared message made the second read like the first and cost a reader the hint
+            # that actually helps.
+            if self.valid_to < self.valid_from:
+                raise TemporalError(
+                    f"valid_to {self.valid_to} precedes valid_from {self.valid_from}"
+                )
+            if self.valid_to == self.valid_from:
+                raise TemporalError(
+                    f"[{self.valid_from}, {self.valid_to}) is empty — a fact that held at no "
+                    f"moment. To record a single day, end it on the FOLLOWING day: the upper "
+                    f"bound is exclusive."
+                )
         for bound in (self.valid_from, self.valid_to):
             if bound is not None and bound >= MAX_QUERYABLE_DATE:
                 raise TemporalError(
