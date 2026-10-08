@@ -88,3 +88,55 @@ def enum_check(
     # and in every constraint-violation message a developer would have to read. Caught by
     # tests/test_models.py, which looks the constraint up by its expected name.
     return CheckConstraint(predicate, name=f"{column}_enum")
+
+
+def recorded_position_check(table: str) -> CheckConstraint:
+    """`RECORDED_POSITION`'s TWO-LEVEL literal vocabulary, closed in the database.
+
+    `literal_value` is bare `Text` with no CHECK tying it to the asserting predicate's
+    `literal_enum` — an open finding, and the reason `OccupancyStatus`' members are pinned
+    by a test rather than by the schema. This constraint does NOT close that gap in
+    general; it closes it for ONE predicate, which is the one whose vocabulary is being
+    added. The alternative was shipping a closed vocabulary with nothing but a Python enum
+    behind it, and this repo has the receipts for what that is worth: `OccupancyStatus.
+    UNKNOWN` and `Capacity.ACTING` were both deletable with zero test failures.
+
+    GENERATED from `PositionKind`, never retyped, for `enum_check`'s reason: a CHECK that
+    has drifted from its enum is worse than no CHECK in both directions.
+
+    NOT registered in `ENUM_BACKED_COLUMNS`. That registry means "this column admits
+    exactly this enum's values", which `literal_value` does not — it admits every literal
+    vocabulary in the system, and `test_the_generated_sql_matches_the_python_enum_member_
+    for_member` would read the predicate name and the prefix as enum members and fail.
+
+    THREE ARMS, and each is load-bearing:
+
+    - `predicate <> 'RECORDED_POSITION'` — every other predicate's literal is untouched.
+      A constraint that tried to close them all would have to know each one's enum, which
+      is the general fix this is deliberately not.
+    - `literal_value IS NULL` — the schema constrains only that exactly ONE of
+      `object_id` / `literal_value` is set, never WHICH (the collision route
+      `fact_identity` closes by hashing the tag). A mis-shaped entity-valued
+      `RECORDED_POSITION` row is therefore storable and must stay addressable; refusing it
+      here would strand it instead of closing a vocabulary, and there is no literal on it
+      to close.
+    - the two-level arm — a bare `PositionKind` member, or the candidate prefix followed
+      by a NON-BLANK display string. `btrim(...) <> ''` is what refuses
+      `candidate_selection:` and `candidate_selection:   `: a selection with no candidate
+      asserts that a member chose someone, and `fact_versions` is append-only, so such a
+      row could only ever be superseded.
+
+    No `LIKE` and no `%`. Under a pyformat DBAPI a literal `%` in DDL is a format escape,
+    so `substr`/length arithmetic is used instead — both offsets derived from the prefix
+    rather than written as magic numbers.
+    """
+    prefix = enums.CANDIDATE_SELECTION_PREFIX
+    closed = ", ".join(f"'{value}'" for value in enums.CLOSED_POSITION_VALUES)
+    return CheckConstraint(
+        f"predicate <> '{enums.Predicate.RECORDED_POSITION.value}'"
+        f" OR literal_value IS NULL"
+        f" OR literal_value IN ({closed})"
+        f" OR (substr(literal_value, 1, {len(prefix)}) = '{prefix}'"
+        f" AND btrim(substr(literal_value, {len(prefix) + 1})) <> '')",
+        name="a_recorded_position_names_a_closed_position",
+    )

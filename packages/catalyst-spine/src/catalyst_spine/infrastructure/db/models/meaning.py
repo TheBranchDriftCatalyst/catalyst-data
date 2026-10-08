@@ -47,7 +47,10 @@ from catalyst_spine.domain.enums import (
     TemporalKind,
 )
 from catalyst_spine.infrastructure.db.base import Base, JsonObject
-from catalyst_spine.infrastructure.db.constraints import enum_check
+from catalyst_spine.infrastructure.db.constraints import (
+    enum_check,
+    recorded_position_check,
+)
 from catalyst_spine.infrastructure.db.models.claims import (
     MAX_QUERYABLE_DATE_SQL,
     _temporal_columns_check,
@@ -289,6 +292,9 @@ class FactVersion(Base):
             "(object_id IS NULL) != (literal_value IS NULL)",
             name="exactly_one_of_object_or_literal",
         ),
+        # The one literal vocabulary this schema closes. See
+        # `constraints.recorded_position_check` for why it is scoped to one predicate.
+        recorded_position_check("fact_versions"),
         *_temporal_columns_check("fact_versions"),
         # POSTGRES_PROJECTION.md §2: a fact_id must not embed a revision or a timestamp.
         # Checked structurally — a fact_id that changes when a revision changes would

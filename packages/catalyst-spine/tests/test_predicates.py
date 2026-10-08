@@ -22,6 +22,8 @@ import pytest
 
 from catalyst_spine.domain import enums
 from catalyst_spine.domain.enums import (
+    CANDIDATE_SELECTION_PREFIX,
+    CLOSED_POSITION_VALUES,
     Capacity,
     CardinalityOpenness,
     EndOpenness,
@@ -29,10 +31,14 @@ from catalyst_spine.domain.enums import (
     LeadershipKind,
     LifecycleStatus,
     OccupancyStatus,
+    PositionKind,
+    PositionValueError,
     Predicate,
     SourceKind,
     StartOpenness,
     TemporalKind,
+    format_position,
+    parse_position,
 )
 from catalyst_spine.domain.predicates import (
     PREDICATES,
@@ -791,3 +797,187 @@ def test_the_openness_discriminators_keep_their_distinct_reasons() -> None:
         "fixed_basis_unretrieved",
         "unknown",
     }
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The recorded-position vocabulary — ADR-0018 §0 brings current voting in scope
+#
+# `PositionKind` is CLOSED, two-level, and reaches the database through
+# `assertions.literal_value` / `fact_versions.literal_value`. The lesson above applies
+# to it in full — `OccupancyStatus.UNKNOWN` and `Capacity.ACTING` were both deletable
+# with zero test failures, and "naming an enum does not pin its members". These tests
+# pin them, and the generated CHECK (`constraints.recorded_position_check`) is what
+# makes the pin reach the schema rather than stopping at the Python.
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_the_position_vocabulary_is_closed_and_its_members_are_pinned() -> None:
+    """Every member, by value, and each distinction is a claim someone could collapse.
+
+    - `PRESENT` versus `NOT_VOTING`. Answering `Present` counts for a QUORUM; `Not Voting`
+      does not. Folding either into the other deletes a fact about whether the House was
+      able to do business, and both are states the clerk ASSERTED — distinct again from a
+      member who does not appear in the roll at all, who gets no assertion, because
+      absence may only ever withhold.
+    - `AFFIRMATIVE` / `NEGATIVE` rather than `YEA` / `NAY`. The clerk's spelling varies by
+      chamber and by the question put (`Aye`/`No` in the Committee of the Whole,
+      `Yea`/`Nay` on a recorded vote), so an enum over the spellings would make a chamber's
+      house style part of the published vocabulary and put two alphabets into one column.
+    - `CANDIDATE_SELECTION`. Deleting it does not produce a missing value — it produces a
+      SILENT MISREADING. On a Speaker election the House `<vote>` field holds a candidate
+      surname, and roll 2 of the 119th Congress carries `vote-type = YEA-AND-NAY` with
+      candidate names in those elements, so a parser switching on `vote-type` mishandles
+      every Speaker election ever held. Without this member the only representable answers
+      are the four yes/no ones, and `Johnson (LA)` would have to be forced into one.
+    """
+    assert set(enums.values(PositionKind)) == {
+        "affirmative",
+        "negative",
+        "present",
+        "not_voting",
+        "candidate_selection",
+    }
+    # Declaration order, because the generated CHECK lists the closed members in it and a
+    # reshuffle turns a one-line migration diff into a rewrite of the whole value list.
+    assert enums.values(PositionKind) == (
+        "affirmative",
+        "negative",
+        "present",
+        "not_voting",
+        "candidate_selection",
+    )
+    assert PositionKind.PRESENT is not PositionKind.NOT_VOTING
+    assert spec(Predicate.RECORDED_POSITION).literal_enum is PositionKind
+
+
+def test_the_closed_positions_are_the_vocabulary_minus_the_open_one() -> None:
+    """`CLOSED_POSITION_VALUES` is DERIVED, so a sixth closed kind is covered on arrival.
+
+    It is the list the database CHECK's `IN (...)` arm is generated from. Written out as a
+    literal it would silently stop admitting a new member, and the failure would surface as
+    an INSERT rejected with a message naming a constraint rather than the vocabulary.
+    """
+    assert CLOSED_POSITION_VALUES == ("affirmative", "negative", "present", "not_voting")
+    assert PositionKind.CANDIDATE_SELECTION.value not in CLOSED_POSITION_VALUES
+    assert set(CLOSED_POSITION_VALUES) | {PositionKind.CANDIDATE_SELECTION.value} == set(
+        enums.values(PositionKind)
+    )
+
+
+def test_a_candidate_selection_round_trips_its_display_string_verbatim() -> None:
+    """The unresolved string comes back byte-identical — not stripped, folded or normalised.
+
+    `Johnson (LA)` is a surname plus a state hint, and SPEC §3.1 forbids resolving a person
+    by name; `infrastructure/intake/congress_legislators.py` already refuses a row for
+    exactly that reason. So the string stays as the source wrote it. Folding spellings here
+    would merge two facts the source kept apart, which is the same refusal
+    `identifiers.parse()` makes when it declines to case-fold.
+    """
+    for display in ("Johnson (LA)", "Jeffries", "Emmer", "  Leading space", "O'Brien: III"):
+        stored = format_position(PositionKind.CANDIDATE_SELECTION, display)
+        assert stored.startswith(CANDIDATE_SELECTION_PREFIX)
+        assert parse_position(stored) == (PositionKind.CANDIDATE_SELECTION, display)
+
+
+def test_every_closed_position_round_trips_with_no_display_string() -> None:
+    for kind in PositionKind:
+        if kind is PositionKind.CANDIDATE_SELECTION:
+            continue
+        assert format_position(kind) == kind.value
+        assert parse_position(kind.value) == (kind, None)
+
+
+@pytest.mark.parametrize(
+    ("literal_value", "because"),
+    [
+        ("candidate_selection", "names no candidate"),
+        ("candidate_selection:", "non-blank"),
+        ("candidate_selection:   ", "non-blank"),
+        ("affirmative:Johnson", "carries a display string"),
+        ("Yea", "not a PositionKind"),
+        ("Not Voting", "not a PositionKind"),
+        ("", "not a PositionKind"),
+    ],
+)
+def test_a_malformed_position_value_is_refused_rather_than_guessed(
+    literal_value: str, because: str
+) -> None:
+    """RAISED, never defaulted. A parse failure resolving to `NOT_VOTING` would publish
+    "the member did not vote" from a bug — the manufactured absence this project refuses.
+
+    The chamber spellings are in here deliberately: `Yea` and `Not Voting` are the words a
+    naive adapter would store, and they must fail loudly at the boundary rather than land in
+    `literal_value` as a fifth and sixth vocabulary nobody declared.
+    """
+    with pytest.raises(PositionValueError):
+        parse_position(literal_value)
+
+
+def test_a_closed_position_cannot_smuggle_a_display_string() -> None:
+    """The biconditional's other half, asserted because a one-sided guard is half a guard.
+
+    A name on an `AFFIRMATIVE` would be a second place for an unresolved person to live,
+    outside the one the database constrains.
+    """
+    with pytest.raises(PositionValueError, match="carries no display string"):
+        format_position(PositionKind.AFFIRMATIVE, "Johnson (LA)")
+    with pytest.raises(PositionValueError, match="display string"):
+        format_position(PositionKind.CANDIDATE_SELECTION, "   ")
+
+
+def test_a_recorded_position_names_the_question_it_was_recorded_on() -> None:
+    """`proceeding_item` is REQUIRED, and the reason is IDENTITY rather than completeness.
+
+    A chamber routinely puts several questions on one measure on one day — a procedural
+    motion and final passage both on H.R. 3944. SPEC §7.2's fact identity covers subject,
+    predicate, value, qualifiers and temporal extent, and the temporal form here is
+    `observed_on`, so without the question two of that day's roll calls a member voted the
+    same way on collapse into ONE `fact_id` — and `published_facts`' one-pointer-per-fact
+    then lets the second clobber the first.
+
+    FOUND BY REASONING, NOT BY A FAILURE: nothing else in the suite constrains this
+    predicate's qualifiers, so dropping the requirement breaks no other test — the same
+    shape of hole `test_heads_requires_its_via_seat_in_the_registry` records for `HEADS`.
+    """
+    entry = spec(Predicate.RECORDED_POSITION)
+    assert "proceeding_item" in entry.required_qualifiers
+    assert "proceeding_item" in entry.allowed_qualifiers
+    # The qualifier holds a ProceedingItem URN, validated as an identifier rather than
+    # against a closed list — `via_seat`'s precedent, and why it is absent from the
+    # qualifier-vocabulary map.
+    assert "proceeding_item" not in QUALIFIER_VOCABULARIES
+
+
+def test_a_recorded_position_is_an_observation_and_can_never_be_an_interval() -> None:
+    """A vote is an act at a point in time. There is no interval reading of it.
+
+    The consequence is load-bearing in both directions: `OBSERVED_ON`-only is exactly what
+    `domain/intake.admissible_predicates()` keys on, so a clerk's roll-call row is
+    admissible at intake as a `reported_observation` (ADR-0014 G6) — and `DATED_INTERVAL`
+    being absent is what stops "recorded on this date" ever becoming "held this position
+    from this date", the same promotion SPEC §6.1 refuses for rosters.
+    """
+    entry = spec(Predicate.RECORDED_POSITION)
+    assert entry.temporal_forms == frozenset({TemporalKind.OBSERVED_ON})
+    assert TemporalKind.DATED_INTERVAL not in entry.temporal_forms
+    assert Predicate.RECORDED_POSITION in admissible_predicates()
+    assert not entry.derived_only
+
+
+def test_a_recorded_position_needs_the_chambers_own_record() -> None:
+    """An aggregate cannot establish an individual position.
+
+    A scraped tally page and a third-party vote dataset are both facts ABOUT a roll call;
+    neither says how a NAMED member was recorded. `MANUAL_ENTRY` is excluded for SPEC §5.1's
+    reason — a manual claim must not pretend to be an official record.
+    """
+    required = spec(Predicate.RECORDED_POSITION).required_source_kinds
+    assert required == frozenset(
+        {
+            SourceKind.CONGRESSIONAL_RECORD,
+            SourceKind.OFFICIAL_PUBLICATION,
+            SourceKind.OFFICIAL_API,
+        }
+    )
+    assert SourceKind.MANUAL_ENTRY not in required
+    assert SourceKind.PUBLIC_DATASET not in required

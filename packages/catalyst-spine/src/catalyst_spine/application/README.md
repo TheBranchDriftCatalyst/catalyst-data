@@ -1,30 +1,47 @@
 # application
 
-Three modules. `command_boundary.py` owns **the command boundary** — everything that changes
+Four modules. `command_boundary.py` owns **the command boundary** — everything that changes
 authoritative state goes through `execute()` — `publication.py` is SPEC §9.2 step 4, the
 R1 publication pass that `execute()` runs between the command body and revision allocation,
-and `intake.py` is a command BODY: the writer for one source-intake batch.
+and `intake.py` and `review.py` are command BODIES: the writer for one source-intake batch,
+and the writer for one SPEC §5.4 review decision.
+
+**Those two bodies are the whole input side of the system, and until `review.py` existed the
+second half was missing.** Intake lands every assertion `pending` and says so; assessment is
+derived from accepted decisions, publication publishes only accepted facts, and the canonical
+read API serves only published facts — so `published_facts` was empty for every input the
+system could be given. `CommandKind.RECORD_DECISION` was a bare enum member with no handler,
+and `review_decisions` was read by `publication.py` and written by nothing outside tests.
 
 SPEC §9.1 requires seed import, manual editing, fixture replay, later ingestion, and
 tool-driven writes to all call the same typed service. **`intake.py` is the first production
-caller**, reached from `spine intake <source> --snapshot <dir>`. `spine seed apply` still
-exits with a not-implemented message, the HTTP surface exposes only the three health
-endpoints and `/v1/projection-status` (all reads), and `catalyst_spine.adapters` is an empty
-package.
+caller**, reached from `spine intake <source> --snapshot <dir>`; `review.py` is the second,
+reached from `spine decide <assertion-id> --decision … --reason … --actor …`. `spine seed
+apply` still exits with a not-implemented message, the HTTP surface exposes only the three
+health endpoints and `/v1/projection-status` (all reads) — a decision-writing endpoint is a
+separate architectural question (ADR-0013 §5) and deliberately not opened here — and
+`catalyst_spine.adapters` is an empty package.
 
 What is checkable today: the only `INSERT` statements anywhere in the spine's source are in
 this package — two in `command_boundary.py` (`domain_events` and `command_receipts`), the
 canonical-publication writes in `publication.py` (`fact_versions`, `published_facts`,
-`published_tenures`, `publication_findings`), and five in `intake.py` (`entities`,
-`external_identifiers`, `evidence_records`, `assertions`, `assertion_evidence`) — and no
-spine code opens a Neo4j write at all.
+`published_tenures`, `publication_findings`), five in `intake.py` (`entities`,
+`external_identifiers`, `evidence_records`, `assertions`, `assertion_evidence`) and one in
+`review.py` (`review_decisions`) — and no spine code opens a Neo4j write at all.
+`review.py` issues **no `UPDATE` and no `DELETE` at all**, which is the mechanism rather than
+the backstop: `review_decisions` is append-only by trigger, so a changed mind is a new
+decision carrying `supersedes_decision_id`, and
+`packages/catalyst-spine/tests/test_review.py` asserts the absence from the module's own AST
+rather than from a grep over its prose.
 
-"No adapter writes canonical tables directly" now holds **structurally** for the one writer
-that exists rather than for want of a writer. `intake.py` takes an already-parsed
+"No adapter writes canonical tables directly" now holds **structurally** for both writers
+that exist rather than for want of a writer. `intake.py` takes an already-parsed
 `IntakeBatch` VALUE and runs inside `execute()`'s transaction; the file reading and the
-digest verification live in `infrastructure/intake/`, which this package does not import. It
-is still only the import contract below that *enforces* anything, and it covers this package
-only.
+digest verification live in `infrastructure/intake/`, which this package does not import.
+`review.py` takes a `DecisionProposal` VALUE for the same reason, and reads the assertion's
+`claim_kind` from storage rather than from the caller so SPEC §5.2's publishability gate runs
+against what the assertion actually is. It is still only the import contract below that
+*enforces* anything, and it covers this package only.
 
 ## What the boundary owns
 

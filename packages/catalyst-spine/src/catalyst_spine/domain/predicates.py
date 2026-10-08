@@ -42,6 +42,7 @@ from catalyst_spine.domain.enums import (
     LeadershipKind,
     LifecycleStatus,
     OccupancyStatus,
+    PositionKind,
     Predicate,
     SourceKind,
     TemporalKind,
@@ -79,6 +80,21 @@ _ESTABLISHING_INSTRUMENT = frozenset(
         SourceKind.STATUTE,
         SourceKind.EXECUTIVE_ORDER,
         SourceKind.REGULATION,
+    }
+)
+
+#: The only things that establish how a NAMED MEMBER was recorded on a question: the
+#: chamber's own roll-call publication, or the official API that serves it.
+#: `OFFICIAL_WEB_PAGE` and `PUBLIC_DATASET` are deliberately absent — a scraped tally page
+#: and a third-party vote dataset are both aggregates ABOUT a roll call, and an aggregate
+#: cannot establish an individual position. `MANUAL_ENTRY` is absent for SPEC §5.1's
+#: reason: a hand-typed vote "pretending to be an official record" is the one shape a
+#: manual claim may not take.
+_RECORDED_VOTE_SOURCE = frozenset(
+    {
+        SourceKind.CONGRESSIONAL_RECORD,
+        SourceKind.OFFICIAL_PUBLICATION,
+        SourceKind.OFFICIAL_API,
     }
 )
 
@@ -840,6 +856,104 @@ _REGISTRY: dict[Predicate, PredicateSpec] = {
             "Shipping an unconstrained literal column in the meantime is how a free-text "
             "status field gets in, so `PredicateSpec` refuses the combination of "
             "admissible and no literal enum."
+            "\n\n"
+            "WHAT DID CHANGE: this predicate now maps to `spine.proceeding.resolved.v1` in "
+            "`application/publication.EVENT_TYPE_BY_PREDICATE` instead of to `None`. A "
+            "chamber resolving a measure IS a change in institutional state, and the event "
+            "decision is independent of admissibility — `admissible` gates what a SUBMITTER "
+            "may assert, while the event map is consulted when a PUBLISHED fact changes. "
+            "Deciding the event type now is the cheap half and it is the half that is "
+            "expensive to retrofit: `domain_events` is append-only and ordered, so a "
+            "disposition published under `None` could never be announced retroactively. "
+            "The outcome vocabulary stays deferred, so nothing can publish one yet — a "
+            "declared emptiness, not a silent one."
+        ),
+    ),
+    Predicate.RECORDED_POSITION: PredicateSpec(
+        label="had the recorded position",
+        value_kind=ValueKind.LITERAL,
+        # LITERAL, so `object_types` is EMPTY — `PredicateSpec` refuses a literal-valued
+        # predicate with an entity range, and the schema agrees:
+        # `(object_id IS NULL) != (literal_value IS NULL)` means a literal-valued fact has
+        # no `object_id` to put the question in. The question therefore travels as the
+        # REQUIRED `proceeding_item` qualifier below, which is the shape `HEADS` already
+        # uses for `via_seat` — a second entity the fact is about, named in the registry as
+        # a qualifier rather than as the range.
+        #
+        # WHY THE POSITION IS THE VALUE AND THE QUESTION IS THE QUALIFIER, and not the
+        # reverse: the position is what the two sources of a disputed roll call would
+        # DISAGREE about, and `ConflictKind.CONTRADICTORY_LITERAL` is defined as "two
+        # literal-valued assertions asserting different values of the same status over
+        # overlapping time". With the question in the value and the position in a
+        # qualifier, two sources disagreeing about how a member voted would carry the SAME
+        # literal value, agree by construction, and both publish side by side with nothing
+        # to reconcile them.
+        subject_types=_PERSON,
+        object_types=frozenset(),
+        literal_enum=PositionKind,
+        # OBSERVED_ON ONLY, enforced. A vote is an act at a point in time and never an
+        # interval, so there is no `dated_interval` reading of it to get wrong — and the
+        # consequence is deliberate: `domain/intake.admissible_predicates()` admits exactly
+        # the predicates whose only form is `observed_on`, so a clerk's roll-call row is
+        # admissible at intake as a `reported_observation` (ADR-0014 G6) rather than having
+        # to be promoted by hand.
+        temporal_forms=_OBSERVATION_ONLY,
+        required_source_kinds=_RECORDED_VOTE_SOURCE,
+        evidence_note=(
+            "The chamber's own roll-call record for the question put. The clerk's spelling "
+            "— `Yea`, `Aye`, `Not Voting`, or a candidate surname on a Speaker election — "
+            "stays in the evidence excerpt; `PositionKind` carries the position and the "
+            "excerpt carries the words. A tally, a news report or a whip count is NOT "
+            "evidence of how a named member was recorded: an aggregate cannot establish an "
+            "individual position, and SPEC §5.1 refuses a manual claim that pretends to be "
+            "an official record."
+        ),
+        allowed_qualifiers=_SCOPE_AND_AUTHORITY | {"proceeding_item"},
+        # `proceeding_item` is REQUIRED, and it has to be, for a reason that is about
+        # IDENTITY rather than completeness. A chamber routinely puts several questions on
+        # one measure on one day — a procedural motion and final passage both on H.R. 3944
+        # — and SPEC §7.2's fact identity covers subject, predicate, value, qualifiers and
+        # temporal extent. Without the question, two of that day's roll calls that a member
+        # voted the same way on collapse into ONE `fact_id`, and `published_facts`'
+        # one-pointer-per-fact lets the second clobber the first. The qualifier names the
+        # separately-resolvable ProceedingItem (ADR-0010: "a bill's divided questions"),
+        # which is what makes the two distinct propositions distinct.
+        required_qualifiers=frozenset({"proceeding_item"}),
+        alignment=Alignment(
+            MappingKind.NONE,
+            None,
+            "No standard property means this. `org:memberOf` and the ORG vocabulary model "
+            "membership and posts, not positions taken on a question; and nothing in SKOS "
+            "or ORG has a place for an unresolved candidate name. Exporting this as any "
+            "membership-shaped property would assert a relation to the question rather "
+            "than a position on it.",
+        ),
+        acyclic=False,
+        derived_only=False,
+        admissible=True,
+        note=(
+            "AN ASSERTION, NEVER AN EVENT. `EVENT_TYPE_BY_PREDICATE` maps this to `None` "
+            "deliberately and the mapping is load-bearing: one member's Yea changes no "
+            "published institutional state — what changes state is the chamber's "
+            "disposition, which is `PROCEEDING_OUTCOME` — and the volume is roughly "
+            "220k–300k House rows a year plus ~66k Senate. ADR-0014 Decision 5 already "
+            "refused the generic event type that would carry them, because it 'would emit "
+            "events for actions whose permitted effect is explicitly nil, putting "
+            "non-changes into the domain-change feed'. "
+            "\n\n"
+            "The literal value is TWO-LEVEL (`enums.format_position`): a closed "
+            "`PositionKind` plus, for `CANDIDATE_SELECTION` only, the clerk's UNRESOLVED "
+            "display string. It cannot be a flat enum over the source field, because on a "
+            "Speaker election the House `<vote>` field's range is open — it holds candidate "
+            "surnames, and roll 2 of the 119th carries `vote-type = YEA-AND-NAY` with "
+            "candidate names in it, so a parser switching on `vote-type` mishandles every "
+            "Speaker election. The display string lives in `literal_value` rather than in "
+            "a qualifier because the schema GUARANTEES a literal-valued fact has a "
+            "non-null `literal_value`, and guarantees nothing about qualifier contents: "
+            "`required_qualifiers` is enforced on the intake and validation paths only, "
+            "never on the assertion write path (the same gap `HEADS`/`via_seat` records). "
+            "A candidate selection whose candidate went missing would assert that a member "
+            "chose someone."
         ),
     ),
 }

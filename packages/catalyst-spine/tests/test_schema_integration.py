@@ -40,6 +40,8 @@ from catalyst_spine.domain.enums import (
     EntityType,
     ExclusivityState,
     LifecycleStatus,
+    OccupancyStatus,
+    PositionKind,
     Predicate,
     ProductionMethod,
     PublicationMode,
@@ -2327,3 +2329,164 @@ def test_the_same_finding_cannot_be_stored_twice(db: Connection, refuses) -> Non
     finding_id = _finding(db, assertion_id)
     with refuses("pk_publication_findings"):
         _finding(db, assertion_id, finding_id=finding_id, last=2)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# `RECORDED_POSITION` — the one literal vocabulary the schema closes
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def _recorded_position(db: Connection, subject_id: str, literal_value: str) -> str:
+    """One `RECORDED_POSITION` assertion. `observed_on`, because a vote is a point act."""
+    assertion_id = f"urn:assertion:{uuid.uuid4()}"
+    db.execute(
+        text(
+            "INSERT INTO assertions (id, dataset_id, subject_id, predicate, literal_value,"
+            " temporal_kind, observed_on, asserted_by, production_method, claim_kind,"
+            " qualifiers) VALUES (:i, :d, :s, 'RECORDED_POSITION', :lv, 'observed_on',"
+            " :od, 'test', 'structured_extraction', 'reported_observation', :q)"
+        ),
+        {
+            "i": assertion_id,
+            "d": DATASET,
+            "s": subject_id,
+            "lv": literal_value,
+            "od": date(2025, 9, 18),
+            "q": '{"proceeding_item": "urn:catalyst:gov-os:proceeding_item:us-federal:x"}',
+        },
+    )
+    return assertion_id
+
+
+@pytest.mark.parametrize(
+    "literal_value",
+    ["affirmative", "negative", "present", "not_voting", "candidate_selection:Johnson (LA)"],
+)
+def test_every_well_formed_recorded_position_stores(db: Connection, literal_value: str) -> None:
+    """Both levels of the vocabulary, against a real CHECK.
+
+    The candidate case is the one metadata cannot prove: `Johnson (LA)` contains a space and
+    parentheses, and the constraint has to accept it verbatim — the display string is the
+    clerk's bytes and SPEC §3.1 forbids resolving a person by name, so there is nothing to
+    normalise it into.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-00000000000a")
+    assertion_id = _recorded_position(db, person, literal_value)
+    stored = db.execute(
+        text("SELECT literal_value FROM assertions WHERE id = :i"), {"i": assertion_id}
+    ).scalar_one()
+    assert stored == literal_value, "the display string must survive byte-for-byte"
+
+
+@pytest.mark.parametrize(
+    "literal_value",
+    [
+        "Yea",
+        "Not Voting",
+        "aye",
+        "candidate_selection",
+        "candidate_selection:",
+        "candidate_selection:   ",
+        "",
+    ],
+)
+def test_a_malformed_recorded_position_is_refused(
+    db: Connection, refuses: Callable[[str], Any], literal_value: str
+) -> None:
+    """The closed half is closed BY THE DATABASE, not only by the Python enum.
+
+    `Yea` / `Not Voting` are the clerk's own spellings and are what a naive adapter stores;
+    they are not members of `PositionKind`, and admitting them would put two chambers'
+    house styles into one column as a fifth and sixth undeclared vocabulary.
+
+    `candidate_selection` bare and `candidate_selection:` with nothing after it are the
+    other half: a selection that names no candidate asserts only that a member chose
+    someone. `assertions` is append-only, so such a row could never be corrected.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-00000000000b")
+    with refuses("a_recorded_position_names_a_closed_position"):
+        _recorded_position(db, person, literal_value)
+
+
+def test_another_predicates_literal_is_untouched_by_the_position_check(db: Connection) -> None:
+    """THE CONTROL, and it is not decoration.
+
+    The constraint is scoped to one predicate because `literal_value` carries every literal
+    vocabulary in the system and no CHECK ties it to the asserting predicate's
+    `literal_enum` — an open finding this constraint deliberately does not pretend to fix.
+    A CHECK that forgot its `predicate <>` arm would reject every `VACANCY_STATUS` row in
+    the database, and the message would name a position vocabulary that has nothing to do
+    with the write.
+    """
+    seat = _seat(db, "another-predicate-seat")
+    assertion_id = f"urn:assertion:{uuid.uuid4()}"
+    db.execute(
+        text(
+            "INSERT INTO assertions (id, dataset_id, subject_id, predicate, literal_value,"
+            " temporal_kind, observed_on, asserted_by, production_method, claim_kind)"
+            " VALUES (:i, :d, :s, 'VACANCY_STATUS', :lv, 'observed_on', :od, 'test',"
+            " 'structured_extraction', 'reported_observation')"
+        ),
+        {
+            "i": assertion_id,
+            "d": DATASET,
+            "s": seat,
+            "lv": OccupancyStatus.EXPLICITLY_VACANT.value,
+            "od": date(2025, 9, 18),
+        },
+    )
+    assert (
+        db.execute(
+            text("SELECT literal_value FROM assertions WHERE id = :i"), {"i": assertion_id}
+        ).scalar_one()
+        == OccupancyStatus.EXPLICITLY_VACANT.value
+    )
+
+
+def test_the_predicate_check_admits_the_new_predicate_after_migration(db: Connection) -> None:
+    """The migrated database's `predicate` CHECK must list all 25 members.
+
+    Asserted behaviourally because the two halves are frozen separately: `enum_check`
+    regenerates the MODEL's list from the live enum, while the migration freezes its own
+    copy. `test_the_frozen_migration_vocabularies_match_the_live_enums` compares the texts
+    offline; this proves the DEPLOYED constraint agrees — the gap a model-vs-migration text
+    comparison alone would leave is a migration that was written correctly and never run.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-00000000000c")
+    _recorded_position(db, person, PositionKind.AFFIRMATIVE.value)
+    assert (
+        db.execute(
+            text("SELECT count(*) FROM assertions WHERE predicate = 'RECORDED_POSITION'")
+        ).scalar_one()
+        == 1
+    )
+
+
+@pytest.mark.parametrize("table", ["assertions", "fact_versions"])
+def test_the_migrated_database_carries_the_position_check_on_both_tables(
+    db: Connection, table: str
+) -> None:
+    """BOTH tables, read out of `pg_constraint` rather than inferred from the models.
+
+    `assertions` holds what a submitter claimed and `fact_versions` holds what was
+    published. A vocabulary closed on only one of them would let a value in at intake that
+    publication then refuses — or publish one no submitter could have made. The behavioural
+    tests above exercise `assertions`, because a `fact_versions` row needs a publication to
+    hang off; this proves the migration created the same constraint on the other table
+    instead of leaving the model and the schema to disagree quietly.
+    """
+    definition = db.execute(
+        text(
+            "SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c"
+            " JOIN pg_class t ON t.oid = c.conrelid"
+            " WHERE t.relname = :t AND c.conname ="
+            " 'ck_' || :t || '_a_recorded_position_names_a_closed_position'"
+        ),
+        {"t": table},
+    ).scalar_one()
+    for value in PositionKind:
+        if value is PositionKind.CANDIDATE_SELECTION:
+            continue
+        assert f"'{value.value}'" in definition, f"{table}'s CHECK omits {value.value}"
+    assert "candidate_selection:" in definition
+    assert "btrim" in definition

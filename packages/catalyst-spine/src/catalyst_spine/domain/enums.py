@@ -178,6 +178,13 @@ class Predicate(StrEnum):
     LIFECYCLE_STATUS = "LIFECYCLE_STATUS"
     PROCEEDING_OUTCOME = "PROCEEDING_OUTCOME"
 
+    # A named member's recorded position on a question put. APPENDED, not inserted:
+    # `values()` is declaration order and the generated predicate CHECK is regenerated from
+    # it, so a member landing mid-list would turn a one-line migration into a rewrite of
+    # the whole value list. An ASSERTION and never an event — see
+    # `application/publication.EVENT_TYPE_BY_PREDICATE`.
+    RECORDED_POSITION = "RECORDED_POSITION"
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Claims — SPEC §5.2's four INDEPENDENT dimensions
@@ -343,6 +350,161 @@ class ConflictKind(StrEnum):
     #: A cycle in a predicate the registry marks acyclic (SPEC §4). Two sources disagreeing
     #: about which body contains which, rather than one source being wrong.
     PREDICATE_CYCLE = "predicate_cycle"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Recorded positions — the per-member half of congressional voting
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+class PositionKind(StrEnum):
+    """What a named member's recorded position on a question WAS. The value of a
+    `RECORDED_POSITION` assertion.
+
+    **NOT THE CHAMBER'S SPELLING.** `Aye` / `No` / `Yea` / `Nay` / `Present` /
+    `Not Voting` are the words the House and Senate clerks print, and they differ by
+    chamber and by the kind of question put — `Aye`/`No` on a question decided in the
+    Committee of the Whole, `Yea`/`Nay` on a recorded vote of the House. An enum over the
+    clerk's spellings would make a chamber's house style part of the published vocabulary,
+    and a reader comparing a House position with a Senate one would be comparing two
+    different alphabets. The spellings stay in the evidence record's excerpt, which is
+    where a source's own words belong.
+
+    **THE SOURCE FIELD'S RANGE IS OPEN, AND THAT IS WHY THIS CANNOT BE A FLAT ENUM.**
+    On a Speaker election the House `<vote>` field does not hold a position at all — it
+    holds a CANDIDATE SURNAME (`Johnson (LA)`, `Jeffries`, `Emmer`). Verified: roll 2 of
+    the 119th Congress carries `vote-type = YEA-AND-NAY` and candidate names in the same
+    `<vote>` elements, so a parser that switches on `vote-type` silently mishandles every
+    Speaker election ever held. A closed enum over the field would therefore be false the
+    first time the House elects a Speaker; an OPEN vocabulary over the field would put
+    free text into the published vocabulary. `CANDIDATE_SELECTION` is the third answer:
+    the KIND is closed, and the open part is carried as data rather than as a member.
+
+    TWO LEVELS, and `format_position` / `parse_position` are the only encoding. For the
+    four closed kinds the stored `literal_value` is the member's own value; for
+    `CANDIDATE_SELECTION` it is `candidate_selection:<display>`, where `<display>` is the
+    clerk's string VERBATIM and UNRESOLVED.
+
+    **`CANDIDATE_SELECTION` never carries a spine entity reference.** SPEC §3.1 forbids
+    resolving a person by name, and this repo already refuses a row for exactly that
+    reason (`infrastructure/intake/congress_legislators.py`). `Johnson (LA)` is a surname
+    plus a state hint, not an identifier: it does not say which Johnson, and two members
+    can share a surname in one chamber. So the string is kept as the unresolved display
+    text it is, and resolving it is a separate, evidenced decision that has not been made.
+    """
+
+    #: Yea / Aye / Yes — in favour of the question as put.
+    AFFIRMATIVE = "affirmative"
+
+    #: Nay / No — against the question as put.
+    NEGATIVE = "negative"
+
+    #: Answered `Present`. NOT an absence and NOT an abstention: the member was recorded
+    #: as present and declined to take a side, which counts for a quorum. Collapsing it
+    #: into `NOT_VOTING` would delete the quorum fact.
+    PRESENT = "present"
+
+    #: `Not Voting`. The member is recorded in the roll and no position was recorded for
+    #: them. Distinct from `PRESENT` above and distinct from a member simply being absent
+    #: from the roll — the clerk asserted this, so it is a recorded state rather than an
+    #: inference from a missing row. **Absence may only ever withhold**, so a member who
+    #: does not appear in the roll at all gets no assertion of any kind.
+    NOT_VOTING = "not_voting"
+
+    #: The question was a CHOICE AMONG CANDIDATES rather than a yes/no — a Speaker
+    #: election. Carries the clerk's unresolved display string; see the class docstring.
+    CANDIDATE_SELECTION = "candidate_selection"
+
+
+#: Separates `CANDIDATE_SELECTION` from its unresolved display string in `literal_value`.
+#:
+#: A colon, and the choice is checkable rather than aesthetic: no member value of
+#: `PositionKind` contains one, so `parse_position` can decide which level it is looking at
+#: from the presence of the separator alone, and `split(sep, 1)` leaves every later colon
+#: inside the display string untouched.
+POSITION_SEPARATOR = ":"
+
+#: The literal prefix a candidate selection is stored under. Derived, never retyped.
+CANDIDATE_SELECTION_PREFIX = PositionKind.CANDIDATE_SELECTION.value + POSITION_SEPARATOR
+
+#: The kinds whose stored value is exactly the member value — every kind but the one that
+#: carries a display string. Derived from the enum so a sixth closed kind is covered the
+#: day it is added.
+CLOSED_POSITION_VALUES = tuple(
+    value for value in values(PositionKind) if value != PositionKind.CANDIDATE_SELECTION.value
+)
+
+
+class PositionValueError(ValueError):
+    """A string that is not a well-formed `RECORDED_POSITION` literal value.
+
+    RAISED rather than defaulted. The alternative — returning `NOT_VOTING` for an
+    unparseable value — would publish "the member did not vote" from a parse failure,
+    which is the manufactured-absence failure this project exists to refuse.
+    """
+
+
+def format_position(kind: PositionKind, display: str | None = None) -> str:
+    """The `literal_value` for a recorded position. The ONLY place the encoding is written.
+
+    `display` is REQUIRED for `CANDIDATE_SELECTION` and REFUSED for every other kind — a
+    biconditional, for the reason `only_heads_names_a_via_seat` is one: a candidate
+    selection with no candidate asserts that a member chose someone, which is unfalsifiable
+    and useless, and a display string on an `AFFIRMATIVE` would be a second, unvalidated
+    place for a name to live.
+
+    Blank is refused as well as absent. `"  "` is not a candidate, and a fact published
+    over it would look well-formed forever — `fact_versions` is append-only, so it could
+    only be superseded, never corrected.
+    """
+    if kind is PositionKind.CANDIDATE_SELECTION:
+        if display is None or not display.strip():
+            raise PositionValueError(
+                "a candidate selection must carry the clerk's display string. The House "
+                "`<vote>` field holds a candidate surname on a Speaker election, and a "
+                "selection without it asserts only that the member chose someone."
+            )
+        return f"{CANDIDATE_SELECTION_PREFIX}{display}"
+    if display is not None:
+        raise PositionValueError(
+            f"{kind.value} carries no display string; only "
+            f"{PositionKind.CANDIDATE_SELECTION.value} does. A name here would be a second "
+            f"place for an unresolved person to live, outside the one that is validated."
+        )
+    return kind.value
+
+
+def parse_position(literal_value: str) -> tuple[PositionKind, str | None]:
+    """The inverse of `format_position`. Total on its own output and on nothing else.
+
+    The display string comes back VERBATIM — not stripped, not case-folded, not Unicode
+    normalised. `identifiers.parse()` refuses to case-fold for the same reason and
+    `fact_identity` normalises nothing: two spellings of one name are two strings, and
+    silently folding them here would merge two facts that the source kept apart.
+    """
+    if POSITION_SEPARATOR in literal_value:
+        head, display = literal_value.split(POSITION_SEPARATOR, 1)
+        if head != PositionKind.CANDIDATE_SELECTION.value or not display.strip():
+            raise PositionValueError(
+                f"{literal_value!r} is not a well-formed recorded position. Only "
+                f"{PositionKind.CANDIDATE_SELECTION.value} carries a display string, and "
+                f"it must be non-blank."
+            )
+        return PositionKind.CANDIDATE_SELECTION, display
+    try:
+        kind = PositionKind(literal_value)
+    except ValueError:
+        raise PositionValueError(
+            f"{literal_value!r} is not a PositionKind. The vocabulary is CLOSED: "
+            f"{list(values(PositionKind))}. A chamber spelling (`Yea`, `Aye`, "
+            f"`Not Voting`) is not a value here — it stays in the evidence excerpt."
+        ) from None
+    if kind is PositionKind.CANDIDATE_SELECTION:
+        raise PositionValueError(
+            f"a bare {PositionKind.CANDIDATE_SELECTION.value!r} names no candidate. Store "
+            f"it as {CANDIDATE_SELECTION_PREFIX}<display>."
+        )
+    return kind, None
 
 
 # ──────────────────────────────────────────────────────────────────────────────

@@ -129,12 +129,16 @@ from catalyst_spine.domain.temporal import DatedInterval, Observation, TemporalE
 R1_RULE_ID: Final = "r1_publication"
 R1_RULE_VERSION: Final = "v1"
 
-#: SPEC §9.4's event types, as a TOTAL map over `Predicate`. A published-fact change at a
+#: The feed's event types, as a TOTAL map over `Predicate`. A published-fact change at a
 #: predicate mapped to `None` emits NO event, and that is a DECLARED GAP rather than an
-#: oversight: SPEC §9.4 names eight types, none of which describes a change to a structural
-#: or authority fact, and ADR-0014 Decision 5 is explicit — "**No new `spine.*` event type
-#: is added**" — because a proposed generic type "would emit events for actions whose
-#: permitted effect is explicitly nil, putting non-changes into the domain-change feed".
+#: oversight: SPEC §9.4's eight examples describe no change to a structural or authority
+#: fact, and ADR-0014 Decision 5 refused a proposed generic type because it "would emit
+#: events for actions whose permitted effect is explicitly nil, putting non-changes into
+#: the domain-change feed".
+#:
+#: ONE type is added beyond SPEC §9.4's examples — `PROCEEDING_EVENT`, for a chamber's
+#: disposition of a question. Its justification is at the constant, and the test that bounds
+#: this map enumerates it as a singleton extension so a SECOND addition still fails.
 #:
 #: TOTAL, and `test_every_predicate_has_an_event_decision` asserts it: a predicate added to
 #: the enum and forgotten here must FAIL rather than fall through to "no event", because
@@ -150,6 +154,23 @@ R1_RULE_VERSION: Final = "v1"
 OCCUPANCY_EVENT: Final = "spine.occupancy.changed.v1"
 LEADERSHIP_EVENT: Final = "spine.leadership.changed.v1"
 
+#: A CHAMBER'S DISPOSITION OF A QUESTION — "the House passed H.R. 3944". NOT in SPEC §9.4's
+#: list, which gives "Example event types" and names nothing for a proceeding; added under
+#: the owner's decision that CURRENT congressional voting is in scope (ADR-0018 §0).
+#:
+#: ADR-0014 Decision 5's "**No new `spine.*` event type is added**" is not contradicted by
+#: this, and the distinction is the one Decision 5 itself draws. What it refused was a
+#: generic `spine.institutional_action.recorded.v1` that "would emit events for actions
+#: whose permitted effect is explicitly nil, putting non-changes into the domain-change
+#: feed". A chamber resolving a bill is the opposite of a nil effect: the measure's state
+#: changes, and before this entry `PROCEEDING_OUTCOME` mapped to `None` — so the single
+#: most consequential institutional change Congress produces was classified as something
+#: the public feed does not announce.
+#:
+#: The PER-MEMBER half stays `None`, and that is Decision 5 applied rather than evaded; see
+#: `Predicate.RECORDED_POSITION` below.
+PROCEEDING_EVENT: Final = "spine.proceeding.resolved.v1"
+
 EVENT_TYPE_BY_PREDICATE: Final[Mapping[Predicate, str | None]] = {
     # Occupancy, reported occupancy and vacancy all answer "who holds this seat", so they
     # share one event type — gov_os-9jj names exactly this grouping.
@@ -159,6 +180,8 @@ EVENT_TYPE_BY_PREDICATE: Final[Mapping[Predicate, str | None]] = {
     # Derived leadership and the seat-leads-organisation premise behind it.
     Predicate.HEADS: LEADERSHIP_EVENT,
     Predicate.LEADS: LEADERSHIP_EVENT,
+    # A chamber's disposition of a question IS a change in institutional state.
+    Predicate.PROCEEDING_OUTCOME: PROCEEDING_EVENT,
     # ── No SPEC §9.4 type names a change to any of these. ────────────────────────
     Predicate.COMPONENT_OF: None,
     Predicate.IN_SCOPE: None,
@@ -178,7 +201,18 @@ EVENT_TYPE_BY_PREDICATE: Final[Mapping[Predicate, str | None]] = {
     Predicate.CLASSIFIED_AS: None,
     Predicate.BROADER_THAN: None,
     Predicate.LIFECYCLE_STATUS: None,
-    Predicate.PROCEEDING_OUTCOME: None,
+    # ── `None` BY DECISION, and this one is the decision, not a gap. ─────────────
+    #
+    # A per-member position is an ASSERTION, never an EVENT. One member's Yea changes no
+    # published institutional state — what changes state is the chamber's disposition
+    # above — so an event per position would announce ~220k–300k House rows a year plus
+    # ~66k Senate, none of which is a change anyone can act on. ADR-0014 Decision 5
+    # refused exactly this: a generic type that "would emit events for actions whose
+    # permitted effect is explicitly nil, putting non-changes into the domain-change feed".
+    #
+    # These publications are therefore counted on `PublicationOutcome.unannounced` rather
+    # than silently dropped, which is what keeps "no event" a visible decision.
+    Predicate.RECORDED_POSITION: None,
 }
 
 #: The three verbs a published-fact change can carry. gov_os-9jj: "the 'changed' verb

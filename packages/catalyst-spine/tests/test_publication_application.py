@@ -50,8 +50,9 @@ ORG = "urn:catalyst:gov-os:organization:us-federal:department-of-justice"
 CLOSED = DatedInterval(dt.date(2021, 1, 20), dt.date(2025, 1, 20))
 SOURCED = {SEAT: pub.SeatPolicy(SEAT, 1, CardinalityOpenness.FIXED)}
 
-#: SPEC §9.4's full example list. The map under test may only use names from it — ADR-0014
-#: Decision 5: "**No new `spine.*` event type is added**."
+#: SPEC §9.4's full example list, COPIED FROM THE SPEC AND LEFT ALONE. The constraint it
+#: expresses is external — the feed's vocabulary is the spec's, not the module's — so this
+#: set must keep saying what §9.4 says and nothing else.
 SPEC_EVENT_TYPES = frozenset(
     {
         "spine.seed.applied.v1",
@@ -64,6 +65,23 @@ SPEC_EVENT_TYPES = frozenset(
         "spine.ingestion_batch.recorded.v1",
     }
 )
+
+#: Types beyond §9.4's examples, ENUMERATED ONE BY ONE. A set rather than a relaxed bound:
+#: the test below still fails for anything not literally listed here, so a second addition
+#: has to argue for itself in this file rather than arriving as a side effect.
+#:
+#: SPEC §9.4 introduces its list as "**Example** event types" and names nothing for a
+#: proceeding, so a chamber's disposition of a question had no type to map to and
+#: `PROCEEDING_OUTCOME` mapped to `None` — the single most consequential institutional change
+#: Congress produces, classified as something the public feed does not announce. ADR-0018 §0
+#: brings current congressional voting in scope, and ADR-0014 Decision 5's "no new `spine.*`
+#: event type" refused a DIFFERENT thing on a reason that does not reach this one: a generic
+#: `spine.institutional_action.recorded.v1` whose events would describe "actions whose
+#: permitted effect is explicitly nil". A chamber passing a bill is the opposite of nil.
+#:
+#: The per-member half is NOT here, and that is Decision 5 applied rather than evaded —
+#: `RECORDED_POSITION` maps to `None`; see `test_a_per_member_position_is_never_an_event`.
+EVENT_TYPES_ADDED_BEYOND_THE_SPEC = frozenset({"spine.proceeding.resolved.v1"})
 
 
 def _accept(
@@ -143,27 +161,72 @@ def test_every_predicate_has_an_event_decision() -> None:
 
 
 def test_the_map_invents_no_event_type() -> None:
-    """ADR-0014 Decision 5: "No new `spine.*` event type is added."
+    """The feed's vocabulary is the spec's, plus the additions this file enumerates.
 
     Checked against SPEC §9.4's list rather than against the module's own constants, because
     comparing a constant to itself checks that an f-string is an f-string. The constraint is
-    external: the feed's vocabulary is the spec's.
+    external, and the bound is still a LITERAL ENUMERATION — `EVENT_TYPES_ADDED_BEYOND_THE_
+    SPEC` is a one-member set with its justification attached, so a type that nobody argued
+    for here fails exactly as it did before.
     """
+    permitted = SPEC_EVENT_TYPES | EVENT_TYPES_ADDED_BEYOND_THE_SPEC
     used = {t for t in app.EVENT_TYPE_BY_PREDICATE.values() if t is not None}
-    assert used <= SPEC_EVENT_TYPES, f"invented event types: {sorted(used - SPEC_EVENT_TYPES)}"
+    assert used <= permitted, f"invented event types: {sorted(used - permitted)}"
 
 
-def test_both_announced_families_are_reachable() -> None:
+def test_nothing_was_quietly_added_to_the_spec_list() -> None:
+    """THE GUARD ON THE GUARD. The bound above is only external if its two halves stay apart.
+
+    An addition smuggled into `SPEC_EVENT_TYPES` would read as the spec's own vocabulary and
+    pass every test here while making the external constraint self-referential — which is the
+    failure the docstring above says this file exists to avoid. So the extension set must be
+    DISJOINT from the spec's, and non-empty only for types that are genuinely new.
+    """
+    assert not (SPEC_EVENT_TYPES & EVENT_TYPES_ADDED_BEYOND_THE_SPEC), (
+        "an extension type also appears in SPEC_EVENT_TYPES. If SPEC §9.4 really names it, "
+        "drop it from the extension set; if it does not, the spec copy has drifted."
+    )
+    assert frozenset({app.PROCEEDING_EVENT}) == EVENT_TYPES_ADDED_BEYOND_THE_SPEC, (
+        "the extension set has changed. Every member needs its own recorded reason — "
+        "ADR-0014 Decision 5 is still the default answer, and 'one more seemed fine' is not "
+        "an argument."
+    )
+
+
+def test_every_announced_family_is_reachable() -> None:
     """THE CONTROL. A map of all-`None` satisfies both tests above and announces nothing.
 
-    So at least one predicate must reach each of the two types a published-fact diff can
-    emit, and `OCCUPIES`/`HEADS` are named specifically — those are the two the spine exists
-    to publish, and a map that announced only `VACANCY_STATUS` would be useless.
+    So at least one predicate must reach each type a published-fact diff can emit, and
+    `OCCUPIES`/`HEADS` are named specifically — those are the two the spine exists to publish,
+    and a map that announced only `VACANCY_STATUS` would be useless.
+
+    `PROCEEDING_OUTCOME` is named for the opposite reason: it is the ONLY predicate reaching
+    `PROCEEDING_EVENT`, so if its mapping slipped back to `None` the type would still exist as
+    a constant, still pass the two tests above, and announce nothing — a declared event family
+    that no change can ever reach.
     """
     assert app.EVENT_TYPE_BY_PREDICATE[Predicate.OCCUPIES] == app.OCCUPANCY_EVENT
     assert app.EVENT_TYPE_BY_PREDICATE[Predicate.HEADS] == app.LEADERSHIP_EVENT
+    assert app.EVENT_TYPE_BY_PREDICATE[Predicate.PROCEEDING_OUTCOME] == app.PROCEEDING_EVENT
     announced = {t for t in app.EVENT_TYPE_BY_PREDICATE.values() if t is not None}
-    assert announced == {app.OCCUPANCY_EVENT, app.LEADERSHIP_EVENT}
+    assert announced == {app.OCCUPANCY_EVENT, app.LEADERSHIP_EVENT, app.PROCEEDING_EVENT}
+
+
+def test_a_per_member_position_is_never_an_event() -> None:
+    """`RECORDED_POSITION` maps to `None`, and the `None` is the decision.
+
+    One member's Yea changes no published institutional state — what changes state is the
+    chamber's disposition, which is `PROCEEDING_OUTCOME` — and the volume is roughly
+    220k–300k House rows a year plus ~66k Senate. ADR-0014 Decision 5 refused exactly this
+    shape of type, because it "would emit events for actions whose permitted effect is
+    explicitly nil, putting non-changes into the domain-change feed".
+
+    Asserted rather than left to `test_every_predicate_has_an_event_decision`, which is
+    satisfied by ANY entry including a wrong one. The failure this catches is someone noticing
+    that positions are unannounced and "fixing" it — which would put a quarter of a million
+    rows a year into an ordered feed that every consumer must read without skipping.
+    """
+    assert app.EVENT_TYPE_BY_PREDICATE[Predicate.RECORDED_POSITION] is None
 
 
 def test_an_unannounced_change_reports_its_predicate_rather_than_vanishing() -> None:

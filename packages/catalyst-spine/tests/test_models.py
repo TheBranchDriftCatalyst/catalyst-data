@@ -841,3 +841,97 @@ def test_alembic_ini_pins_no_database_url() -> None:
     ini = (Path(__file__).resolve().parents[1] / "alembic.ini").read_text()
     active = [line for line in ini.splitlines() if line.strip().startswith("sqlalchemy.url")]
     assert not active, f"alembic.ini sets a URL: {active}"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The one literal vocabulary the schema closes — `RECORDED_POSITION`
+#
+# `literal_value` is bare `Text` with no CHECK tying it to the asserting predicate's
+# `literal_enum` (an open finding, and the reason `OccupancyStatus`' members are pinned by
+# a test rather than by the schema). `recorded_position_check` closes it for ONE predicate,
+# and these two tests are what make the closure verifiable: the first proves the SQL is
+# GENERATED from the enum rather than retyped, the second proves the frozen migration says
+# the same thing the live enum does.
+# ──────────────────────────────────────────────────────────────────────────────
+
+#: Both tables carrying `(predicate, literal_value)`.
+_POSITION_CHECK_TABLES = ("assertions", "fact_versions")
+_POSITION_CHECK = "a_recorded_position_names_a_closed_position"
+
+
+def _named_check(table: str, name: str) -> CheckConstraint:
+    for constraint in METADATA.tables[table].constraints:
+        if isinstance(constraint, CheckConstraint) and constraint.name == f"ck_{table}_{name}":
+            return constraint
+    raise AssertionError(f"{table} has no CHECK named ck_{table}_{name}")
+
+
+@pytest.mark.parametrize("table", _POSITION_CHECK_TABLES)
+def test_the_position_value_check_is_generated_from_the_enum(table: str) -> None:
+    """The CHECK must list exactly `PositionKind`'s closed members, in declaration order.
+
+    THE MUTATION THIS CATCHES: deleting a `PositionKind` member. The enum is consumed by
+    nothing else that would fail — `literal_enum` only NAMES it, and naming an enum does not
+    pin its members, which is how `OccupancyStatus.UNKNOWN` and `Capacity.ACTING` were both
+    deletable with zero test failures. With the member gone the generated CHECK quietly stops
+    admitting a value the clerk publishes, and the first symptom is an INSERT rejected with a
+    message naming a constraint rather than the vocabulary.
+
+    `candidate_selection` must NOT appear as a bare `IN (...)` value: it never stands alone,
+    and admitting it bare would admit a selection that names no candidate.
+    """
+    sql = str(_named_check(table, _POSITION_CHECK).sqltext)
+    in_arm = re.search(r"literal_value IN \(([^)]*)\)", sql)
+    assert in_arm is not None, f"no IN(...) arm in: {sql}"
+    listed = tuple(re.findall(r"'([^']+)'", in_arm.group(1)))
+    assert listed == enums.CLOSED_POSITION_VALUES, (
+        f"{table}'s position CHECK lists {listed} but PositionKind's closed members are "
+        f"{list(enums.CLOSED_POSITION_VALUES)}. The CHECK has drifted from the enum."
+    )
+    assert f"'{enums.PositionKind.CANDIDATE_SELECTION.value}'" not in in_arm.group(1)
+    # The open level: the prefix, and a non-blank display string after it.
+    assert f"'{enums.CANDIDATE_SELECTION_PREFIX}'" in sql
+    assert "btrim" in sql, "a blank display string must be refused, not just an absent one"
+    # Scoped to the one predicate whose vocabulary this is. Without this arm the CHECK would
+    # claim authority over every other literal predicate's values, which it does not have.
+    assert f"predicate <> '{enums.Predicate.RECORDED_POSITION.value}'" in sql
+
+
+def test_the_frozen_migration_vocabularies_match_the_live_enums() -> None:
+    """A migration's DDL is FROZEN at its revision and must never import a live value — the
+    rule the baseline learned when it imported a mutability list. So the two are kept in step
+    by this test instead, exactly as `test_the_sql_date_ceiling_matches_the_domain_constant`
+    keeps the date ceiling in step.
+
+    What this catches is the real failure: a 26th `Predicate` member added with no migration.
+    `enum_check` would regenerate both `predicate` CHECKs in the MODELS, every offline test
+    would pass, and a migrated database would then refuse the new predicate at INSERT —
+    model and schema disagreeing, with nothing naming the enum.
+
+    Read as TEXT rather than imported, for the same reason `_ENUMS_SOURCE` is in
+    `test_predicates.py`: importing the migration module would couple this assertion to
+    Alembic's loader, and the point is to read what the frozen file literally says.
+    """
+    source = (
+        migrate.MIGRATIONS_DIR / "versions" / "e4f7a1c92b30_recorded_position_vocabulary.py"
+    ).read_text()
+
+    frozen_predicates = re.search(
+        r"_PREDICATES_AT_THIS_REVISION = \(\s*\*_PREDICATES_BEFORE_THIS_REVISION,\s*"
+        r"_RECORDED_POSITION_AT_THIS_REVISION,\s*\)",
+        source,
+    )
+    assert frozen_predicates, "the revision no longer composes its predicate list as expected"
+    before = re.search(r"_PREDICATES_BEFORE_THIS_REVISION = \((.*?)\)\n", source, re.S)
+    assert before is not None
+    listed = (*re.findall(r'"([^"]+)"', before.group(1)), "RECORDED_POSITION")
+    assert listed == enums.values(enums.Predicate), (
+        f"the migration freezes {listed} but Predicate now declares "
+        f"{list(enums.values(enums.Predicate))}. A predicate was added without a migration: "
+        f"the generated CHECKs in the models have moved and the schema has not."
+    )
+
+    positions = re.search(r"_CLOSED_POSITIONS_AT_THIS_REVISION = \((.*?)\)\n", source, re.S)
+    assert positions is not None
+    assert tuple(re.findall(r'"([^"]+)"', positions.group(1))) == enums.CLOSED_POSITION_VALUES
+    assert f'_CANDIDATE_PREFIX_AT_THIS_REVISION = "{enums.CANDIDATE_SELECTION_PREFIX}"' in source

@@ -53,7 +53,10 @@ from catalyst_spine.domain.enums import (
     TemporalKind,
 )
 from catalyst_spine.infrastructure.db.base import Base, JsonArray, JsonObject
-from catalyst_spine.infrastructure.db.constraints import enum_check
+from catalyst_spine.infrastructure.db.constraints import (
+    enum_check,
+    recorded_position_check,
+)
 
 #: `domain.temporal.MAX_QUERYABLE_DATE`, as a SQL literal. Kept in step by a test
 #: rather than imported, because a CHECK constraint's text is frozen into a migration
@@ -334,6 +337,9 @@ class Assertion(Base):
             "(object_id IS NULL) != (literal_value IS NULL)",
             name="exactly_one_of_object_or_literal",
         ),
+        # The one literal vocabulary this schema closes. See
+        # `constraints.recorded_position_check` for why it is scoped to one predicate.
+        recorded_position_check("assertions"),
         *_temporal_columns_check("assertions"),
         CheckConstraint(
             "supersedes_assertion_id IS NULL OR supersedes_assertion_id <> id",
