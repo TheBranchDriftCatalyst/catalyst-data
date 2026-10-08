@@ -37,6 +37,38 @@ class Settings(BaseSettings):
     # degrades to "source artifact not available" when unset or unreachable.
     artifact_store_url: str = Field(default="")
 
+    # ── PostgreSQL timeouts, in milliseconds. `0` disables one. ──────────────────
+    #
+    # Every authoritative write holds `SELECT ... FOR UPDATE` on a single `dataset_state`
+    # row (SPEC §9.2), so one leaked connection in an open transaction halts every write
+    # and stops the outbox — silently. These were unset.
+    #
+    # Applied through libpq's `options` startup parameter, never a `SET` in a connect
+    # event: a `SET` lands inside psycopg's implicit transaction and the pool's
+    # return-to-pool ROLLBACK reverts it, so the setting is lost on the second checkout
+    # while a smoke test passes. See `infrastructure/db/engine.py` for the measurements.
+    #
+    # THE ORDERING MATTERS AND BOTH FAILURES ARE SILENT. `lock_timeout` must be strictly
+    # below `statement_timeout` or the statement timeout always fires first and "blocked
+    # on a lock" stops being distinguishable from "slow query". `transaction_timeout` must
+    # exceed both the statement and idle timeouts, or PostgreSQL ignores the longer of
+    # them. `check_timeout_ordering` refuses a bad set at engine construction.
+    lock_timeout_ms: int = 5_000
+    statement_timeout_ms: int = 60_000
+    idle_in_transaction_timeout_ms: int = 15_000
+    #: PostgreSQL 17+. An outer backstop above the other two.
+    transaction_timeout_ms: int = 120_000
+
+    #: The migration engine disables `statement_timeout` — a GiST index build on the
+    #: exclusion constraint must be allowed to finish — but keeps a SHORT lock timeout so a
+    #: migration fails fast rather than queueing behind a reader while holding ACCESS
+    #: EXCLUSIVE, which is how a routine deploy becomes an outage.
+    migration_lock_timeout_ms: int = 3_000
+    migration_idle_timeout_ms: int = 60_000
+
+    #: The projector only reads, so it gets a tighter statement budget than the writer.
+    projection_statement_timeout_ms: int = 30_000
+
     @property
     def postgres_dsn(self) -> str:
         return (

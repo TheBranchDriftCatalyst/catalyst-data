@@ -15,8 +15,9 @@ from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
+from catalyst_spine.infrastructure.db.engine import EnginePurpose, create_spine_engine
 from catalyst_spine.settings import settings
 
 #: `.../catalyst_spine/migrations`, inside the package and therefore inside the wheel.
@@ -48,7 +49,7 @@ def current_revision(url: str | None = None) -> str | None:
     database up to date" is about the database. A `/health/ready` probe that answered it
     from the filesystem would report ready against an empty database.
     """
-    engine = create_engine(url or settings.postgres_dsn, pool_pre_ping=True)
+    engine = create_spine_engine(EnginePurpose.MIGRATION, url)
     try:
         with engine.connect() as connection:
             return MigrationContext.configure(connection).get_current_revision()
@@ -104,7 +105,7 @@ def initialise_dataset(dataset_id: str, url: str | None = None) -> tuple[str, bo
     `RETURNING` fires only for the inserting transaction, which is exactly how `minted` is
     known rather than guessed.
     """
-    engine = create_engine(url or settings.postgres_dsn, pool_pre_ping=True)
+    engine = create_spine_engine(EnginePurpose.MIGRATION, url)
     try:
         with engine.begin() as connection:
             inserted = connection.execute(
