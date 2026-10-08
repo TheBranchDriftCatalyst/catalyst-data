@@ -21,11 +21,11 @@ by construction.
 `reduce` answers one mode at a time, so this module calls it per publishing mode and hands the
 accepted set to `publishability.strongest_publishable_mode`.
 
-# TWO FAILURES THAT MUST NOT PROPAGATE, AND THE REASON IS THE SAME
+# THREE FAILURES THAT MUST NOT PROPAGATE, AND THE REASON IS THE SAME
 
 **A whole-dataset pass cannot be allowed to abort on one bad row.** The read set is every
 assertion in the dataset (SPEC §7.4: "recompute the domain fact set within the PostgreSQL command
-transaction"). Both of the calls above raise on inputs the database happily stores:
+transaction"). All three of the calls below raise on inputs the database happily stores:
 
 - `assessment.reduce` raises `AmbiguousDecisionSet` when standing decisions contradict and neither
   supersedes the other — deliberately, because SPEC §5.5 forbids an arbitrary tiebreak. But
@@ -35,10 +35,23 @@ transaction"). Both of the calls above raise on inputs the database happily stor
 - `publishability.require_admissible` raises when a stored accept names a mode its `claim_kind`
   may not reach — which is a real upstream defect worth reporting, not worth refusing every
   unrelated write for.
+- `fact_identity.fact_id` raises `HeadsSeatMissing` when a HEADS proposition names no seat, so that
+  two derivations through different seats cannot collapse into one `fact_id`. The guard is right
+  and stays. But `assertions` has NO `via_seat_id` column, its `predicate` CHECK admits `HEADS`,
+  and `PREDICATES[HEADS].required_qualifiers` is enforced in `domain/intake.py` and
+  `domain/validation.py` — never on the assertion write path. **Verified: one stored, accepted
+  HEADS assertion with no `via_seat` qualifier made every command in that dataset fail.** Same
+  outage, a different cause.
 
 So each is caught PER ASSERTION, recorded as a `Finding`, and the assertion does not publish.
-Withholding is the correct outcome in both cases and it is the default direction of the whole
-system — a contradictory decision set should not produce a published fact.
+Withholding is the correct outcome in all three cases and it is the default direction of the whole
+system — a contradictory decision set should not produce a published fact, and neither should a
+leadership claim that cannot say which seat it runs through.
+
+Each catch names ONE exception type, and the narrowness is load-bearing. `HeadsSeatMissing` is a
+subclass of `FactIdentityError` precisely so that catching it does not also absorb a blank subject,
+a float qualifier or an unknown predicate — a broad catch here would turn the next unrelated defect
+into a silent finding, which is the worst failure mode arriving by a slower route.
 
 **A finding is a result, not an absence.** `PublicationPlan.has_content` is true when there are
 findings even with no desired facts, so a pass whose only output is discovered problems still
@@ -95,6 +108,12 @@ class FindingKind(StrEnum):
     #: evaluated for it. Carried as a finding AS WELL AS on the row, because the row says "not
     #: evaluated" and the queue is what gets someone to source the missing cardinality.
     EXCLUSIVITY_NOT_EVALUATED = "exclusivity_not_evaluated"
+
+    #: A HEADS assertion carries no usable `via_seat` qualifier, so no `fact_id` can be minted for
+    #: it. Remedy: supply the seat on the assertion, or fix the derivation that produced it without
+    #: one. A DIFFERENT remedy from `INADMISSIBLE_MODE` — that one is a decision to fix, this one
+    #: is a missing field on the claim — which is the test for whether two findings share a kind.
+    HEADS_SEAT_MISSING = "heads_seat_missing"
 
 
 @dataclass(frozen=True, slots=True)
@@ -306,15 +325,34 @@ def plan(
             # is not a finding.
             continue
 
-        fact = _desired_fact(
-            dataset_id=dataset_id,
-            row=row,
-            mode=chosen,
-            read_set=read_set,
-            seat_policies=seat_policies,
-            rule_id=rule_id,
-            rule_version=rule_version,
-        )
+        try:
+            fact = _desired_fact(
+                dataset_id=dataset_id,
+                row=row,
+                mode=chosen,
+                read_set=read_set,
+                seat_policies=seat_policies,
+                rule_id=rule_id,
+                rule_version=rule_version,
+            )
+        except fact_identity.HeadsSeatMissing as exc:
+            # CAUGHT PER ASSERTION, and `HeadsSeatMissing` ONLY. `assertions` has no
+            # `via_seat_id` column and `required_qualifiers` is enforced on the intake and
+            # validation paths rather than on the assertion write path, so a stored HEADS
+            # assertion with no seat is a row the database happily holds — and propagating
+            # would abort every command in the dataset over it.
+            #
+            # The base `FactIdentityError` is deliberately NOT caught. A blank subject, a
+            # float qualifier or an unknown predicate is a different defect, and catching the
+            # parent class here would convert the next one of those into a silent finding.
+            findings.append(
+                Finding(
+                    kind=FindingKind.HEADS_SEAT_MISSING,
+                    assertion_id=row.assertion_id,
+                    detail=str(exc),
+                )
+            )
+            continue
         desired.append(fact)
         if fact.exclusivity_actionable:
             # Recorded on the row AND in the queue. The row makes a reader able to see that this

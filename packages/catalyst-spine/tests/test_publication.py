@@ -22,6 +22,7 @@ from collections.abc import Mapping
 
 import pytest
 
+from catalyst_spine.domain import fact_identity
 from catalyst_spine.domain import publication as pub
 from catalyst_spine.domain.assessment import (
     CONFLICT_CHECK,
@@ -30,6 +31,7 @@ from catalyst_spine.domain.assessment import (
     DecisionRecord,
     ReadSet,
 )
+from catalyst_spine.domain.commands import PayloadError
 from catalyst_spine.domain.enums import (
     ActorKind,
     CardinalityOpenness,
@@ -104,6 +106,37 @@ def _row(
         qualifiers=qualifiers,
         temporal=temporal,
         claim_kind=claim_kind,
+    )
+
+
+def _heads(
+    assertion_id: str,
+    *,
+    via_seat_id: str | None = SEAT,
+    seat_qualifier: str | None = SEAT,
+    subject: str = PERSON,
+) -> pub.AssertionRow:
+    """A derived leadership claim. The only predicate that may name a `via_seat_id`.
+
+    The seat is settable in BOTH spellings independently, because the two are separately
+    reachable: `assertions` stores it as the `via_seat` qualifier (`PREDICATES[HEADS].
+    required_qualifiers`) while `fact_versions` stores it as a column, and the application
+    boundary lifts one onto the other. Holding them apart here is what lets a test say which
+    one it is about.
+    """
+    qualifiers: dict[str, object] = {"leadership_kind": "executive_head"}
+    if seat_qualifier is not None:
+        qualifiers["via_seat"] = seat_qualifier
+    return pub.AssertionRow(
+        assertion_id=assertion_id,
+        subject_id=subject,
+        predicate=Predicate.HEADS,
+        value_kind=ValueKind.ENTITY,
+        value=ORG,
+        qualifiers=qualifiers,
+        temporal=CLOSED,
+        claim_kind=ClaimKind.INSTITUTIONAL_EVENT,
+        via_seat_id=via_seat_id,
     )
 
 
@@ -491,3 +524,104 @@ def test_the_finding_summary_counts_by_kind() -> None:
     summary = pub.finding_summary(result.findings)
     assert summary == {"ambiguous_decisions": 1, "exclusivity_not_evaluated": 1}
     assert list(summary) == sorted(summary), "counts must be in stable order"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# A HEADS assertion with no seat — the third whole-dataset outage
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_a_heads_assertion_that_names_its_seat_publishes() -> None:
+    """THE CONTROL for the two tests below.
+
+    Without it, both would pass against a planner that withheld EVERY `HEADS` fact — which is
+    a worse defect than the outage they check for, and silent: leadership is exactly the thing
+    the spine exists to answer, so a `HEADS` predicate that could never publish would make the
+    whole system quietly empty on its headline question.
+
+    The `fact_id` is asserted against `fact_identity.fact_id` over the SAME inputs rather than
+    against a literal, so this pins the planner's wiring without copying a digest that
+    `test_fact_identity.py`'s golden vectors already own.
+    """
+    row = _heads("h1")
+    result = _plan([row], {"h1": _accept()})
+
+    assert result.findings == (), "a seated HEADS claim is not a finding"
+    assert len(result.desired) == 1
+    fact = result.desired[0]
+    assert fact.predicate is Predicate.HEADS
+    assert fact.via_seat_id == SEAT, "the seat must reach the row that stores it"
+    assert fact.fact_id == fact_identity.fact_id(
+        dataset_id=DATASET,
+        subject_id=PERSON,
+        predicate=Predicate.HEADS,
+        value_kind=ValueKind.ENTITY,
+        value=ORG,
+        qualifiers=row.qualifiers,
+        temporal=CLOSED,
+        via_seat_id=SEAT,
+    )
+    # Not occupancy, so exclusivity does not apply and must not reach the review queue.
+    assert fact.exclusivity_state is ExclusivityState.NOT_EVALUATED
+    assert fact.exclusivity_actionable is False
+
+
+def test_one_seatless_heads_assertion_does_not_stop_the_others() -> None:
+    """A SINGLE BAD ROW MUST NOT BE A TOTAL WRITE OUTAGE — the `HEADS` instance.
+
+    `fact_id` refuses a `HEADS` proposition with no `via_seat_id`, correctly: two derivations
+    through DIFFERENT seats would otherwise collapse into one id and `published_facts`'
+    one-pointer-per-fact would let one seat's publication clobber the other's. The guard stays.
+
+    But the condition is reachable from stored data. `assertions` has NO `via_seat_id` column,
+    its `predicate` CHECK admits `HEADS`, and `PREDICATES[HEADS].required_qualifiers` is
+    enforced in `domain/intake.py` and `domain/validation.py` — never on the assertion write
+    path. **Verified before the fix: one such row made every command in the dataset fail.**
+
+    The second half is the whole point. A planner that swallowed everything would satisfy the
+    finding assertion alone, so the unrelated occupancy is asserted to actually LAND — with its
+    own `fact_id` and its own premise — rather than merely not raising.
+    """
+    result = _plan(
+        [_heads("seatless", via_seat_id=None, seat_qualifier=None), _row("unrelated")],
+        {"seatless": _accept(), "unrelated": _accept(decision_id="d2")},
+    )
+
+    seatless = [f for f in result.findings if f.kind is pub.FindingKind.HEADS_SEAT_MISSING]
+    assert len(seatless) == 1
+    assert seatless[0].assertion_id == "seatless"
+    assert "via_seat_id" in seatless[0].detail, "the finding must name the missing field"
+
+    assert len(result.desired) == 1, "exactly the unrelated assertion should publish"
+    published = result.desired[0]
+    assert published.premise_assertion_ids == ("unrelated",)
+    assert published.predicate is Predicate.OCCUPIES
+    assert published.fact_id, "the surviving fact must carry a real minted id"
+    assert published.exclusivity_state is ExclusivityState.ENFORCED_BY_DATABASE
+    assert result.has_content is True
+
+
+def test_an_unrelated_identity_refusal_is_not_swallowed() -> None:
+    """THE NARROWNESS GUARD, and it is the reason the catch names a SUBCLASS.
+
+    `HeadsSeatMissing` is caught; `FactIdentityError` is not. A broad `except FactIdentityError`
+    would also absorb a blank subject, a float qualifier and an unknown predicate — converting
+    the next unrelated defect in this module into a finding that says "missing seat", which is a
+    finding that lies. A lying finding is worse than a crash: the crash gets fixed.
+
+    A float qualifier is the case used here because it is a REAL refusal with a REAL reason —
+    `jsonb` prints `1.230e-5` back as `0.00001230`, so a float cannot survive its own round trip
+    and the recomputed id would differ from the stored one.
+    """
+    row = pub.AssertionRow(
+        assertion_id="floaty",
+        subject_id=PERSON,
+        predicate=Predicate.OCCUPIES,
+        value_kind=ValueKind.ENTITY,
+        value=SEAT,
+        qualifiers={"capacity": "substantive", "confidence": 0.95},
+        temporal=CLOSED,
+        claim_kind=ClaimKind.INSTITUTIONAL_EVENT,
+    )
+    with pytest.raises(PayloadError, match="float"):
+        _plan([row], {"floaty": _accept()})

@@ -715,9 +715,46 @@ def _assertions(connection: Connection, dataset_id: str) -> list[domain_publicat
                     row_id=row.id,
                 ),
                 claim_kind=_enum(ClaimKind, row.claim_kind, "assertions.claim_kind", row.id),
+                via_seat_id=_via_seat(row),
             )
         )
     return rows
+
+
+def _via_seat(row: Any) -> str | None:
+    """The seat a HEADS claim runs through, lifted out of the `qualifiers` JSONB.
+
+    `assertions` HAS NO `via_seat_id` COLUMN — `fact_versions` does, and the seat reaches this
+    layer only as `PREDICATES[HEADS].required_qualifiers`' `via_seat` entry. So the qualifier is
+    the whole of the available evidence, and not reading it threw the seat away and left
+    `AssertionRow.via_seat_id` at `None`, which `fact_id`'s mirror of
+    `only_heads_names_a_via_seat` then refused — aborting the whole pass over one row.
+
+    `HEADS` ONLY, because the constraint is a BICONDITIONAL: no other predicate may carry a
+    `via_seat_id`, and `PREDICATES` gives `via_seat` to no other predicate either. Keying on the
+    predicate rather than on "the qualifier happens to be present" means a stray `via_seat` on a
+    `LEADS` row cannot mint a column value the database would refuse.
+
+    The qualifier is LEFT IN `qualifiers`, not moved out of it. `canonical_fact_payload` hashes
+    qualifiers "AS STORED, including a duplicated `via_seat`, so an id recomputed from a row
+    reproduces the stored one" — and `_append_version` writes `fact.qualifiers` verbatim, so
+    stripping here would store a HEADS fact whose own qualifiers no longer satisfy its predicate
+    contract. `fact_identity` already expects both spellings and refuses only when they DISAGREE
+    (`test_a_seat_recorded_twice_may_not_disagree_with_itself`), which is unreachable from here
+    because both come from the same value.
+
+    A non-string or blank qualifier returns `None` rather than being passed through: `_required`
+    would raise the GENERIC `FactIdentityError` on it, which the planner does not catch, so one
+    malformed JSONB value would restore the outage this function exists to end. `None` sends the
+    row down the `HEADS_SEAT_MISSING` finding path instead — the same choice, for the same reason,
+    that `AssertionRow.capacity` makes for an unrecognised capacity.
+    """
+    if row.predicate != Predicate.HEADS.value:
+        return None
+    seat = row.qualifiers.get("via_seat") if isinstance(row.qualifiers, Mapping) else None
+    if not isinstance(seat, str) or not seat.strip():
+        return None
+    return seat
 
 
 def _value(row: Any) -> tuple[ValueKind, str]:

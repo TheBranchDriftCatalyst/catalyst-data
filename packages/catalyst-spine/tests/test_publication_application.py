@@ -46,6 +46,7 @@ from catalyst_spine.domain.temporal import DatedInterval
 DATASET = "federal"
 PERSON = "urn:catalyst:gov-os:person:us-federal:00000000-0000-4000-8000-000000000001"
 SEAT = "urn:catalyst:gov-os:seat:us-federal:attorney-general"
+ORG = "urn:catalyst:gov-os:organization:us-federal:department-of-justice"
 CLOSED = DatedInterval(dt.date(2021, 1, 20), dt.date(2025, 1, 20))
 SOURCED = {SEAT: pub.SeatPolicy(SEAT, 1, CardinalityOpenness.FIXED)}
 
@@ -416,3 +417,217 @@ def test_a_tenure_row_id_does_not_parse_as_an_entity() -> None:
     )
     with pytest.raises(IdentifierError, match="is not an entity type"):
         parse(minted)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The `via_seat` qualifier, lifted onto the `via_seat_id` column
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+class _Row:
+    """The two `assertions` columns `_via_seat` reads. Not the ORM row, for the same reason
+    `AssertionRow` is not: a value type makes the malformed cases constructible."""
+
+    def __init__(self, predicate: str, qualifiers: object) -> None:
+        self.predicate = predicate
+        self.qualifiers = qualifiers
+
+
+@pytest.mark.parametrize(
+    ("label", "predicate", "qualifiers", "expected"),
+    [
+        ("the ordinary case", Predicate.HEADS, {"via_seat": SEAT}, SEAT),
+        ("alongside other qualifiers", Predicate.HEADS, {"capacity": "x", "via_seat": SEAT}, SEAT),
+        ("absent — the finding path", Predicate.HEADS, {}, None),
+        # Malformed JSONB. `_required` would raise the GENERIC FactIdentityError on each of
+        # these, which the planner does NOT catch — so passing one through would restore the
+        # whole-dataset outage by a second route. Same choice `AssertionRow.capacity` makes.
+        ("blank string", Predicate.HEADS, {"via_seat": "   "}, None),
+        ("not a string", Predicate.HEADS, {"via_seat": 7}, None),
+        ("an explicit null", Predicate.HEADS, {"via_seat": None}, None),
+        ("a nested object", Predicate.HEADS, {"via_seat": {"id": SEAT}}, None),
+        ("qualifiers not a mapping", Predicate.HEADS, [("via_seat", SEAT)], None),
+        # The BICONDITIONAL half. `only_heads_names_a_via_seat` refuses a via_seat_id on any
+        # other predicate, so a stray qualifier must not mint a column value the database
+        # would reject — which would be the outage again, pointing the other way.
+        ("a stray seat on an occupancy", Predicate.OCCUPIES, {"via_seat": SEAT}, None),
+    ],
+    ids=lambda v: v if isinstance(v, str) and " " in v else "",
+)
+def test_the_seat_qualifier_becomes_the_column_for_heads_alone(
+    label: str, predicate: Predicate, qualifiers: object, expected: str | None
+) -> None:
+    """`assertions` HAS NO `via_seat_id` COLUMN — the qualifier is the only evidence there is.
+
+    Before this mapping existed, the read loop built every `AssertionRow` with `via_seat_id`
+    defaulted to `None` and threw the stored seat away. `fact_id`'s mirror of
+    `only_heads_names_a_via_seat` then refused the proposition, and because R1's read set is
+    the whole dataset (SPEC §7.4), **one stored accepted HEADS assertion made every command in
+    that dataset fail**.
+
+    The first two cases are the fix; the rest are the ways reading it carelessly would put the
+    outage back.
+    """
+    assert app._via_seat(_Row(predicate.value, qualifiers)) == expected, label
+
+
+class _FakeConnection:
+    """Just enough `Connection` for `_assertions`: one `execute` that yields the rows given.
+
+    A fake rather than a database, because the claim under test is about the READ LOOP — that
+    it passes the lifted seat on to `AssertionRow` — and SPEC §17.1 requires a clean checkout
+    with no Docker to pass `pytest`. The live-database half of the same claim is
+    `test_publication_integration.py::test_a_heads_assertion_publishes_through_its_seat_qualifier`.
+    """
+
+    def __init__(self, rows: list[object]) -> None:
+        self._rows = rows
+
+    def execute(self, statement: object, parameters: object = None) -> list[object]:
+        return self._rows
+
+
+class _AssertionRecord:
+    """One `assertions` row, as `SELECT` hands it over: every column `_assertions` reads."""
+
+    def __init__(self, *, predicate: Predicate, qualifiers: dict[str, object]) -> None:
+        self.id = "a-1"
+        self.subject_id = PERSON
+        self.predicate = predicate.value
+        self.object_id = ORG if predicate is Predicate.HEADS else SEAT
+        self.literal_value = None
+        self.qualifiers = qualifiers
+        self.temporal_kind = "dated_interval"
+        self.valid_from = CLOSED.valid_from
+        self.valid_to = CLOSED.valid_to
+        self.end_openness = None
+        self.start_openness = None
+        self.observed_on = None
+        self.claim_kind = ClaimKind.INSTITUTIONAL_EVENT.value
+
+
+def test_the_read_loop_carries_the_lifted_seat_onto_the_row() -> None:
+    """THE WIRING, pinned separately from the lifting.
+
+    `_via_seat` returning the right answer is worth nothing if `_assertions` never calls it —
+    and that is EXACTLY the defect that was there: the helper's absence was invisible because
+    the field simply took its default. A test of the helper alone would pass against a read
+    loop that still dropped the seat on the floor, so the loop itself is exercised here.
+    """
+    heads = _AssertionRecord(predicate=Predicate.HEADS, qualifiers={"via_seat": SEAT})
+    seatless = _AssertionRecord(predicate=Predicate.HEADS, qualifiers={})
+    occupancy = _AssertionRecord(predicate=Predicate.OCCUPIES, qualifiers={"capacity": "x"})
+
+    rows = app._assertions(_FakeConnection([heads, seatless, occupancy]), DATASET)  # type: ignore[arg-type]
+
+    assert [r.via_seat_id for r in rows] == [SEAT, None, None], (
+        "the read loop must pass the lifted seat on; before the fix every one of these was None"
+    )
+    assert rows[0].qualifiers["via_seat"] == SEAT, "and must not strip it from the qualifiers"
+
+
+def test_a_seat_in_both_spellings_mints_one_stable_id() -> None:
+    """The qualifier STAYS IN `qualifiers`, and that choice is visible in the digest.
+
+    `canonical_fact_payload` hashes qualifiers "AS STORED, including a duplicated `via_seat`,
+    so an id recomputed from a row reproduces the stored one" — and `_append_version` writes
+    `DesiredFact.qualifiers` verbatim into `fact_versions.qualifiers`. So moving the seat out
+    of the qualifiers dict instead of copying it would store a HEADS fact whose own qualifiers
+    no longer satisfy `PREDICATES[HEADS].required_qualifiers`, and would mint a DIFFERENT id
+    for the same proposition. The second assertion is what makes that visible rather than a
+    matter of opinion: stripping is not a no-op on the digest.
+
+    `fact_identity` already expects both spellings and refuses only when they DISAGREE
+    (`test_a_seat_recorded_twice_may_not_disagree_with_itself`). Disagreement is unreachable
+    from this path because both copies are the same value — which is the point of lifting
+    rather than re-deriving.
+    """
+    qualifiers = {"leadership_kind": "executive_head", "via_seat": SEAT}
+    row = pub.AssertionRow(
+        assertion_id="h1",
+        subject_id=PERSON,
+        predicate=Predicate.HEADS,
+        value_kind=ValueKind.ENTITY,
+        value=ORG,
+        qualifiers=qualifiers,
+        temporal=CLOSED,
+        claim_kind=ClaimKind.INSTITUTIONAL_EVENT,
+        via_seat_id=app._via_seat(_Row(Predicate.HEADS.value, qualifiers)),
+    )
+    assert row.via_seat_id == SEAT
+
+    kept = _plan([row], {"h1": _accept()})
+    assert kept.findings == ()
+    fact = kept.desired[0]
+
+    # The seat survives in BOTH places, because both places store it.
+    assert fact.via_seat_id == SEAT
+    assert fact.qualifiers["via_seat"] == SEAT
+
+    with_qualifier = fact_identity.fact_id(
+        dataset_id=DATASET,
+        subject_id=PERSON,
+        predicate=Predicate.HEADS,
+        value_kind=ValueKind.ENTITY,
+        value=ORG,
+        qualifiers=qualifiers,
+        temporal=CLOSED,
+        via_seat_id=SEAT,
+    )
+    stripped = fact_identity.fact_id(
+        dataset_id=DATASET,
+        subject_id=PERSON,
+        predicate=Predicate.HEADS,
+        value_kind=ValueKind.ENTITY,
+        value=ORG,
+        qualifiers={"leadership_kind": "executive_head"},
+        temporal=CLOSED,
+        via_seat_id=SEAT,
+    )
+    assert fact.fact_id == with_qualifier, "the planner must hash the qualifiers as stored"
+    assert with_qualifier != stripped, (
+        "dropping the via_seat qualifier changes the fact_id, so which spelling the boundary "
+        "keeps is a decision about published identity and not a tidying choice"
+    )
+
+    # IDEMPOTENT. `fact_versions` is append-only, so a HEADS id that moved between passes
+    # could never be corrected — only superseded by a row with a different identity.
+    assert _plan([row], {"h1": _accept()}).desired[0].fact_id == fact.fact_id
+
+
+def test_a_seatless_heads_assertion_is_a_finding_and_nothing_else_is_lost() -> None:
+    """The boundary and the planner, joined: the mapping finds no seat, the pass survives.
+
+    This is the application-layer half of
+    `test_publication.py::test_one_seatless_heads_assertion_does_not_stop_the_others`. It runs
+    the real `_via_seat` over the real stored shape — a HEADS row whose `qualifiers` JSONB
+    simply has no `via_seat` key, which `assertions` has no constraint against — rather than
+    hand-setting `via_seat_id=None`.
+    """
+    qualifiers: dict[str, object] = {"leadership_kind": "executive_head"}
+    seatless = pub.AssertionRow(
+        assertion_id="seatless",
+        subject_id=PERSON,
+        predicate=Predicate.HEADS,
+        value_kind=ValueKind.ENTITY,
+        value=ORG,
+        qualifiers=qualifiers,
+        temporal=CLOSED,
+        claim_kind=ClaimKind.INSTITUTIONAL_EVENT,
+        via_seat_id=app._via_seat(_Row(Predicate.HEADS.value, qualifiers)),
+    )
+    assert seatless.via_seat_id is None
+
+    result = _plan(
+        [seatless, _row("occupancy")],
+        {"seatless": _accept(), "occupancy": _accept("d2")},
+    )
+
+    kinds = [f.kind for f in result.findings]
+    assert kinds == [pub.FindingKind.HEADS_SEAT_MISSING]
+    assert result.findings[0].assertion_id == "seatless"
+    # The point of the whole exercise: the unrelated fact LANDS, with a real id.
+    assert len(result.desired) == 1
+    assert result.desired[0].premise_assertion_ids == ("occupancy",)
+    assert result.desired[0].predicate is Predicate.OCCUPIES
+    assert result.desired[0].fact_id

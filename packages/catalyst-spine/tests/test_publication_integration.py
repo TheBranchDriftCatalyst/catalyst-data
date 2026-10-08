@@ -20,6 +20,7 @@ decide:
 from __future__ import annotations
 
 import datetime as dt
+import json
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -34,6 +35,7 @@ from catalyst_spine.application.command_boundary import (
     Mutation,
     execute,
 )
+from catalyst_spine.domain import fact_identity
 from catalyst_spine.domain.assessment import CONFLICT_CHECK
 from catalyst_spine.domain.commands import CommandEnvelope, CommandKind
 from catalyst_spine.domain.enums import (
@@ -55,6 +57,8 @@ from catalyst_spine.domain.enums import (
     StartOpenness,
     TemporalKind,
 )
+from catalyst_spine.domain.predicates import ValueKind
+from catalyst_spine.domain.temporal import DatedInterval
 
 pytestmark = pytest.mark.integration
 
@@ -157,6 +161,51 @@ def _occupies(
             "pm": ProductionMethod.STRUCTURED_EXTRACTION.value,
             "ck": ClaimKind.INSTITUTIONAL_EVENT.value,
             "q": "{}" if capacity is None else f'{{"capacity": "{capacity}"}}',
+        },
+    )
+    return assertion_id
+
+
+def _heads(
+    db: Connection,
+    person_id: str,
+    org_id: str,
+    *,
+    via_seat: str | None,
+) -> str:
+    """One stored `HEADS` assertion. `via_seat` is the QUALIFIER, because there is no column.
+
+    `assertions` has no `via_seat_id`; the seat reaches the planner only through the
+    `qualifiers` JSONB, as `PREDICATES[HEADS].required_qualifiers` declares. And `via_seat=None`
+    really does insert — `ck_assertions_predicate_enum` admits `HEADS`, the qualifier
+    requirement is enforced in `domain/intake.py` and `domain/validation.py` rather than here,
+    and nothing on this table ties the two together. That the INSERT succeeds is half the
+    point of the test below.
+    """
+    assertion_id = f"urn:assertion:{uuid.uuid4()}"
+    qualifiers: dict[str, str] = {"leadership_kind": "executive_head"}
+    if via_seat is not None:
+        qualifiers["via_seat"] = via_seat
+    db.execute(
+        text(
+            "INSERT INTO assertions (id, dataset_id, subject_id, predicate, object_id,"
+            " temporal_kind, valid_from, valid_to, asserted_by, production_method,"
+            " claim_kind, qualifiers)"
+            " VALUES (:i, :d, :s, :p, :o, :k, :vf, :vt, 'test', :pm, :ck,"
+            " CAST(:q AS jsonb))"
+        ),
+        {
+            "i": assertion_id,
+            "d": DATASET,
+            "s": person_id,
+            "p": Predicate.HEADS.value,
+            "o": org_id,
+            "k": TemporalKind.DATED_INTERVAL.value,
+            "vf": FROM,
+            "vt": TO,
+            "pm": ProductionMethod.RULE_DERIVATION.value,
+            "ck": ClaimKind.INSTITUTIONAL_EVENT.value,
+            "q": json.dumps(qualifiers, sort_keys=True),
         },
     )
     return assertion_id
@@ -1053,3 +1102,126 @@ def test_a_change_at_an_unannounced_predicate_commits_and_is_counted(db: Connect
     assert outcome.changes[0].event_type is None
     assert _count(db, "published_facts") == 1
     assert _count(db, "published_tenures") == 0, "COMPONENT_OF is not occupancy"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# HEADS — the seat lives in the qualifiers and the column both
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_a_heads_assertion_publishes_through_its_seat_qualifier(db: Connection) -> None:
+    """THE CONTROL, and it is the whole chain: stored qualifier → column → minted id → row.
+
+    `assertions` has no `via_seat_id` column, so `application/publication.py` must lift the
+    seat out of the `qualifiers` JSONB. It did not, so `AssertionRow.via_seat_id` defaulted to
+    `None`, `fact_id`'s mirror of `only_heads_names_a_via_seat` refused, and — because R1's
+    read set is the whole dataset (SPEC §7.4) — the pass died. Nothing with a `HEADS` assertion
+    in it could publish anything at all.
+
+    The `fact_id` is checked against `fact_identity.fact_id` recomputed from the STORED ROW,
+    which is the property the hashing comment claims ("an id recomputed from a row reproduces
+    the stored one") and the one that makes an append-only table safe to write to.
+    """
+    seat = _seat(db, "attorney-general")
+    org = _entity(db, EntityType.ORGANIZATION, "department-of-justice")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    _decide(db, _heads(db, person, org, via_seat=seat), DecisionKind.ACCEPT)
+
+    outcome = _publish(db)
+
+    assert outcome.state_changed is True
+    assert len(outcome.published) == 1
+    assert outcome.findings_opened == 0, "a seated HEADS claim is not a finding"
+    # Not occupancy, so no tenure row and no exclusivity claim — and no queue entry either.
+    assert outcome.tenures_written == 0
+
+    version = _one(
+        db,
+        "SELECT * FROM fact_versions WHERE dataset_id = :d AND publication_id = :p",
+        p=outcome.published[0],
+    )
+    assert version.predicate == Predicate.HEADS.value
+    assert version.subject_id == person
+    assert version.object_id == org
+    assert version.via_seat_id == seat, (
+        "the seat must reach the column; `only_heads_names_a_via_seat` is a biconditional"
+    )
+    # STILL IN THE QUALIFIERS, because the digest hashes them as stored. Removing it here
+    # would mint a different id for the same proposition and leave the published fact in
+    # breach of `PREDICATES[HEADS].required_qualifiers`.
+    assert version.qualifiers["via_seat"] == seat
+
+    assert version.fact_id == fact_identity.fact_id(
+        dataset_id=DATASET,
+        subject_id=version.subject_id,
+        predicate=version.predicate,
+        value_kind=ValueKind.ENTITY,
+        value=version.object_id,
+        qualifiers=version.qualifiers,
+        temporal=DatedInterval(version.valid_from, version.valid_to),
+        via_seat_id=version.via_seat_id,
+    ), "the stored id must be recomputable from the stored row"
+
+    pointer = _one(db, "SELECT fact_id, publication_id FROM published_facts WHERE dataset_id = :d")
+    assert pointer.fact_id == version.fact_id
+    assert outcome.changes and all(
+        change.event_type == app_publication.LEADERSHIP_EVENT for change in outcome.changes
+    )
+
+
+def test_one_seatless_heads_assertion_does_not_stop_the_dataset(db: Connection) -> None:
+    """ONE STORED ROW MUST NOT BE A TOTAL WRITE OUTAGE — against the real table that holds it.
+
+    The INSERT of a `HEADS` assertion with no `via_seat` qualifier SUCCEEDS: `assertions` has
+    no column for the seat, `ck_assertions_predicate_enum` admits `HEADS`, and
+    `required_qualifiers` is enforced on the intake and validation paths only. So this is a row
+    production can really contain, and before the fix its mere presence made every command in
+    the dataset fail — including this unrelated occupancy, which touches nothing to do with it.
+
+    **The second half is the point.** A `publish()` that swallowed the whole pass would satisfy
+    the finding assertion on its own, so the occupancy is asserted to have genuinely landed: a
+    `published_facts` pointer, a `fact_versions` row, a `published_tenures` row, and an
+    announced change. Not merely "no exception was raised".
+    """
+    seat = _seat(db, "attorney-general")
+    org = _entity(db, EntityType.ORGANIZATION, "department-of-justice")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    other = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000002")
+
+    seatless = _heads(db, person, org, via_seat=None)
+    _decide(db, seatless, DecisionKind.ACCEPT)
+    occupancy = _occupies(db, other, seat)
+    _decide(db, occupancy, DecisionKind.ACCEPT)
+
+    outcome = _publish(db)
+
+    assert outcome.state_changed is True
+    assert outcome.findings_opened == 1
+    finding = _one(db, "SELECT * FROM publication_findings WHERE dataset_id = :d")
+    assert finding.kind == "heads_seat_missing"
+    assert finding.assertion_id == seatless
+    assert "via_seat_id" in finding.detail, "the finding must name the missing field"
+    assert finding.first_seen_revision == 1
+
+    # The unrelated occupancy LANDED — four separate pieces of evidence, because "it did not
+    # crash" is not the claim being made.
+    assert len(outcome.published) == 1
+    assert outcome.tenures_written == 1
+    pointer = _one(db, "SELECT fact_id, publication_id FROM published_facts WHERE dataset_id = :d")
+    version = _one(
+        db,
+        "SELECT * FROM fact_versions WHERE dataset_id = :d AND publication_id = :p",
+        p=pointer.publication_id,
+    )
+    assert version.predicate == Predicate.OCCUPIES.value
+    assert version.subject_id == other
+    assert version.object_id == seat
+    assert version.via_seat_id is None, "the biconditional's other half"
+    assert version.exclusivity_state == ExclusivityState.ENFORCED_BY_DATABASE.value
+    tenure = _one(db, "SELECT * FROM published_tenures WHERE dataset_id = :d")
+    assert tenure.person_id == other
+    assert [c.event_type for c in outcome.changes] == [app_publication.OCCUPANCY_EVENT]
+
+    # And the seatless row published NOTHING, which is the correct direction: a leadership
+    # claim that cannot say which seat it runs through must not become a published fact.
+    assert _count(db, "published_facts") == 1
