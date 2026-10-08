@@ -31,6 +31,7 @@ from catalyst_spine.infrastructure.db.models.meaning import (
     FactVersion,
     PublishedFact,
     PublishedTenure,
+    RuleRegistry,
 )
 from catalyst_spine.infrastructure.db.models.operations import (
     CommandReceipt,
@@ -100,14 +101,68 @@ MUTABLE_TABLES: tuple[str, ...] = (
     "projection_checkpoints",
 )
 
-#: Append-only except for the columns named above.
-PARTIALLY_IMMUTABLE_TABLES: tuple[str, ...] = ("derivations",)
+#: Each PARTIALLY IMMUTABLE table, mapped to the columns a trigger FREEZES on UPDATE.
+#:
+#: Named as the frozen set rather than the mutable one — the opposite of
+#: `DERIVATION_MUTABLE_COLUMNS` above, and deliberately so. The trigger's argument list IS
+#: the frozen set, and the two spellings disagree in the dangerous direction: a column
+#: added to the table and forgotten here would be silently MUTABLE under a
+#: mutable-column list, whereas under a frozen list forgetting it means the new column is
+#: unprotected but every column that was protected still is. Neither spelling makes
+#: forgetting impossible, so `test_models.py` additionally asserts every named column
+#: exists and that some column is left mutable — a table with everything frozen was
+#: APPEND_ONLY all along.
+#:
+#: `derivations`: SPEC §7.4 requires `eligible` to be writable; SPEC §7.2 requires the
+#: rule binding to be frozen. The reasoning is in `DERIVATION_MUTABLE_COLUMNS` above.
+#:
+#: `rule_registry`: `artifact_digest` must be frozen or the loader's digest comparison is
+#: theatre — `UPDATE rule_registry SET artifact_digest = ...` would let someone edit the
+#: artifact and then edit the number it is checked against, producing a check that always
+#: passes. `active`/`activated_at` stay mutable because activation is the one legitimate
+#: state change (ADR-0009 keeps rules in version-controlled artifacts, so a corrected rule
+#: is a NEW version, never an edit).
+#:
+#: THE TRIGGER FOR `rule_registry` IS A DIFFERENT FUNCTION from the one on `derivations`:
+#: `spine_derivation_identity_is_immutable` hardcodes derivation column names, and
+#: `spine_frozen_columns_are_immutable` takes its protected columns from `TG_ARGV`. The
+#: generic one is preferred for new tables — one function, declared per-table at CREATE
+#: TRIGGER, instead of a near-copy per table that drifts. The derivations trigger is
+#: deliberately NOT refactored onto it: rewriting a trigger that is already in force on
+#: the only partially-immutable table in production buys nothing and risks the one
+#: guarantee it currently makes.
+PARTIALLY_IMMUTABLE_FROZEN_COLUMNS: dict[str, tuple[str, ...]] = {
+    "derivations": (
+        "id",
+        "dataset_id",
+        "fact_id",
+        "rule_id",
+        "rule_version",
+        "revision",
+        "created_at",
+    ),
+    "rule_registry": (
+        "dataset_id",
+        "rule_id",
+        "rule_version",
+        "artifact_digest",
+        "registered_at",
+    ),
+}
+
+#: Append-only except for the columns NOT named above. DERIVED from the mapping rather
+#: than written out a second time: this previously read `("derivations",)` as a bare
+#: tuple, so adding a partially-immutable table meant remembering to edit two places and
+#: the omission would have been a table classified as protected with no frozen columns —
+#: i.e. a table whose trigger protected nothing while every classification test passed.
+PARTIALLY_IMMUTABLE_TABLES: tuple[str, ...] = tuple(PARTIALLY_IMMUTABLE_FROZEN_COLUMNS)
 
 
 __all__ = [
     "APPEND_ONLY_TABLES",
     "DERIVATION_MUTABLE_COLUMNS",
     "MUTABLE_TABLES",
+    "PARTIALLY_IMMUTABLE_FROZEN_COLUMNS",
     "PARTIALLY_IMMUTABLE_TABLES",
     "Assertion",
     "AssertionEvidence",
@@ -130,5 +185,6 @@ __all__ = [
     "PublishedFact",
     "PublishedTenure",
     "ReviewDecision",
+    "RuleRegistry",
     "Seat",
 ]

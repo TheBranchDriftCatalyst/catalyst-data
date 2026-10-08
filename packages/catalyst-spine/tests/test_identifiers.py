@@ -272,3 +272,63 @@ def test_a_view_id_never_parses_as_an_entity(name: str) -> None:
 @given(st.sampled_from(_NON_PERSON), _SEGMENTS, _SEGMENTS)
 def test_an_entity_id_is_never_view_shaped(entity_type: EntityType, scope: str, slug: str) -> None:
     assert not str(mint(entity_type, scope, slug)).startswith(VIEW_PREFIX)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The scope segment is an OPEN vocabulary, and must stay open
+# ──────────────────────────────────────────────────────────────────────────────
+
+#: Jurisdiction levels the project intends to reach (ADR-0018's circles C0-C6), spelled under the
+#: existing segment charset. None of these required a code change when this test was written.
+OPEN_JURISDICTIONS: tuple[str, ...] = (
+    "us-federal",
+    "us-state-ca",
+    "us-county-ca-alameda",
+    "us-city-ca-oakland",
+    "us-school-district-ca-oakland-unified",
+)
+
+
+@pytest.mark.parametrize("scope", OPEN_JURISDICTIONS)
+def test_a_new_jurisdiction_needs_no_code_change(scope: str) -> None:
+    """ADDING a jurisdiction must stay free, forever.
+
+    ADR-0018 §2 originally called the jurisdiction vocabulary irreversible and C0-blocking. It is
+    neither, and the correction turns on a distinction worth pinning in a test rather than in prose:
+
+        ADDING   a value  -> nothing already published changes. Free.
+        CHANGING a value  -> rewrites identifiers others already hold. Expensive.
+
+    The scope segment is deliberately validated against **no closed vocabulary** — only the segment
+    charset — so there is no enum to extend and no migration to write. This test exists so that
+    someone who later reaches for a `JurisdictionScope` enum, reasonably enough, discovers that
+    doing so would CLOSE a vocabulary the project needs open as it "discovers more things", and has
+    to argue with a failing test rather than with a comment.
+    """
+    urn = mint(EntityType.SEAT, scope, "some-office")
+    assert parse(str(urn)) == urn, f"{scope} did not round-trip"
+    assert urn.scope == scope
+
+
+def test_the_scope_segment_is_not_tied_to_a_closed_vocabulary() -> None:
+    """The property, stated directly rather than inferred from the examples above.
+
+    A jurisdiction nobody has thought of yet must mint. Asserted with a deliberately invented scope
+    so the test cannot pass merely because someone added today's five to an allowlist.
+    """
+    invented = "us-tribal-nation-some-future-thing"
+    urn = mint(EntityType.SEAT, invented, "an-office")
+    assert parse(str(urn)).scope == invented
+
+
+def test_the_charset_still_refuses_what_would_make_a_urn_ambiguous() -> None:
+    """Open is not unvalidated — the CONTROL for the two tests above.
+
+    Without this they would pass against a scope segment that accepted anything, which would be a
+    worse defect than a closed vocabulary: a scope containing `:` makes the six-segment form
+    ambiguous, and uppercase or underscores would let one jurisdiction have several spellings, which
+    is the drift the convention in `gov_os-f8v.1` exists to prevent.
+    """
+    for bad in ("us-state:ca", "US-FEDERAL", "us_state_ca", "us--state", "us-state-"):
+        with pytest.raises(IdentifierError):
+            mint(EntityType.SEAT, bad, "x")

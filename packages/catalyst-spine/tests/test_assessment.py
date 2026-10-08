@@ -12,12 +12,15 @@ Together they say the reducer has no path from an empty read set to a published 
 
 from __future__ import annotations
 
+import itertools
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from catalyst_spine.domain.assessment import (
     CONFLICT_CHECK,
+    MACHINE_ACTORS,
     TERMINAL_KINDS,
     AmbiguousDecisionSet,
     AssessmentResult,
@@ -193,6 +196,124 @@ def test_an_empty_decision_set_is_always_pending(
     assert result.assessment is Assessment.PENDING
     assert result.publication_mode is None
     assert result.witness_decision_id is None
+
+
+def _outcome(
+    decisions: tuple[DecisionRecord, ...],
+    conflicts: tuple[ConflictRecord, ...],
+    superseded: bool,
+    mode: PublicationMode,
+) -> object:
+    """The reduction's full observable answer, refusals included.
+
+    A refusal is an OUTCOME here, not a skip. Returning the exception's type AND message
+    means a reducer that refused in one row order and answered in another fails this
+    comparison instead of being silently excused by an `except: return` — which is how the
+    permutation property would have been made vacuous.
+    """
+    read_set = ReadSet(
+        decisions=decisions, conflicts=conflicts, superseded_by_accepted_assertion=superseded
+    )
+    try:
+        return reduce(read_set, mode)
+    except AmbiguousDecisionSet as refusal:
+        return (AmbiguousDecisionSet, str(refusal))
+
+
+@given(_DECISIONS, _CONFLICTS, st.booleans(), st.sampled_from([INSTITUTIONAL, EXPLORATORY]))
+def test_the_reduction_is_a_function_of_the_set_not_of_the_row_order(
+    decisions: list[DecisionRecord],
+    conflicts: list[ConflictRecord],
+    superseded: bool,
+    mode: PublicationMode,
+) -> None:
+    """**Every permutation of one read set reduces to the identical `AssessmentResult`.**
+
+    gov_os-m2y.6.3. `_candidate_accept` returned `clean[0]` / `no_failures[0]` /
+    `at_mode[0]` from an input-ordered tuple with no sort, and `ReadSet.unresolved_conflicts`
+    returned conflict ids in input order, so `witness_decision_id` and `disputing_conflicts`
+    were both functions of the caller's query order. Both feed the publication explanation,
+    which feeds a content-derived `publication_id` — so a heap reorder after a VACUUM minted
+    a spurious `fact_version` on a republication that changed nothing, breaking the
+    idempotence POSTGRES_PROJECTION.md §3 requires. The reducer is supposed to be runnable
+    "inside the locked command transaction, against a preview snapshot, and from a GET
+    handler, with the same answer in all three" (module docstring); three callers with three
+    query plans did not get the same answer.
+
+    EXHAUSTIVE over permutations rather than sampled, because the strategy caps decisions at
+    three distinct primary keys and conflicts at two, so every ordering is cheap to check and
+    a sampled pair could miss the one that differs.
+
+    The decision strategy is `unique_by=decision_id` (see `_DECISIONS`): `review_decisions.id`
+    is the PRIMARY KEY, and two rows sharing one is a bug in the GENERATOR, not in the
+    reducer — a trap this suite has already sprung once.
+    """
+    baseline = _outcome(tuple(decisions), tuple(conflicts), superseded, mode)
+    for decision_order in itertools.permutations(decisions):
+        for conflict_order in itertools.permutations(conflicts):
+            assert _outcome(decision_order, conflict_order, superseded, mode) == baseline, (
+                f"reordering the read set changed the reduction: decisions "
+                f"{[d.decision_id for d in decision_order]}, conflicts "
+                f"{[c.conflict_id for c in conflict_order]} at {mode.value}"
+            )
+
+
+def test_the_witness_is_the_same_decision_whichever_order_the_rows_arrive_in() -> None:
+    """The permutation property's falsifying example, written out so the defect is legible.
+
+    Two standing accepts at one mode, both clean, both granting — legal, since nothing
+    supersedes either and `_refuse_if_ambiguous` only polices cross-kind contradictions. The
+    reduction is `accepted` either way; what moved was WHICH decision was cited as the
+    witness, and the witness is content that derives `publication_id`.
+    """
+    first = _accept("d-a")
+    second = _accept("d-b")
+
+    forward = reduce(ReadSet(decisions=(first, second)), INSTITUTIONAL)
+    backward = reduce(ReadSet(decisions=(second, first)), INSTITUTIONAL)
+
+    assert forward == backward, "the witness moved with the row order"
+    assert forward.assessment is Assessment.ACCEPTED, (
+        "guard against the property passing because BOTH orders now withhold"
+    )
+    #: The canonical choice is the lowest `decision_id`, asserted so the tie-break is a
+    #: documented rule rather than whatever `sorted` happened to do.
+    assert forward.witness_decision_id == "d-a"
+
+
+def test_two_standing_decisions_of_one_terminal_kind_name_a_stable_witness() -> None:
+    """The terminal branch had the same order dependence and no test reached it.
+
+    `_refuse_if_ambiguous` compares the SET of standing kinds, so two standing retracts are a
+    single-kind set and are not refused — reachable, and the witness was
+    `next(d for d in standing if d.kind is kind)` over an input-ordered tuple.
+    """
+    first = _decision(DecisionKind.RETRACT, "d-a")
+    second = _decision(DecisionKind.RETRACT, "d-b")
+
+    forward = reduce(ReadSet(decisions=(first, second)), INSTITUTIONAL)
+    backward = reduce(ReadSet(decisions=(second, first)), INSTITUTIONAL)
+
+    assert forward.assessment is Assessment.RETRACTED
+    assert forward == backward
+    assert forward.witness_decision_id == "d-a"
+
+
+def test_disputing_conflicts_are_reported_in_a_canonical_order() -> None:
+    """`disputing_conflicts` is part of the answer, so it carries the same obligation.
+
+    `conflicts` is in MUTABLE_TABLES (gov_os-lt4) and has no ordering guarantee; returning
+    the scan order would make two readers of one unchanged dataset derive different
+    publication ids from the same facts.
+    """
+    unresolved = (ConflictRecord("c2", resolved=False), ConflictRecord("c1", resolved=False))
+    forward = reduce(ReadSet(decisions=(_accept(),), conflicts=unresolved), INSTITUTIONAL)
+    backward = reduce(
+        ReadSet(decisions=(_accept(),), conflicts=tuple(reversed(unresolved))), INSTITUTIONAL
+    )
+
+    assert forward.assessment is Assessment.DISPUTED
+    assert forward.disputing_conflicts == ("c1", "c2") == backward.disputing_conflicts
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -407,9 +528,20 @@ def test_a_clean_accept_is_preferred_over_a_defective_duplicate_at_the_same_mode
     contradictions), so a duplicate defective decision — a policy re-run that failed a
     check it previously passed, say — would MASK the standing clean accept and withhold
     a fact a valid decision already granted, depending on nothing but row order.
+
+    FOUND BY MUTATION A SECOND TIME, which is why the ids below are what they are. The ids
+    were `d-clean` and `d-defective`; once gov_os-m2y.6.3 made selection sort on
+    `decision_id`, `d-c` < `d-d` meant the clean accept won the TIE-BREAK whether or not
+    `_grant_rank` ranked it higher — so collapsing the failed-checks tier into the granting
+    tier passed this test. The defective decision now sorts FIRST, which makes the ranking
+    the only thing that can produce the expected answer.
     """
-    clean = _accept("d-clean")
-    defective = _accept("d-defective", checks=(CheckRecord(CONFLICT_CHECK, passed=False),))
+    clean = _accept("d2-clean")
+    defective = _accept("d1-defective", checks=(CheckRecord(CONFLICT_CHECK, passed=False),))
+    assert defective.decision_id < clean.decision_id, (
+        "the defective accept must sort first, or this test passes on the id tie-break "
+        "rather than on the preference it claims to check"
+    )
 
     for ordering in ((defective, clean), (clean, defective)):
         result = reduce(ReadSet(decisions=ordering), INSTITUTIONAL)
@@ -417,8 +549,139 @@ def test_a_clean_accept_is_preferred_over_a_defective_duplicate_at_the_same_mode
             f"with decisions in order {[d.decision_id for d in ordering]}, the clean "
             f"accept was masked by the defective duplicate"
         )
-        assert result.witness_decision_id == "d-clean"
+        assert result.witness_decision_id == "d2-clean"
         assert result.withheld_for_failed_checks == ()
+
+
+def test_the_nearest_miss_is_the_withholding_reason_reported() -> None:
+    """When NO standing accept grants, the reason reported is the nearest candidate's.
+
+    Two standing accepts at one mode, neither grantable: one recorded the conflict scan as
+    FAILED, the other is a machine accept that recorded no scan at all. `_grant_rank` orders
+    candidates by distance from a grant, so the missing attestation — one recorded check away
+    from publishing — is reported ahead of the failed check, and the reviewer is told the
+    single thing that would unblock the assertion.
+
+    The two reasons are deliberately NOT interchangeable, which is the whole reason
+    `withheld_for_failed_checks` and `withheld_for_missing_attestation` are separate fields:
+    a failed scan means the policy found something and accepted anyway (a policy bug); a
+    missing scan means it never looked (an incomplete decision). Collapsing the two tiers
+    would route both to one queue under whichever label the id tie-break happened to pick.
+
+    The ids put the FAILED accept first so the ranking, not the tie-break, decides.
+    """
+    failed = _accept("d1-failed", checks=(CheckRecord(CONFLICT_CHECK, passed=False),))
+    unattested = _accept("d2-unattested", checks=())
+    assert failed.decision_id < unattested.decision_id
+
+    for ordering in ((failed, unattested), (unattested, failed)):
+        result = reduce(ReadSet(decisions=ordering), INSTITUTIONAL)
+        assert result.assessment is Assessment.PENDING
+        assert result.withheld_for_missing_attestation is True, (
+            f"with decisions in order {[d.decision_id for d in ordering]}, the further-away "
+            f"failed check was reported instead of the nearest miss"
+        )
+        assert result.withheld_for_failed_checks == ()
+
+
+def test_the_machine_actor_set_is_exactly_the_actors_held_to_the_machine_standard() -> None:
+    """SPEC §5.4 recognises TWO standards of acceptance, and every `ActorKind` is held to one.
+
+    "Machine acceptance requires a registered policy-service identity, policy/version, and
+    recorded checks. Human acceptance identifies the human principal."
+
+    The membership is written out as literals rather than derived, because this repo has a
+    recorded lesson that NAMING AN ENUM DOES NOT PIN ITS MEMBERS — an enum-duplicate test
+    passed because enum iteration skips aliases. `__members__` rather than iteration for the
+    same reason: it includes names bound as aliases, so a new actor cannot be smuggled in
+    under one.
+
+    THE SECOND ASSERTION IS THE LOAD-BEARING ONE. It fails when an `ActorKind` member is
+    added without deciding which standard it is held to, which is exactly how
+    gov_os-m2y.6.2 happened: `seed_import` was added to the vocabulary, both guards kept
+    testing `actor_kind == 'policy_service'` literally, and the new actor silently inherited
+    the HUMAN standard — the permissive side of a fork nobody knew they were taking.
+    """
+    assert {ActorKind.POLICY_SERVICE, ActorKind.SEED_IMPORT} == MACHINE_ACTORS, (
+        "the set written out here is the pin; deriving it from MACHINE_ACTORS would "
+        "assert the constant against itself"
+    )
+    assert set(ActorKind.__members__.values()) - MACHINE_ACTORS == {ActorKind.HUMAN}, (
+        "an ActorKind is held to neither standard. SPEC §5.4 defines two; a third actor "
+        "must be assigned to one explicitly, not left to default to the human standard."
+    )
+
+
+def test_a_seed_import_accept_without_a_recorded_conflict_scan_does_not_grant() -> None:
+    """**gov_os-m2y.6.2 — the actor that walked through both machine-acceptance guards.**
+
+    VERIFIED BY EXECUTION before the fix: a `seed_import` accept with no policy, no policy
+    version and no recorded checks reduced to `accepted` with `publication_mode` granted.
+    Both guards fired on `policy_service` alone — the DB CHECK
+    `machine_acceptance_needs_policy_and_checks` in `models/claims.py` and the attestation
+    gate in `reduce()` — so the seeded accept published on "nobody has looked yet", because
+    `unresolved_conflicts` only demotes when somebody has already FILED a conflict. That is
+    the absence-grants error this module's docstring exists to refuse, reached by naming a
+    third actor rather than by any flaw in the three rules.
+
+    SPEC §5.4 recognises two actors, not three: "Machine acceptance requires a registered
+    policy-service identity, policy/version, and recorded checks. Human acceptance
+    identifies the human principal." A seed import identifies no human principal, so it
+    cannot claim the human standard.
+    """
+    unattested = reduce(
+        ReadSet(decisions=(_accept(actor=ActorKind.SEED_IMPORT, checks=()),)), INSTITUTIONAL
+    )
+    assert unattested.assessment is Assessment.PENDING, (
+        "a seed_import accept with no recorded conflict scan published on the absence of a "
+        "conflict row — the hole gov_os-m2y.6.2 names"
+    )
+    assert unattested.publication_mode is None
+    assert unattested.withheld_for_missing_attestation is True
+    assert unattested.witness_decision_id is None
+
+    #: The other half of the claim: the gate WITHHOLDS, it does not reject the actor. A
+    #: seed import that records the scan is a complete machine decision and grants.
+    attested = reduce(
+        ReadSet(decisions=(_accept(actor=ActorKind.SEED_IMPORT, checks=_SCAN_PASSED),)),
+        INSTITUTIONAL,
+    )
+    assert attested.assessment is Assessment.ACCEPTED
+    assert attested.publication_mode is INSTITUTIONAL
+    assert attested.withheld_for_missing_attestation is False
+
+
+def test_an_incomplete_machine_accept_cannot_mask_a_standing_human_accept() -> None:
+    """A grantable accept must not be withheld because an ungrantable sibling sorts first.
+
+    Each standing accept is an INDEPENDENT grant, so the reducer withholds only when no
+    standing accept at the mode can grant. Here the human accept is a complete decision
+    under SPEC §5.4's second sentence and the seed import is an incomplete one under the
+    first; the human grant stands.
+
+    THIS IS A REGRESSION GUARD ON THE INTERACTION OF THE TWO FIXES. `_candidate_accept`'s
+    old preference filter required `attests_conflict_scan` of EVERY actor, so a human accept
+    with no checks ranked no higher than a machine accept that had never scanned. That was
+    merely order-dependent while selection was order-dependent; once gov_os-m2y.6.3 imposed
+    a total order on `decision_id`, the lower id would have won every time and the human
+    grant would have been withheld RELIABLY — a worse failure than the intermittent one,
+    and the masking failure `test_a_clean_accept_is_preferred_over_a_defective_duplicate...`
+    already records. `_grant_rank` therefore asks each actor's own standard.
+
+    `d-a` sorts before `d-z` deliberately: with the ranking removed, the deterministic sort
+    picks the seed import and the reduction withholds.
+    """
+    incomplete_machine = _accept("d-a", actor=ActorKind.SEED_IMPORT, checks=())
+    complete_human = _accept("d-z", actor=ActorKind.HUMAN, checks=())
+
+    for ordering in ((incomplete_machine, complete_human), (complete_human, incomplete_machine)):
+        result = reduce(ReadSet(decisions=ordering), INSTITUTIONAL)
+        assert result.assessment is Assessment.ACCEPTED, (
+            f"with decisions in order {[d.decision_id for d in ordering]}, an incomplete "
+            f"seed_import accept masked the standing human accept"
+        )
+        assert result.witness_decision_id == "d-z"
+        assert result.withheld_for_missing_attestation is False
 
 
 def test_a_human_accept_needs_no_machine_attestation() -> None:
@@ -544,3 +807,106 @@ def test_the_result_is_immutable() -> None:
     with pytest.raises((AttributeError, TypeError)):
         result.assessment = Assessment.REJECTED  # type: ignore[misc]
     assert isinstance(result, AssessmentResult)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# gov_os-ads — THE PER-MODE REVOCATION GAP, PINNED AND NOT FIXED
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# SPEC §5.2 permits one assertion to be accepted institutionally AND exploratorily — the
+# suite already asserts it in `test_two_accepts_at_different_modes_coexist`. Revoking ONE of
+# those two grants makes the assertion unassessable at BOTH modes, because
+# `_refuse_if_ambiguous` refuses any standing accept coexisting with any standing non-accept
+# regardless of what the non-accept superseded. Publication takes the strongest mode, which
+# is right in the forward direction; there is no reverse, so this is a one-way door into a
+# reachable, spec-sanctioned state.
+#
+# NOT SOLVED HERE. The candidate design is mode-scoped supersession — a non-accept standing
+# beside an accept is legal when it supersedes a decision at a DIFFERENT mode, and the
+# ambiguity refusal becomes per-mode — and choosing it needs the demotion sequence tested end
+# to end, which is gov_os-ads, not B6.
+#
+# The two tests below are a PAIR and must be changed together when gov_os-ads lands:
+# delete the first, drop the `xfail` marker from the second. Both will fail on the day of the
+# fix; that is the alarm, not a regression.
+
+
+def _per_mode_revocation() -> ReadSet:
+    """One assertion accepted at both modes, with the INSTITUTIONAL grant retracted.
+
+    `d3` carries `supersedes_decision_id="d1"`, so the standing set is `{d2, d3}` — the
+    exploratory accept and the retraction of the institutional one. Nothing here is
+    irregular: every decision names what it reverses, which is the explicit reversal
+    `AmbiguousDecisionSet` demands.
+    """
+    return ReadSet(
+        decisions=(
+            _accept("d1", mode=INSTITUTIONAL),
+            _accept("d2", mode=EXPLORATORY),
+            _decision(DecisionKind.RETRACT, "d3", supersedes="d1"),
+        )
+    )
+
+
+def test_revoking_one_modes_grant_currently_refuses_both_modes() -> None:
+    """The CURRENT behaviour, pinned so the companion xfail cannot fail for a wrong reason.
+
+    VERIFIED BY EXECUTION: `reduce()` raises `AmbiguousDecisionSet` at both modes with the
+    accept-coexists message. This test exists because `xfail` swallows ANY failure — a typo
+    that made the test below raise `TypeError` would still report as expected-failure, which
+    is the silently-unreported finding this project refuses. So the known failure mode is
+    asserted HERE, where nothing excuses it, and the correct behaviour is asserted there.
+
+    WHEN gov_os-ads IS FIXED, DELETE THIS TEST. It is a tripwire on a known defect, not a
+    specification; it will fail, and the companion test below will XPASS-strict. Do not
+    "repair" it by loosening the companion.
+    """
+    read_set = _per_mode_revocation()
+    assert [d.decision_id for d in standing_decisions(read_set.decisions)] == ["d2", "d3"], (
+        "the supersession DAG is not the shape this defect needs; the standing set must be "
+        "the exploratory accept plus the retraction"
+    )
+    for mode in (INSTITUTIONAL, EXPLORATORY):
+        with pytest.raises(AmbiguousDecisionSet, match=r"standing accept coexists with"):
+            reduce(read_set, mode)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "gov_os-ads: _refuse_if_ambiguous refuses any standing accept beside any standing "
+        "non-accept, ignoring which decision the non-accept superseded, so revoking one "
+        "mode's grant makes a SPEC §5.2-sanctioned dual-mode acceptance unassessable at "
+        "both modes. strict=True so this flips to a FAILURE the day the fix lands rather "
+        "than passing in silence."
+    ),
+)
+def test_revoking_the_institutional_grant_leaves_the_exploratory_fact_published() -> None:
+    """The CORRECT behaviour, asserted now so it is the acceptance criterion later.
+
+    SPEC §5.2: "Accepting a hypothesis for exploratory display does not make it
+    institutional fact." The modes are independent in the granting direction, and a
+    retraction that names only the institutional accept must be independent in the revoking
+    direction too — otherwise withdrawing an over-broad institutional publication also
+    destroys the exploratory record, and a reviewer's only way to keep the exploratory view
+    is to leave the institutional claim standing.
+
+    The witness ids are forced rather than guessed: `d2` is the only standing exploratory
+    accept and `d3` is the only standing retraction, so any implementation that reaches
+    these assessments cites these decisions.
+    """
+    read_set = _per_mode_revocation()
+
+    exploratory = reduce(read_set, EXPLORATORY)
+    assert exploratory.assessment is Assessment.ACCEPTED, (
+        "the exploratory grant was never revoked and must survive"
+    )
+    assert exploratory.publication_mode is EXPLORATORY
+    assert exploratory.witness_decision_id == "d2"
+
+    institutional = reduce(read_set, INSTITUTIONAL)
+    assert institutional.assessment is Assessment.RETRACTED, (
+        "the institutional grant was explicitly retracted and must be gone"
+    )
+    assert institutional.publication_mode is None
+    assert institutional.witness_decision_id == "d3"

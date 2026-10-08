@@ -1,8 +1,34 @@
+import { fileURLToPath, URL } from "node:url";
+
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // ADR-0015 §4: module UI is SOURCE resolved by alias, not a package. No yarn workspace is
+  // introduced — yarn classic cannot declare members outside the workspace root, so a
+  // per-module package.json would force a root package.json, which is the file that decides
+  // whether the repo installs under yarn 1 or yarn 4. These two aliases must stay in step
+  // with `paths` in tsconfig.json; `yarn lint` and the Vite build would disagree otherwise.
+  resolve: {
+    // Same hazard as tsconfig's `paths["*"]`: a module outside packages/web would
+    // otherwise resolve React and react-router from catalyst-devspace/node_modules, giving
+    // the bundle two copies of React and a runtime hook error.
+    dedupe: ["react", "react-dom", "react-router", "openapi-fetch"],
+    // `dedupe` is doing double duty here and it is worth saying why. tsconfig `paths`
+    // teaches tsc where the shell's node_modules is, but ROLLUP uses Node resolution
+    // from the importing file — and a module under packages/<pkg>/web has no
+    // node_modules up its tree. So every bare runtime specifier a module imports must
+    // appear here or `yarn build` fails while `yarn lint` passes, which is the worst
+    // split because the type-check gate goes green. Verified: omitting openapi-fetch
+    // produced "Rollup failed to resolve import" from the module's api/client.ts.
+    alias: {
+      "@gov-os/web-contract": fileURLToPath(new URL("./contract/index.ts", import.meta.url)),
+      "@gov-os/spine-web": fileURLToPath(
+        new URL("../catalyst-spine/web/src/index.ts", import.meta.url),
+      ),
+    },
+  },
   server: {
     // 0.0.0.0 inside the container; Tilt port-forwards to 127.0.0.1 on the host,
     // which is what satisfies SPEC §15's loopback requirement in the dev loop.

@@ -3,22 +3,27 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "packageManager": "yarn@1.22.22",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 5173",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "openapi": "openapi-typescript ../catalyst-spine/openapi.json -o ../catalyst-spine/web/src/api/schema.d.ts && openapi-typescript ../catalyst-spine/openapi.json -o src/platform/api/schema.d.ts"
   },
   "dependencies": {
+    "cytoscape": "3.33.1",
+    "openapi-fetch": "0.17.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "cytoscape": "3.33.1"
+    "react-router": "7.9.4"
   },
   "devDependencies": {
     "@types/cytoscape": "3.21.9",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.1",
     "@vitejs/plugin-react": "5.0.4",
+    "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
     "vite": "7.1.9"
   }

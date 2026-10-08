@@ -20,6 +20,7 @@ tests to migrate or truncate anything real.
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from collections.abc import Callable
 from datetime import UTC, date, datetime
@@ -33,6 +34,7 @@ from catalyst_spine.domain.enums import (
     Capacity,
     CardinalityOpenness,
     ClaimKind,
+    ConflictKind,
     DecisionKind,
     EndOpenness,
     EntityType,
@@ -42,6 +44,7 @@ from catalyst_spine.domain.enums import (
     PublicationMode,
     SelectionMethod,
     SourceKind,
+    StartOpenness,
     TemporalKind,
 )
 from catalyst_spine.infrastructure.db import migrate
@@ -240,6 +243,108 @@ def _tenure(
     )
 
 
+def _rule(
+    db: Connection,
+    rule_id: str = "r2",
+    rule_version: str = "v1",
+    *,
+    digest: str | None = None,
+    active: bool = False,
+    note: str = "registered by a test",
+) -> str:
+    """Register a rule artifact. ADR-0009's `rule_registry` (gov_os-m2y.6.6).
+
+    `rule_id` and `rule_version` default to the shapes ADR-0009's Verification outcome
+    names — `rules/r1…r4` — and they are LOWERCASE because the registry's CHECK requires
+    `^[a-z][a-z0-9_]*$`: these two columns are concatenated into a filename by the loader,
+    so anything admitting a separator or a `..` would resolve outside its artifacts
+    directory.
+    """
+    artifact_digest = digest or hashlib.sha256(f"{rule_id}.{rule_version}".encode()).hexdigest()
+    db.execute(
+        text(
+            "INSERT INTO rule_registry (dataset_id, rule_id, rule_version, artifact_digest,"
+            " active, activated_at, note)"
+            " VALUES (:d, :r, :v, :g, :a, :at, :n)"
+        ),
+        {
+            "d": DATASET,
+            "r": rule_id,
+            "v": rule_version,
+            "g": artifact_digest,
+            "a": active,
+            "at": datetime.now(UTC) if active else None,
+            "n": note,
+        },
+    )
+    return artifact_digest
+
+
+def _derivation(
+    db: Connection,
+    derivation_id: str = "d1",
+    *,
+    rule_id: str = "r2",
+    rule_version: str = "v1",
+    fact_id: str = "urn:fact:x",
+) -> str:
+    db.execute(
+        text(
+            "INSERT INTO derivations (id, dataset_id, fact_id, rule_id, rule_version,"
+            " revision) VALUES (:i, :d, :f, :r, :v, 1)"
+        ),
+        {"i": derivation_id, "d": DATASET, "f": fact_id, "r": rule_id, "v": rule_version},
+    )
+    return derivation_id
+
+
+def _withdraw(
+    db: Connection,
+    *,
+    fact_id: str,
+    subject_id: str,
+    object_id: str,
+    reason: str | None = "no eligible support remains",
+    withdrawn: bool = True,
+    publication_mode: str | None = None,
+) -> str:
+    """Append a TERMINAL `fact_versions` row. SPEC §7.4's withdrawal, as stored.
+
+    The terminal version RESTATES the proposition — same `fact_id`, same subject,
+    predicate and object, same temporal shape — because every other constraint on the
+    table requires it to: `exactly_one_of_object_or_literal` is an XOR,
+    `fact_versions_temporal_shape_matches_its_kind` has `ELSE false`, and
+    `fact_id_embeds_no_date_or_revision` refuses spelling the withdrawal into a new id.
+
+    The defaults produce the honest shape; the keyword arguments exist so a test can ask
+    for a dishonest one and watch it be refused.
+    """
+    publication_id = f"urn:publication:{uuid.uuid4()}"
+    db.execute(
+        text(
+            "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
+            " predicate, object_id, temporal_kind, valid_from, valid_to,"
+            " publication_mode, revision, withdrawn, withdrawal_reason)"
+            " VALUES (:p, :d, :f, :s, :pr, :o, :k, :vf, :vt, :m, 2, :w, :r)"
+        ),
+        {
+            "p": publication_id,
+            "d": DATASET,
+            "f": fact_id,
+            "s": subject_id,
+            "pr": Predicate.OCCUPIES.value,
+            "o": object_id,
+            "k": TemporalKind.DATED_INTERVAL.value,
+            "vf": date(2021, 1, 20),
+            "vt": date(2025, 1, 20),
+            "m": publication_mode,
+            "w": withdrawn,
+            "r": reason,
+        },
+    )
+    return publication_id
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # The migration itself
 # ──────────────────────────────────────────────────────────────────────────────
@@ -385,6 +490,206 @@ def test_abutting_tenures_do_not_collide(db: Connection) -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# gov_os-m2y.6.1 — an unrecorded departure date is not an ongoing tenure
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_a_predecessor_with_an_unrecorded_departure_does_not_block_the_successor(
+    db: Connection,
+) -> None:
+    """**THE BUG.** gov_os-m2y.6.1, verified against PostgreSQL 17.6.
+
+    `an_open_tenure_states_why` is a biconditional, so setting `end_openness` FORCES
+    `upper_inf(tenure)`. A predecessor whose departure date was never recorded is
+    therefore stored UNBOUNDED, and an unbounded range overlaps every later one. With the
+    exclusion filtering only on capacity and `exclusivity_enforced`, this exact pair
+    raised `ExclusionViolation` on B:
+
+        A on seat S  [1990-01-01,)  end_openness = 'ended_date_unrecorded'
+        B on seat S  [2020-01-01,)  end_openness = 'continues'
+
+    There is no conflict there. A ended; we do not know when. The database was answering
+    "A still serves and B conflicts with him" — ABSENCE OF A DATE BECOMING PRESENCE OF A
+    TENURE, which is the one inversion this project exists to refuse.
+
+    And it fired on the COMMON case. ADR-0014 Decision 3: "any departure licensed by
+    absence from a later slate yields `end_openness = ended_date_unrecorded`, never a
+    date" — adopted after a proposed date-the-departure rule was shown to date Lindsey
+    Graham's Judiciary and EPW departures to 2026-07-21, ten days after he died. Every
+    such predecessor blocked its successor.
+    """
+    seat = _seat(db, "attorney-general")
+    predecessor = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    successor = _entity(db, EntityType.PERSON, "bbbbbbbb-0000-4000-8000-000000000002")
+
+    _tenure(db, seat, predecessor, "[1990-01-01,)", end_openness=EndOpenness.ENDED_DATE_UNRECORDED)
+    _tenure(db, seat, successor, "[2020-01-01,)", end_openness=EndOpenness.CONTINUES)
+
+    assert (
+        db.execute(
+            text("SELECT count(*) FROM published_tenures WHERE seat_id = :s"), {"s": seat}
+        ).scalar()
+        == 2
+    ), "An unrecorded departure date must not be stored as an ongoing tenure."
+
+
+def test_two_genuinely_current_occupants_of_a_singular_seat_are_still_refused(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """The other half of the narrowing, and the reason it is a NARROWING rather than a
+    removal.
+
+    Both tenures say `continues`, so both CLAIM to be current, so they participate and
+    the exclusion fires. If this ever stops failing, the fix for gov_os-m2y.6.1 has gone
+    too far and the constraint no longer refuses anything — which is indistinguishable
+    from dropping it, except that it still appears in `\\d published_tenures`.
+
+    `test_a_second_substantive_occupant_of_a_singular_seat_is_refused` above asserts the
+    same thing through the `_tenure` helper's default; this states it with both
+    `end_openness` values written out, so the narrowed predicate is exercised explicitly
+    rather than by a default that could change.
+    """
+    seat = _seat(db, "attorney-general")
+    first = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    second = _entity(db, EntityType.PERSON, "bbbbbbbb-0000-4000-8000-000000000002")
+
+    _tenure(db, seat, first, "[2021-01-20,)", end_openness=EndOpenness.CONTINUES)
+    with refuses("no_two_substantive_occupants_of_a_singular_seat"):
+        _tenure(db, seat, second, "[2023-01-01,)", end_openness=EndOpenness.CONTINUES)
+
+
+def test_two_closed_overlapping_tenures_of_a_singular_seat_are_still_refused(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """A CLOSED tenure has `end_openness` NULL, so the `IS NULL` disjunct is what keeps it
+    inside the exclusion.
+
+    Without that disjunct the narrowing would have REMOVED the ordinary fully-dated case
+    from the constraint — silently disabling it for the overwhelming majority of rows,
+    while every test naming `end_openness = 'continues'` still passed. This is the test
+    that fails if the disjunct is dropped.
+    """
+    seat = _seat(db, "attorney-general")
+    first = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    second = _entity(db, EntityType.PERSON, "bbbbbbbb-0000-4000-8000-000000000002")
+
+    _tenure(db, seat, first, "[2017-01-20,2021-01-20)", end_openness=None)
+    with refuses("no_two_substantive_occupants_of_a_singular_seat"):
+        _tenure(db, seat, second, "[2019-01-01,2020-01-01)", end_openness=None)
+
+
+def test_an_end_unknown_overlap_is_stored_for_the_application_to_surface(
+    db: Connection,
+) -> None:
+    """What the narrowing MOVED, demonstrated rather than asserted in a comment.
+
+    Two substantive tenures overlap and one of them says `end_unknown`. That is a genuine
+    candidate conflict, and the database now ADMITS both rows: it cannot tell "A left
+    before B arrived" from "A and B overlapped" without inventing A's departure date, and
+    refusing the write would hide the overlap instead of reporting it. SPEC §10.1: "Unknown
+    dates and reported observations must remain representable. Use application validation
+    under the dataset lock; add temporal database constraints only where their scope
+    actually matches the domain."
+
+    So the honest handling is a surfaced `Conflict` (SPEC §5.5), and this test asserts the
+    storage layer SUPPORTS that handoff — both tenures stored, and a `Conflict` plus its
+    members recordable over the two candidate assertions.
+
+    IT DOES NOT ASSERT THAT THE DETECTION EXISTS, because it does not: no reducer yet
+    walks `published_tenures` for openness-mediated overlaps. That is gov_os-m2y.6.1's
+    remaining half and is filed separately. Saying so here rather than writing a test that
+    implies otherwise — a green suite that reads as "conflicts are surfaced" when nothing
+    surfaces them is worse than a visible gap.
+    """
+    seat = _seat(db, "attorney-general")
+    first = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    second = _entity(db, EntityType.PERSON, "bbbbbbbb-0000-4000-8000-000000000002")
+
+    _tenure(db, seat, first, "[2015-01-01,)", end_openness=EndOpenness.END_UNKNOWN)
+    _tenure(db, seat, second, "[2020-01-20,)", end_openness=EndOpenness.CONTINUES)
+    assert (
+        db.execute(
+            text("SELECT count(*) FROM published_tenures WHERE seat_id = :s"), {"s": seat}
+        ).scalar()
+        == 2
+    )
+
+    one = _assertion(db, first, Predicate.OCCUPIES, seat)
+    two = _assertion(db, second, Predicate.OCCUPIES, seat)
+    db.execute(
+        text(
+            "INSERT INTO conflicts (id, dataset_id, conflict_kind, detected_at_revision)"
+            " VALUES ('c1', :d, :k, 1)"
+        ),
+        {"d": DATASET, "k": ConflictKind.OCCUPANCY_EXCLUSIVITY.value},
+    )
+    for assertion_id in (one, two):
+        db.execute(
+            text("INSERT INTO conflict_members (conflict_id, assertion_id) VALUES ('c1', :a)"),
+            {"a": assertion_id},
+        )
+    assert (
+        db.execute(text("SELECT count(*) FROM conflict_members WHERE conflict_id = 'c1'")).scalar()
+        == 2
+    ), "The conflict record is the honest output for an overlap the database cannot judge."
+
+
+def test_an_unknown_start_published_fact_has_no_representable_tenure_row(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """THE GAP ON THE OTHER END, pinned so it cannot be silently closed or forgotten.
+
+    `fact_versions` admits `valid_from IS NULL` with a `start_openness` — the
+    `dated_interval` branch of `_temporal_columns_check` requires exactly that pairing —
+    so a published OCCUPIES fact may legitimately have an unestablished beginning.
+    `published_tenures.a_published_tenure_has_a_known_start` refuses `lower_inf(tenure)`.
+    So such a fact has NO POSSIBLE TENURE ROW, and therefore escapes database exclusivity
+    entirely.
+
+    That is the decided behaviour, not an oversight, and the alternative is worse:
+    admitting `lower_inf` would store an interval unbounded BELOW, and `&&` would make it
+    overlap every predecessor of the seat — the mirror image of gov_os-m2y.6.1, with "we
+    did not record when B started" becoming "B conflicts with everyone who ever held the
+    seat". `domain/temporal.py::supports_current_tenure` refuses an unknown start outright.
+
+    THE CONSEQUENCE THE APPLICATION MUST COVER: two substantive unknown-start occupants
+    of a cardinality-1 seat trip NOTHING here, because neither has a row. An exclusivity
+    check written as "SELECT from published_tenures" is incomplete by construction.
+
+    This test fails if someone "fixes" the gap by relaxing the CHECK — which is the
+    change that would reintroduce the unbounded-below overlap — so the decision has to be
+    re-argued rather than quietly reversed.
+    """
+    seat = _seat(db, "attorney-general")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+
+    # The published fact itself is legitimate and stores.
+    db.execute(
+        text(
+            "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
+            " predicate, object_id, temporal_kind, valid_from, valid_to, start_openness,"
+            " publication_mode, revision)"
+            " VALUES (:p, :d, 'urn:fact:unknown-start', :s, 'OCCUPIES', :o,"
+            " 'dated_interval', NULL, :vt, :so, 'institutional', 1)"
+        ),
+        {
+            "p": f"urn:publication:{uuid.uuid4()}",
+            "d": DATASET,
+            "s": person,
+            "o": seat,
+            "vt": date(2025, 1, 20),
+            "so": StartOpenness.STARTED_DATE_UNRECORDED.value,
+        },
+    )
+
+    # ...and no tenure row can represent it, in either spelling of an open lower bound.
+    with refuses("a_published_tenure_has_a_known_start"):
+        _tenure(db, seat, person, "(,2025-01-20)", end_openness=None)
+    with refuses("a_published_tenure_has_a_known_start"):
+        _tenure(db, seat, person, "[,2025-01-20)", end_openness=None)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Append-only, enforced by the database
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -470,30 +775,39 @@ def test_a_derivation_may_be_invalidated_but_not_rewritten(
     so the rule binding must not be. A fully mutable table would let `rule_version` be
     rewritten under a published `fact_versions.explanation` that cites it, which is a
     corrupted audit trail nothing would report.
+
+    The rules are now REGISTERED first. This test used to insert `rule_id = 'R2'` with no
+    registry row at all — which `fk_derivations_cites_a_registered_rule` (gov_os-m2y.6.6)
+    now refuses, and `R2` additionally fails the registry's `^[a-z][a-z0-9_]*$` CHECK.
+    Both were real defects in the fixture rather than in the test's claim: ADR-0009's own
+    rule names are lowercase (`rules/r1…r4`).
     """
-    db.execute(
-        text(
-            "INSERT INTO derivations (id, dataset_id, fact_id, rule_id, rule_version,"
-            " revision) VALUES ('d1', :d, 'urn:fact:x', 'R2', 'v1', 1)"
-        ),
-        {"d": DATASET},
-    )
+    _rule(db, "r2", "v1")
+    _rule(db, "r2", "v2")
+    _derivation(db, "d1", rule_id="r2", rule_version="v1")
+
     db.execute(text("UPDATE derivations SET eligible = false WHERE id = 'd1'"))
     assert db.execute(text("SELECT eligible FROM derivations WHERE id = 'd1'")).scalar() is False
 
-    with refuses("immutable"):
+    # `v2` IS registered, so the refusal below can only come from the immutability
+    # trigger — not from the new foreign key. Without registering it, this test would pass
+    # for the wrong reason and would stop testing immutability at all.
+    #
+    # The match was the bare word "immutable", and it had to be narrowed: there are now TWO
+    # trigger functions whose messages contain it — `spine_derivation_identity_is_immutable`
+    # and the generic `spine_frozen_columns_are_immutable` added for `rule_registry`. A
+    # match that both satisfy passes when the WRONG guard fires, which is how an over-broad
+    # refusal test stops distinguishing anything.
+    with refuses("rule binding are immutable"):
         db.execute(text("UPDATE derivations SET rule_version = 'v2' WHERE id = 'd1'"))
 
 
 def test_a_derivation_is_never_deleted(db: Connection, refuses: Callable[[str], Any]) -> None:
-    db.execute(
-        text(
-            "INSERT INTO derivations (id, dataset_id, fact_id, rule_id, rule_version,"
-            " revision) VALUES ('d1', :d, 'urn:fact:x', 'R2', 'v1', 1)"
-        ),
-        {"d": DATASET},
-    )
-    with refuses("never deleted"):
+    _rule(db, "r2", "v1")
+    _derivation(db, "d1", rule_id="r2", rule_version="v1")
+    # Narrowed from "never deleted" for the same reason as above — the generic trigger says
+    # "a row of <table> is never deleted", so the bare phrase no longer names one guard.
+    with refuses("a derivation is never deleted"):
         db.execute(text("DELETE FROM derivations WHERE id = 'd1'"))
 
 
@@ -950,6 +1264,538 @@ def test_an_empty_interval_is_refused(db: Connection, refuses: Callable[[str], A
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Withdrawal — SPEC §7.4, as an append plus a pointer DELETE
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_withdrawal_appends_a_terminal_version_and_deletes_the_pointer(db: Connection) -> None:
+    """SPEC §7.4: "Withdraw a published fact only when no eligible support remains."
+
+    The whole protocol, end to end: append a TERMINAL `fact_versions` row restating the
+    proposition, then DELETE the `published_facts` pointer.
+
+    **Deleting the pointer rather than repointing it is the load-bearing choice**, and the
+    reason is a projector failure mode. POSTGRES_PROJECTION.md §2 has the projector read
+    `published_facts` joined to `fact_versions`. Under REPOINTING, a projector that forgot
+    a `WHERE NOT withdrawn` filter would DRAW the withdrawn edge — SPEC §7.4's "no
+    unsupported HEADS edge may remain". With the pointer deleted, the same forgotten filter
+    makes the row absent from the join, so the projector WITHHOLDS. Withholding is
+    recoverable; asserting a withdrawn institutional fact is not.
+
+    And the terminal version stays ADDRESSABLE by `publication_id`, which is what §7.2
+    needs: an edge still sitting in a lagging Neo4j can be resolved to the record that
+    ended it, rather than to nothing at all.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    seat = _seat(db, "attorney-general")
+    fact_id = "urn:fact:ag-occupancy"
+
+    live = _fact_version(db, person, seat, fact_id=fact_id)
+    db.execute(
+        text(
+            "INSERT INTO published_facts (dataset_id, fact_id, publication_id, revision)"
+            " VALUES (:d, :f, :p, 1)"
+        ),
+        {"d": DATASET, "f": fact_id, "p": live},
+    )
+
+    terminal = _withdraw(
+        db, fact_id=fact_id, subject_id=person, object_id=seat, reason="premise retracted"
+    )
+    db.execute(
+        text("DELETE FROM published_facts WHERE dataset_id = :d AND fact_id = :f"),
+        {"d": DATASET, "f": fact_id},
+    )
+
+    assert (
+        db.execute(
+            text("SELECT count(*) FROM published_facts WHERE fact_id = :f"), {"f": fact_id}
+        ).scalar()
+        == 0
+    ), "A projector reading published_facts must find nothing to draw."
+    # BOTH versions survive — the original explanation and the record that ended it.
+    rows = dict(
+        db.execute(
+            text("SELECT publication_id, withdrawn FROM fact_versions WHERE fact_id = :f"),
+            {"f": fact_id},
+        ).all()
+    )
+    assert rows == {live: False, terminal: True}
+    assert (
+        db.execute(
+            text("SELECT withdrawal_reason FROM fact_versions WHERE publication_id = :p"),
+            {"p": terminal},
+        ).scalar()
+        == "premise retracted"
+    )
+
+
+def test_a_withdrawn_version_cannot_claim_a_publication_mode(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """The biconditional, both ways. `publication_mode` was NOT NULL, so withdrawal had no
+    honest shape at all: a terminal version had to stamp an affirmative publication grant
+    the withdrawal had just revoked.
+
+    Either forced value was wrong in the same way `review_decisions.publication_mode` was
+    (gov_os-9oz): `institutional` and a reducer reading the mode off the latest version
+    republishes the fact BECAUSE it was withdrawn; `review_only` and the same reducer
+    demotes a live one. `PublicationMode` has no non-publishing member and adding one
+    "would mean inventing a vocabulary entry to paper over a nullability bug"
+    (`models/claims.py`).
+
+    So both halves are refused, and both are asserted — a one-way implication would admit
+    a LIVE version with no mode, which a reducer reading the mode would drop silently.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    seat = _seat(db, "attorney-general")
+
+    with refuses("only_a_live_version_has_a_publication_mode"):
+        _withdraw(
+            db,
+            fact_id="urn:fact:withdrawn-and-published",
+            subject_id=person,
+            object_id=seat,
+            publication_mode=PublicationMode.INSTITUTIONAL.value,
+        )
+    with refuses("only_a_live_version_has_a_publication_mode"):
+        _withdraw(
+            db,
+            fact_id="urn:fact:live-with-no-mode",
+            subject_id=person,
+            object_id=seat,
+            withdrawn=False,
+            reason=None,
+            publication_mode=None,
+        )
+    # ...and both honest shapes store.
+    _withdraw(db, fact_id="urn:fact:terminal", subject_id=person, object_id=seat)
+    _withdraw(
+        db,
+        fact_id="urn:fact:live",
+        subject_id=person,
+        object_id=seat,
+        withdrawn=False,
+        reason=None,
+        publication_mode=PublicationMode.INSTITUTIONAL.value,
+    )
+
+
+def test_a_withdrawal_must_state_a_non_empty_reason(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """ADR-0009's discriminator pattern on the withdrawal: the absence of a publication
+    carries its own reason.
+
+    Three dishonest shapes, each refused by a SEPARATELY NAMED constraint so the message
+    says which half failed:
+
+    * withdrawn with no reason — "withdrawn, but we did not record why", which is the
+      collapsed nullable field the pattern exists to forbid.
+    * a reason with no withdrawal — a row that explains an event that did not happen.
+    * an EMPTY reason, which satisfies `IS NOT NULL` and records nothing. Without the
+      length CHECK this would be a structurally valid withdrawal with no stated cause,
+      exactly the hole `review_decisions.a_decision_states_its_reason` closes.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    seat = _seat(db, "attorney-general")
+
+    with refuses("a_withdrawal_states_its_reason"):
+        _withdraw(db, fact_id="urn:fact:no-reason", subject_id=person, object_id=seat, reason=None)
+    with refuses("a_withdrawal_states_its_reason"):
+        _withdraw(
+            db,
+            fact_id="urn:fact:reason-no-withdrawal",
+            subject_id=person,
+            object_id=seat,
+            withdrawn=False,
+            reason="but nothing was withdrawn",
+            publication_mode=PublicationMode.INSTITUTIONAL.value,
+        )
+    with refuses("a_withdrawal_reason_is_not_empty"):
+        _withdraw(db, fact_id="urn:fact:empty-reason", subject_id=person, object_id=seat, reason="")
+
+
+def test_a_terminal_version_still_satisfies_every_other_constraint(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """A withdrawal must RESTATE the proposition, not blank it — and that is enforced by
+    constraints that already existed rather than being a convention.
+
+    Withdrawal of a HEADS fact is the sharpest case: `only_heads_names_a_via_seat` is a
+    biconditional, so a terminal HEADS row that dropped `via_seat_id` "because it is being
+    withdrawn anyway" is refused. The surviving record would otherwise no longer say
+    through WHICH office the leadership ran, which is the question R2's output signature
+    exists to answer — and `fact_versions` is append-only, so it could never be corrected.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    seat = _seat(db, "attorney-general")
+    org = _entity(db, EntityType.ORGANIZATION, "department-of-justice")
+
+    def withdraw_heads(via_seat: str | None, fact: str) -> None:
+        db.execute(
+            text(
+                "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
+                " predicate, object_id, temporal_kind, valid_from, valid_to,"
+                " publication_mode, revision, via_seat_id, withdrawn, withdrawal_reason)"
+                " VALUES (:p, :d, :f, :s, 'HEADS', :o, 'dated_interval', :vf, :vt, NULL, 2,"
+                " :vs, true, 'no eligible support remains')"
+            ),
+            {
+                "p": f"urn:publication:{uuid.uuid4()}",
+                "d": DATASET,
+                "f": fact,
+                "s": person,
+                "o": org,
+                "vf": date(2021, 1, 20),
+                "vt": date(2025, 1, 20),
+                "vs": via_seat,
+            },
+        )
+
+    with refuses("only_heads_names_a_via_seat"):
+        withdraw_heads(None, "urn:fact:heads-withdrawn-without-its-seat")
+    withdraw_heads(seat, "urn:fact:heads-withdrawn")
+
+    # The temporal shape is equally non-negotiable: `ELSE false` means a terminal row
+    # cannot escape by declaring an unrecognised kind, and `dated_interval` still needs its
+    # openness biconditionals satisfied.
+    with refuses("temporal_shape_matches_its_kind"):
+        db.execute(
+            text(
+                "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
+                " predicate, object_id, temporal_kind, valid_from, valid_to,"
+                " publication_mode, revision, withdrawn, withdrawal_reason)"
+                " VALUES (:p, :d, 'urn:fact:shapeless', :s, 'OCCUPIES', :o,"
+                " 'dated_interval', :vf, NULL, NULL, 2, true, 'retracted')"
+            ),
+            {
+                "p": f"urn:publication:{uuid.uuid4()}",
+                "d": DATASET,
+                "s": person,
+                "o": seat,
+                "vf": date(2021, 1, 20),
+            },
+        )
+
+
+def test_a_terminal_version_cannot_be_edited_or_deleted(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """`fact_versions` is in APPEND_ONLY_TABLES, and withdrawal does not change that.
+
+    Asserted because withdrawal is the first operation that makes an UPDATE here LOOK
+    reasonable — "just set withdrawn = true on the existing row" is the obvious shortcut,
+    and it would destroy §7.2's guarantee that an old graph edge stays explainable by its
+    ORIGINAL records: the explanation the edge cites would silently become a withdrawal
+    notice.
+    """
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    seat = _seat(db, "attorney-general")
+    live = _fact_version(db, person, seat, fact_id="urn:fact:ag-occupancy")
+
+    with refuses("append-only"):
+        db.execute(
+            text(
+                "UPDATE fact_versions SET withdrawn = true,"
+                " withdrawal_reason = 'shortcut', publication_mode = NULL"
+                " WHERE publication_id = :p"
+            ),
+            {"p": live},
+        )
+    with refuses("append-only"):
+        db.execute(text("DELETE FROM fact_versions WHERE publication_id = :p"), {"p": live})
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# rule_registry — ADR-0009's Verification outcome (gov_os-m2y.6.6)
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_a_derivation_citing_an_unregistered_rule_is_refused(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """ADR-0009's Verification outcome: rules are "registered in a `rule_registry` table,
+    with `rule_name`/`rule_version` as foreign keys on `derivations`".
+
+    B4 built `rule_id` and `rule_version` as free Text and never built the thing they
+    point at, so a derivation could cite a rule that never existed — and
+    `fact_versions.explanation` snapshots that rule version, making §7.2's "an old graph
+    edge can still be explained by its ORIGINAL records" resolve to NOTHING. The
+    explanation looked complete and pointed nowhere. That is the silent failure the FK
+    converts into a refused write.
+    """
+    with refuses("fk_derivations_cites_a_registered_rule"):
+        _derivation(db, "d-unregistered", rule_id="r9", rule_version="v1")
+
+    # The VERSION matters, not just the rule: citing v2 of a rule only registered at v1
+    # is the same corruption with a subtler cause.
+    _rule(db, "r2", "v1")
+    with refuses("fk_derivations_cites_a_registered_rule"):
+        _derivation(db, "d-wrong-version", rule_id="r2", rule_version="v2")
+
+    _derivation(db, "d-ok", rule_id="r2", rule_version="v1")
+    assert db.execute(text("SELECT count(*) FROM derivations")).scalar() == 1
+
+
+def test_a_registered_rule_belongs_to_one_dataset(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """SPEC §17.3's Isolation row: "Demo/federal PG and graph data cannot mix."
+
+    The FK is composite on `dataset_id`, so a rule registered in one dataset is not citable
+    from another. A single-column FK on `(rule_id, rule_version)` would have let a
+    `demo`-registered rule explain a `federal` derivation, and the digest check would
+    happily pass — the artifact is the same file.
+    """
+    other = "other-dataset"
+    db.execute(
+        text(
+            "INSERT INTO dataset_state (dataset_id, dataset_epoch, configuration_digest)"
+            " VALUES (:d, :e, 'test')"
+        ),
+        {"d": other, "e": "00000000-0000-4000-8000-000000000002"},
+    )
+    db.execute(
+        text(
+            "INSERT INTO rule_registry (dataset_id, rule_id, rule_version, artifact_digest,"
+            " note) VALUES (:d, 'r2', 'v1', :g, 'elsewhere')"
+        ),
+        {"d": other, "g": "0" * 64},
+    )
+    with refuses("fk_derivations_cites_a_registered_rule"):
+        _derivation(db, "d-cross-dataset", rule_id="r2", rule_version="v1")
+
+
+def test_an_artifact_digest_cannot_be_updated(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """**Without this the digest check is theatre.** gov_os-m2y.6.6.
+
+    If `rule_registry` were MUTABLE, `UPDATE rule_registry SET artifact_digest = ...`
+    would be legal, and the loader would then verify an artifact file against a number
+    somebody had just changed to match it — a check that ALWAYS PASSES, which is worse
+    than no check because it reports success. It is the same corruption
+    `spine_derivation_identity_is_immutable` exists to prevent one table over.
+
+    `active` and `activated_at` ARE writable, and that is asserted in the same test: a
+    trigger that froze them would make activation impossible, so "refuses the digest" and
+    "permits activation" are two halves of one claim. A blanket append-only trigger would
+    pass the first assertion and fail the second.
+    """
+    _rule(db, "r2", "v1", digest="a" * 64)
+
+    with refuses("artifact_digest is frozen"):
+        db.execute(
+            text(
+                "UPDATE rule_registry SET artifact_digest = :g"
+                " WHERE dataset_id = :d AND rule_id = 'r2' AND rule_version = 'v1'"
+            ),
+            {"g": "b" * 64, "d": DATASET},
+        )
+
+    # Activation is the one legitimate state change.
+    db.execute(
+        text(
+            "UPDATE rule_registry SET active = true, activated_at = :now"
+            " WHERE dataset_id = :d AND rule_id = 'r2' AND rule_version = 'v1'"
+        ),
+        {"now": datetime.now(UTC), "d": DATASET},
+    )
+    assert (
+        db.execute(text("SELECT active FROM rule_registry WHERE rule_id = 'r2'")).scalar() is True
+    )
+    assert (
+        db.execute(text("SELECT artifact_digest FROM rule_registry WHERE rule_id = 'r2'")).scalar()
+        == "a" * 64
+    )
+
+
+def test_a_registered_rule_identity_is_frozen_and_the_row_is_never_deleted(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """The rest of the frozen set, and the DELETE refusal.
+
+    `rule_id` / `rule_version` identify the ARTIFACT FILE the loader resolves, so a
+    rewritable key would repoint a registered rule at a DIFFERENT file without changing
+    its digest — the digest would then be checked against the wrong artifact entirely.
+    `registered_at` is frozen because it is the audit timestamp; a rewritable one lets a
+    registration be backdated under derivations that already cite it.
+
+    DELETE is refused because `derivations` cites these rows: deleting one would be
+    blocked by the FK for existing derivations, but for a rule with none it would silently
+    erase the record that a version ever existed — and a `fact_versions.explanation`
+    naming it would then resolve to nothing.
+    """
+    _rule(db, "r2", "v1")
+
+    for column, value in (("rule_id", "'r3'"), ("rule_version", "'v2'")):
+        with refuses(f"{column} is frozen"):
+            db.execute(
+                text(
+                    f"UPDATE rule_registry SET {column} = {value}"
+                    " WHERE dataset_id = :d AND rule_id = 'r2' AND rule_version = 'v1'"
+                ),
+                {"d": DATASET},
+            )
+    with refuses("registered_at is frozen"):
+        db.execute(
+            text(
+                "UPDATE rule_registry SET registered_at = :then"
+                " WHERE dataset_id = :d AND rule_id = 'r2' AND rule_version = 'v1'"
+            ),
+            {"then": datetime(2000, 1, 1, tzinfo=UTC), "d": DATASET},
+        )
+    with refuses("rule_registry is never deleted"):
+        db.execute(
+            text("DELETE FROM rule_registry WHERE dataset_id = :d AND rule_id = 'r2'"),
+            {"d": DATASET},
+        )
+
+    # `note` is NOT frozen and NOT asserted as frozen — it carries no identity and nothing
+    # resolves through it. Stated so the omission reads as a decision rather than a gap.
+    db.execute(
+        text(
+            "UPDATE rule_registry SET note = 'corrected' WHERE dataset_id = :d"
+            " AND rule_id = 'r2' AND rule_version = 'v1'"
+        ),
+        {"d": DATASET},
+    )
+
+
+@pytest.mark.parametrize(
+    "rule_id",
+    [
+        "../r2",  # path traversal — fails only because the pattern is anchored with ^
+        "r2/x",  # a separator — fails only because the pattern is anchored with $
+        "r2.v1",  # a dot, which would collide with the loader's own filename separator
+        "R2",  # uppercase; ADR-0009's rule names are lowercase
+        "2r",  # must start with a letter, so a bare number cannot name a rule
+        "",  # empty, which would resolve to `.v1.sql`
+    ],
+)
+def test_a_rule_id_that_could_escape_the_artifacts_directory_is_refused(
+    db: Connection, refuses: Callable[[str], Any], rule_id: str
+) -> None:
+    """The loader resolves `{rule_id}.{rule_version}.sql` inside its own artifacts
+    directory, and there is DELIBERATELY NO PATH COLUMN — a database row must never be
+    able to direct a filesystem read (SPEC §17.3's security regression: no arbitrary-SQL
+    path may exist).
+
+    The pattern is what makes traversal UNREPRESENTABLE rather than merely refused at read
+    time. Each case above pins a different single-character mutation of
+    `^[a-z][a-z0-9_]*$`:
+
+    * `../r2` passes if `^` is deleted — PostgreSQL's `~` is a SEARCH, not a match, so an
+      unanchored pattern matches the `r2` inside it.
+    * `r2/x` passes if `$` is deleted, for the same reason at the other end.
+
+    Those two are the whole reason this is a parametrised list rather than one case.
+    """
+    with refuses("rule_id_is_a_bare_identifier"):
+        _rule(db, rule_id, "v1")
+
+
+@pytest.mark.parametrize("rule_version", ["v1/x", "xv1", "v1.2", "v", "1", "V1"])
+def test_a_rule_version_that_is_not_a_bare_version_is_refused(
+    db: Connection, refuses: Callable[[str], Any], rule_version: str
+) -> None:
+    """The second half of the filename, under the same rule. `v1/x` catches a deleted `$`
+    and `xv1` catches a deleted `^`; `v` and `1` catch a `+` weakened to `*` or the `v`
+    prefix being dropped.
+    """
+    with refuses("rule_version_is_a_bare_version"):
+        _rule(db, "r2", rule_version)
+
+
+def test_a_rule_digest_must_be_lowercase_sha256(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """Same spelling as `evidence_records.content_sha256` and
+    `command_receipts.payload_hash`, so a digest comparison anywhere in the system is a
+    plain string equality and no caller has to decide about case.
+
+    An uppercase digest is the dangerous one: it is a VALID sha256 of the right artifact
+    that compares unequal to `hashlib.sha256(...).hexdigest()`, so the loader would reject
+    a correct file and report a tampered artifact.
+    """
+    with refuses("artifact_digest_is_lowercase_sha256"):
+        _rule(db, "r2", "v1", digest="A" * 64)
+    with refuses("artifact_digest_is_lowercase_sha256"):
+        _rule(db, "r3", "v1", digest="abc")
+    _rule(db, "r4", "v1", digest="f" * 64)
+
+
+def test_at_most_one_version_of_a_rule_is_active(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """Mirrors `uq_configuration_versions_one_active_per_kind`, and for the same reason:
+    two simultaneously active versions of one rule make "which rule produced this
+    derivation" answerable two ways, and the divergence surfaces as nondeterministic
+    derivation output rather than as an error.
+
+    A PARTIAL unique index, so INACTIVE versions accumulate freely — which they must, or
+    an old version could not be retained for the derivations that still cite it (SPEC
+    §7.2).
+    """
+    _rule(db, "r2", "v1", active=True)
+    with refuses("uq_rule_registry_one_active_per_rule"):
+        _rule(db, "r2", "v2", active=True)
+
+    # Inactive versions of the SAME rule: unlimited.
+    _rule(db, "r2", "v3", active=False)
+    _rule(db, "r2", "v4", active=False)
+    # A different rule may have its own active version.
+    _rule(db, "r1", "v1", active=True)
+    assert db.execute(text("SELECT count(*) FROM rule_registry WHERE active")).scalar() == 2
+
+
+def test_an_active_rule_records_when_it_was_activated(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """`active = false OR activated_at IS NOT NULL`, identical in form and reason to
+    `configuration_versions.active_implies_a_date`. An active rule with no activation
+    timestamp makes "which rule was in force when this derivation ran" unanswerable.
+    """
+    with refuses("active_implies_a_date"):
+        db.execute(
+            text(
+                "INSERT INTO rule_registry (dataset_id, rule_id, rule_version,"
+                " artifact_digest, active, note) VALUES (:d, 'r2', 'v1', :g, true, 'x')"
+            ),
+            {"d": DATASET, "g": "0" * 64},
+        )
+
+
+def test_a_registration_states_a_non_empty_note(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """Non-empty, matching `review_decisions.a_decision_states_its_reason`. `IS NOT NULL`
+    alone admits `''`, which is a registration with no stated reason wearing the shape of
+    one — and registering a rule changes what the derivation layer will execute.
+    """
+    with refuses("a_registration_states_its_note"):
+        _rule(db, "r2", "v1", note="")
+
+
+def test_a_rule_cannot_be_registered_for_an_unknown_dataset(
+    db: Connection, refuses: Callable[[str], Any]
+) -> None:
+    """The dataset FK. Without it a rule could be registered against a dataset that was
+    never initialised, and the derivations citing it would be unreachable from any
+    `dataset_state` the command boundary locks.
+    """
+    with refuses("fk_rule_registry_dataset"):
+        db.execute(
+            text(
+                "INSERT INTO rule_registry (dataset_id, rule_id, rule_version,"
+                " artifact_digest, note) VALUES ('no-such-dataset', 'r2', 'v1', :g, 'x')"
+            ),
+            {"g": "0" * 64},
+        )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Acceptance policy — SPEC §5.4
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -1130,3 +1976,58 @@ def test_a_no_op_receipt_allocates_no_revision(
             ),
             {"d": DATASET, "e": EPOCH, "h": "0" * 64},
         )
+
+
+def test_an_empty_tenure_range_is_refused(db: Connection, refuses) -> None:
+    """THE EMPTY RANGE BYPASSED EVERY OTHER CONSTRAINT ON THIS TABLE.
+
+    Measured before `a_published_tenure_covers_at_least_one_day` existed: three
+    substantive, `exclusivity_enforced` occupants of ONE cardinality-1 seat inserted
+    cleanly, refused by nothing. Three independent documented behaviours combine:
+
+    - `lower_inf`/`upper_inf` return false for an empty range, so
+      `a_published_tenure_has_a_known_start` passes and `an_open_tenure_states_why`
+      degenerates to `false = false`;
+    - `upper()` is NULL for an empty range, so `no_sentinel_upper_bound` evaluates to NULL
+      and PostgreSQL satisfies a CHECK on NULL as readily as on true;
+    - `&&` is false for an empty range against every range INCLUDING ITSELF, so the
+      exclusion index never sees a conflict.
+
+    Reachable from ordinary data rather than crafted: a tenure recorded as starting and
+    ending on the same day is `[d, d)`, empty in half-open form. So a one-day appointment
+    escaped occupancy exclusivity entirely.
+    """
+    seat = _seat(db, "empty-range-seat", cardinality=1)
+    person = _entity(db, EntityType.PERSON, "empty-range-person")
+    with refuses("a_published_tenure_covers_at_least_one_day"):
+        _tenure(db, seat, person, "[2020-01-01,2020-01-01)")
+
+
+def test_the_literal_empty_daterange_is_refused(db: Connection, refuses) -> None:
+    """The same hole reached by its other spelling.
+
+    `[d, d)` and `'empty'::daterange` are the SAME stored value, but a reader checking the
+    fix would naturally write only the first. Both are pinned so the constraint cannot be
+    narrowed to a start/end comparison that misses the literal form.
+    """
+    seat = _seat(db, "literal-empty-seat", cardinality=1)
+    person = _entity(db, EntityType.PERSON, "literal-empty-person")
+    with refuses("a_published_tenure_covers_at_least_one_day"):
+        _tenure(db, seat, person, "empty")
+
+
+def test_a_genuine_one_day_tenure_is_still_accepted(db: Connection) -> None:
+    """THE CONTROL, and it is not optional.
+
+    Without it the two tests above are satisfied by a constraint that refuses every
+    tenure, which would be a far worse defect than the one being fixed — and it would pass
+    both of them. A single-day appointment is a real institutional state (an acting
+    official for one day), and in half-open form it is `[d, d+1)`, which must store.
+    """
+    seat = _seat(db, "one-day-seat", cardinality=1)
+    person = _entity(db, EntityType.PERSON, "one-day-person")
+    _tenure(db, seat, person, "[2020-01-01,2020-01-02)")
+    stored = db.execute(
+        text("SELECT tenure::text FROM published_tenures WHERE seat_id = :s"), {"s": seat}
+    ).scalar_one()
+    assert stored == "[2020-01-01,2020-01-02)", stored

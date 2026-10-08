@@ -27,3 +27,10 @@ node_modules/
 .pytest_cache/
 .ruff_cache/
 dist/
+
+# `tsc -b` incremental state. Produced by `yarn build`; not source.
+*.tsbuildinfo
+
+# Coverage data from a test run; not source.
+.coverage
+.coverage.*

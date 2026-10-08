@@ -10,11 +10,11 @@ read [`docs/adr/`](docs/adr/). This file is the map between them.
 
 ## The destination
 
-> A persistent, evidence-backed map of the US federal government — what institutions and offices
-> exist, how they relate, who occupies each office, **what supports every statement**, and which
-> external systems should keep it current.
+> A persistent, evidence-backed map of **American public office** — what institutions and offices
+> exist, how they relate, who occupies each office **right now**, **what supports every statement**,
+> and which external systems should keep it current.
 
-Two properties make it worth building, and both are easy to lose:
+Three properties make it worth building, and all three are easy to lose:
 
 1. **Every published fact resolves to its evidence.** Not "we think the Attorney General is X" but
    "this claim, from this source, retrieved on this date, accepted under this policy, derived by
@@ -22,8 +22,20 @@ Two properties make it worth building, and both are easy to lose:
 2. **It says what it does not know.** Unknown occupancy is not vacancy. A roster observation is not
    a tenure. Confirmation is not entry into service. A system that guesses to look complete is
    worse than no system, because it launders guesses as records.
+3. **It says how much of the map it has.** A view of 1,063 officials with no denominator reads as
+   *the* map of American public office. Coverage is a published, sourced, per-circle number — and
+   an unsourced denominator is reported as unknown, not as a figure someone remembers.
 
-Everything below is in service of those two.
+Everything below is in service of those three.
+
+### Current state, not history
+
+**The scope is who holds office now, and when their tenure began.** Not who held it before, and not
+what they did in it — no ended tenures, no voting records, no past proceedings (ADR-0018 §0).
+
+That is a scope decision, not a schema one: bitemporality stays non-negotiable (ADR-0004), and
+**history accrues forward from first capture — it is never reconstructed.** The same discipline this
+file already states for the Senate nomination buckets: state, not history.
 
 ---
 
@@ -94,18 +106,73 @@ Export and verification, never runtime.
 
 Decided in ADR-0005. Nothing here enters the write path or the P0 dependency set.
 
-## Phase 4 — Scope expansion
+## Phase 4 — Scope expansion, in concentric circles
 
-Everything deliberately descoped from the MVP, in rough dependency order:
+**Every public official, outward from the constitutional core** (ADR-0018). Seven circles, each
+gated on **the machinery it introduces** rather than on its row count. A circle is not started until
+its gate is closed; the gate is the deliverable, the rows are the easy part.
 
-| | Needs |
+Epic `gov_os-f8v`. Populations below are **current-state only** and marked *verified* where a
+checksummed source on disk was actually counted.
+
+| Circle | Population | Source | Gate that must land first |
+|---|---|---|---|
+| **C0** core — Congress, SCOTUS, Cabinet, Pres/VP | **539** members *verified*, 539/539 with a `bioguide` id | on disk | **none** — nothing blocks C0 |
+| **C1** Senate-confirmed (PAS) | **762** titles · **1,063** current *verified* | on disk | the appointment-process reducers |
+| **C2** full appointee layer | **9,780** current *verified* | on disk | **coverage accounting** · and ADR-0009's own revisit trigger |
+| **C3** federal judiciary — **sitting judges only** | unverified | needs acquisition | identity policy |
+| **C4** federal senior career service | unverified | partly Plum | identity policy |
+| **C5** state — governors, legislatures, courts | unverified | ~50 adapters | **evidence standard per jurisdiction** |
+| **C6** local | unverified, large | **no authoritative source exists** | **not authorised** — a deferred decision, not an implied eventually |
+| **M** military — *a cross-cut, not a ring* | flag officers + Senate-confirmed + command structure. **Not** every service member | civilian DoD on disk; **uniformed structure is not** | **a rank is not a billet** |
+
+**C0 through C2 are fully sourceable from data already retrieved and checksummed.** That is the most
+useful line here: the first three circles need no network, which is the same property the P0 gate
+rests on.
+
+**The military layer is a cross-cut** (ADR-0018 §1b): it intersects C0 (a service department is a
+department) and C1 (32 current PAS positions sit in military departments), and its gate is a
+modelling distinction rather than an acquisition — **a billet is a Seat, a rank is a property of the
+person.** An officer keeps the rank when the billet changes, and a billet outlasts every officer who
+holds it. Senate-confirmed promotions arrive *en bloc*, which is the first real use of ADR-0010's
+partitioned proceeding.
+
+**The seed already contains its first continuity decision**, and it is not a hypothetical: GOVMAN
+(2025-12-31) says *Department of Defense*; the Plum Book (2026-06-15) says *Office of the Secretary of
+War*, across 908 rows. Two official sources, six months apart. That is a `conflicts` row and a sourced
+rename-versus-successor decision (ADR-0005 §3) — **not a name to pick**.
+
+### Two decisions are front-loaded — and the vocabulary is **not** one of them
+
+| | Why it cannot wait |
 |---|---|
-| **Charts 05 / 06** — independent agencies, government corporations (91 occurrences, already dispositioned) | a scope-column flip plus working ~26 flagged decisions. Not re-grounding |
-| **The Cabinet** | a decision on whether advisory membership earns a published edge |
-| **Taxonomy** — `CLASSIFIED_AS`, `BROADER_THAN`, SKOS concept schemes | Phase 3's alignment |
-| **Bills as proceedings** (ADR-0010) | the action vocabulary, and the presentment loop's absence-based outcomes sourced rather than derived |
-| **Person activity** (ADR-0014) — `SERVES_ON`, `REPORTED_MEMBER_OF`, the timeline view | accrued snapshots, since dated committee history exists in no source |
-| **Committee-leadership Seats** | the fold table and a seat-level cardinality policy — 496 slots with a known collision |
+| **Coverage as a published number** | 9,780 is where a denominator stops being obvious. The denominator is itself a sourced claim |
+| **Person identity per circle** | `bioguide` covers 539/539 in C0 and the OPM id covers C1–C2, but C5 onward has no key — so duplicates persist *correctly*, and "unresolved identity" must not render as "missing data", or someone will fix it by merging on name |
+
+**The jurisdiction vocabulary was listed here as a third, irreversible, C0-blocking decision. That
+was wrong** (ADR-0018 §2, corrected 2026-10-08). **Adding a jurisdiction and changing one are
+different operations.** The scope segment has no closed vocabulary — it is checked only against a
+charset — so `us-state-ca`, `us-county-ca-alameda` and `us-school-district-ca-oakland-unified` all
+mint and round-trip **today, with no code change**. Adding is free and always will be; only
+re-spelling something already published is expensive. What is worth writing down before fifty state
+adapters arrive is a **convention against drift**, which is additive and can be tightened later.
+
+### Still real, now inside the circles rather than beside them
+
+ADR-0018 supersedes this phase's old table in part. These remain, reordered:
+
+| | Needs | Lands in |
+|---|---|---|
+| **Charts 05 / 06** — independent agencies, corporations (91 occurrences, dispositioned) | a scope-column flip plus ~26 flagged decisions. Not re-grounding | C0–C2 |
+| **The Cabinet** | whether advisory membership earns a published edge | C0 |
+| **Committee-leadership Seats** | the fold table and a seat-level cardinality policy — 496 slots with a known collision | C0 |
+| **Taxonomy** — `CLASSIFIED_AS`, `BROADER_THAN` | Phase 3's alignment | any |
+| **Nominations in flight** (ADR-0010's proceedings) | the action vocabulary | **C1** — this is the PAS process, so it is no longer a deferred nicety |
+| **Person activity** (ADR-0014) — `SERVES_ON`, `REPORTED_MEMBER_OF` | accrued snapshots, since dated committee history exists in no source | C0, **current rosters only** |
+
+**Narrowed by the current-state decision:** bills-as-proceedings for *historical* analysis, and the
+activity timeline. The proceedings machinery is still needed — but for nominations **now in flight**,
+not for reconstructing what a legislature did.
 
 ## Phase 5 — Deployment
 

@@ -7,7 +7,7 @@ check, because it buys false confidence.
 
 So these tests do two different jobs:
 
-  1. The contracts are DECLARED — all five, by name. Catches silent deletion.
+  1. The contracts are DECLARED — all six, by name. Catches silent deletion.
   2. The contracts FIRE — a deliberate violation is introduced and
      `lint-imports` is asserted to catch it. Catches vacuity.
 
@@ -19,6 +19,7 @@ parallel with anything that imports the spine.
 
 from __future__ import annotations
 
+import importlib.util
 import subprocess
 import sys
 import tomllib
@@ -230,3 +231,57 @@ def test_domain_io_is_caught() -> None:
         assert "fastapi" in result.stdout
     finally:
         probe.unlink(missing_ok=True)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The OWL reasoner denylist — ADR-0005 Verification outcome §1
+# ──────────────────────────────────────────────────────────────────────────────
+
+#: Reasoners whose entailment can MERGE TWO IDENTITIES. Not a style preference.
+BANNED_REASONERS: tuple[str, ...] = ("owlrl", "owlready2")
+
+
+@pytest.mark.parametrize("package", BANNED_REASONERS)
+def test_no_owl_reasoner_is_installed(package: str) -> None:
+    """The denylist ADR-0005 requires, as a check rather than as prose.
+
+    The ADR is explicit that prose is not enough: "a prohibition is the only thing that
+    actually prevents this; neither a subclass hierarchy nor a shape expresses 'do not run a
+    reasoner'." It had nevertheless existed only in the ADR until now.
+
+    THE HAZARD, in the ADR's words: `owlrl` "implements `prp-fp` ... then applies
+    `eq-rep-s/p/o`, **copying every triple about one person onto the other**." Two values of a
+    functional property entail `SameIndividual` in OWL 2 — the W3C's own worked example — so
+    asserting two occupants of one seat would entail that the two PEOPLE are the same person.
+    SPEC §3.1 says namesakes never merge; the spine must surface a conflict instead.
+
+    It is pure-Python, offline and pip-installable, so nothing about it would trip a "no
+    network, no LLM, no external service" review. It would simply merge two people.
+
+    Checked as ABSENCE FROM THE ENVIRONMENT, not just absence from a manifest, because the
+    realistic arrival route is transitive — some future RDF or SHACL dependency pulling it in.
+    `ruff`'s banned-api rule in pyproject.toml catches a direct import; this catches the
+    install.
+    """
+    assert importlib.util.find_spec(package) is None, (
+        f"{package} is installed. ADR-0005 bans every OWL reasoner from this environment "
+        f"because its entailment can merge two people into one. If a dependency pulled it in "
+        f"transitively, exclude it — do not relax this test."
+    )
+
+
+def test_the_reasoner_ban_is_declared_in_ruff_too() -> None:
+    """Both layers, matching how every other boundary here is enforced.
+
+    The repo's pattern is an editor-speed direct check plus a graph-level one. For this
+    boundary that is ruff's banned-api (catches the import as it is typed) plus the test above
+    (catches the install, including a transitive one). A single layer would miss one of the
+    two realistic arrival routes.
+    """
+    config = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
+    banned = config["tool"]["ruff"]["lint"]["flake8-tidy-imports"]["banned-api"]
+    missing = [p for p in BANNED_REASONERS if p not in banned]
+    assert not missing, (
+        f"not in ruff's banned-api: {missing}. The test above catches an INSTALL; this entry "
+        f"catches an import in a file someone is writing, before it ever runs."
+    )

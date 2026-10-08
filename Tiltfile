@@ -188,7 +188,10 @@ docker_build(
     'gov-os/web',
     context='.',
     dockerfile='packages/web/Dockerfile',
-    only=['packages/web'],
+    # 'packages/*/web' so module UI is IN THE BUILD CONTEXT. Files outside `only=` are not
+    # merely un-synced, they are ABSENT from the context, so the image build fails on the
+    # module import rather than starting and misbehaving.
+    only=['packages/web', 'packages/*/web'],
     ignore=COMMON_IGNORE,
     live_update=[
         # Tilt requires every fall_back_on step to precede every sync, so these are
@@ -202,8 +205,11 @@ docker_build(
             'packages/web/yarn.lock',
             'packages/web/vite.config.ts',
         ]),
-        sync('packages/web/src', '/app/src'),
-        sync('packages/web/index.html', '/app/index.html'),
+        sync('packages/web/src', '/app/packages/web/src'),
+        sync('packages/web/index.html', '/app/packages/web/index.html'),
+        # ADR-0015 §1's module tree. Without this, editing the spine's UI changes nothing
+        # in the running container and the hot-reload loop silently covers only the shell.
+        sync('packages/catalyst-spine/web/src', '/app/packages/catalyst-spine/web/src'),
     ],
 )
 

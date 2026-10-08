@@ -1,6 +1,8 @@
 # `k8s/` — what goes where
 
-Three environments, each with exactly one job (ADR-0006 §3).
+One base, two overlays, and a reference copy of the ArgoCD `Application`. (ADR-0006 §3's
+"three environments, each with one job" are `compose.yaml`, `k8s/local` + `Tiltfile`, and
+`k8s/talos00` — `base/` is not an environment, it is what the two overlays share.)
 
 | Path | Defines | Applied by | Cluster-specific content |
 |---|---|---|---|
@@ -9,30 +11,54 @@ Three environments, each with exactly one job (ADR-0006 §3).
 | `talos00/` | `base` + `CatalystCNPGAppDB` + `CatalystWebSecureIngress`, with the base postgres scaled to 0 | **ArgoCD**, watching `path: k8s/talos00` | hostnames, Crossplane CRDs, CNPG secret refs |
 | `argocd-application.yaml` | the ArgoCD `Application` itself | **nothing here** — reference copy; Flux applies it from `talos-homelab` | n/a |
 
-## Rules that are checked, not just intended
+## Rules, and exactly how much of each one is checked
 
-**`base/` carries no cluster specifics.** `make check` builds it and greps the output
-for `talos00`, `amberdark.net`, `cnpg.io` and `net.catalyst.io`. A hostname, a
-Crossplane kind, or a secret reference in `base/` fails the build. Everything
-cluster-shaped belongs in an overlay.
+**`base/` carries no cluster specifics.** The invariant is ADR-0006's; the gate over it is
+narrower. `make check` builds `k8s/base` and fails on two things in the rendered output:
+five literal patterns — `talos00`, `amberdark.net`, `cnpg.io`, `db.catalyst.io`,
+`net.catalyst.io` — and any line declaring a `secretKeyRef` or `secretName`. So the secure
+ingress is caught twice over (API group `net.catalyst.io`, host `spine.talos00`),
+`CatalystCNPGAppDB` by its `db.catalyst.io` group, and the CNPG credential wiring by its
+secret refs.
 
-**There is no `k8s/kustomization.yaml`, deliberately.** ADR-0006 §4: `catalyst-data`
-has one, and its own header calls it a back-compat shim recommending the move to
-`path: k8s/talos00`. A new repo has no back-compat consumer, so creating one would
-reproduce the only reason `catalyst-data` has the problem. `make check` does not
-currently assert its absence; the ADR does.
+Both were holes until recently: `db.catalyst.io` — the group of the composite that
+provisions the *authoritative* database, precisely the CRD the rule exists to exclude — was
+missing from the pattern list, and the no-secret-reference rule was stated in
+`k8s/base/kustomization.yaml` and here with nothing checking it. Measured, not read:
+`k8s/talos00/appdb.yaml` dropped into a scratch copy of `base/` still builds clean, and now
+produces exactly one grep hit, on `db.catalyst.io`, where before it produced none.
 
-**All three overlays must build.** `kustomize build k8s/base`, `k8s/local` and
-`k8s/talos00` all succeed. `talos00` references CRDs that exist only on that cluster;
-`kustomize build` does not validate against a cluster, so it builds anyway — which is
-the point, because it means the overlay is reviewable before it is ever deployed.
+It still does **not** catch everything the rule forbids: an IP, a registry path, a hostname
+containing neither `amberdark.net` nor `talos00`, or a cluster-only CRD from another API
+group all pass. `k8s/base/kustomization.yaml`'s header claims the whole invariant ("NO
+hostname, IP, registry path, secret reference, or cluster-only CRD") is checked; only the
+secret-reference half is structural, and the rest is a tripwire the width of that literal
+list. Everything cluster-shaped belongs in an overlay.
+
+**There is no `k8s/kustomization.yaml`, deliberately.** ADR-0006 §4: `catalyst-data` has
+one, and its own header calls it a back-compat shim recommending the move to
+`path: k8s/talos00`; a new repo has no back-compat consumer, so creating one would reproduce
+the only reason `catalyst-data` has the problem. This absence *is* asserted, though not by
+`make check`: `docs/components.toml` declares the path in `k8s`'s `absent_refs` — which is
+what lets this sentence name a file that does not exist — and
+`test_every_declared_absent_reference_is_still_absent` in
+`packages/catalyst-spine/tests/test_documentation_system.py` fails the day the file appears.
+That test runs under `make test`, not `make check`.
+
+**All three kustomizations build, and the gate builds all three.** `kustomize build`
+succeeds for `k8s/base`, `k8s/local` and `k8s/talos00`, and `make check` runs all three in a
+loop, so a YAML or patch-path error in an overlay fails CI instead of surfacing in ArgoCD or
+Tilt. It built `k8s/base` alone until the gate was widened, and several comments in the tree
+asserted overlay coverage during that window. `talos00` references CRDs that exist only on
+that cluster; `kustomize build` does not validate against a cluster, so it builds anyway —
+which is the point: the overlay is reviewable before it is ever deployed.
 
 ## Things that bit us, so they do not bite again
 
-**`enableServiceLinks: false` on every pod.** Kubernetes injects legacy Docker-link
-env vars for every ClusterIP Service in the namespace. The Service named `neo4j`
-produced `NEO4J_PORT_7687_TCP_PORT`, the neo4j entrypoint turns any `NEO4J_*` variable
-into a config setting, and the server refused to boot on
+**`enableServiceLinks: false` on every pod.** Kubernetes injects legacy Docker-link env
+vars for every ClusterIP Service in the namespace. The Service named `neo4j` produced
+`NEO4J_PORT_7687_TCP_PORT`, the neo4j entrypoint turns any `NEO4J_*` variable into a config
+setting, and the server refused to boot on
 `No declared setting with name: PORT.7687.TCP.PORT`. Set stack-wide, because the next
 Service whose name prefixes a container's own config namespace reintroduces it.
 
@@ -51,15 +77,17 @@ Tilt cannot work around this either — it updates the StatefulSet and waits.
 `server.memory.pagecache.size` is `NEO4J_server_memory_pagecache_size` (single). The
 inconsistency is in Neo4j's own setting names, not in the mapping.
 
-**`readOnlyRootFilesystem` and live reload are incompatible.** `base/` sets it `true`
-on both spine containers, which is right for the cluster. Tilt's `live_update` writes
-synced files *into* the running container, so `local/` patches it to `false` — and only
-`local/`.
+**`readOnlyRootFilesystem` and live reload are incompatible.** `base/` sets it `true` on
+both spine containers, which is right for the cluster. Tilt's `live_update` writes synced
+files *into* the running container, so `local/` patches it to `false` — and only `local/`.
 
 ## Local access
 
-`make dev` port-forwards to 127.0.0.1 only (SPEC §15). Database ports are shifted so
-the Tilt stack and `make dev-db`'s compose databases can run at the same time:
+`make dev` port-forwards to 127.0.0.1 (SPEC §15: "bind local services to loopback").
+No `port_forwards` entry in the `Tiltfile` names a host, so this rests on Tilt's default
+binding rather than on anything this repo states — unlike `compose.yaml`, which spells the
+`127.0.0.1:` prefix out on every published port. Database ports are shifted so the Tilt
+stack and the compose databases can run at the same time:
 
 | Service | Tilt (k3d) | compose (`make dev-db`) |
 |---|---|---|
@@ -70,7 +98,7 @@ the Tilt stack and `make dev-db`'s compose databases can run at the same time:
 | Neo4j HTTP | `17474` | `7474` |
 | Neo4j Bolt | `17687` | `7687` |
 
-Neo4j has no ingress in any overlay, on purpose: the cluster's `bolt` Traefik
-entrypoint is already exclusively claimed by `catalyst-data`'s wildcard
-`IngressRouteTCP`, and ADR-0003 confines writes to the projector — one fewer external
-endpoint is one fewer way to violate that.
+Neo4j has no ingress in any overlay, on purpose: the cluster's `bolt` Traefik entrypoint is
+already exclusively claimed by `catalyst-data`'s wildcard `IngressRouteTCP`, and ADR-0003
+confines writes to the projector — one fewer external endpoint is one fewer way to violate
+that.

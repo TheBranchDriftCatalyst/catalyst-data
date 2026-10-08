@@ -7,6 +7,8 @@ which is why there is no second task runner (ADR-0012).
 
 from __future__ import annotations
 
+from typing import NoReturn
+
 import typer
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Catalyst Spine operations.")
@@ -15,7 +17,42 @@ seed_app = typer.Typer(no_args_is_help=True, help="Seed validate / plan / apply.
 app.add_typer(migrate_app, name="migrate")
 app.add_typer(seed_app, name="seed")
 
-_NOT_YET = "Not implemented in the scaffold. Milestone A-D — see docs/adr/."
+
+def _not_implemented(command: str, milestone: str) -> NoReturn:
+    """Refuse an unimplemented command, LOUDLY and with a NON-ZERO exit.
+
+    These commands previously echoed "Not implemented in the scaffold" and **exited 0**,
+    which made every Makefile target that calls one report success for work it had not
+    done (gov_os: the CLI-stub bug). Measured before the fix:
+
+      make seed-validate   validated nothing, passed
+      make verify-spine    verified nothing, passed
+      make migrate         migrated PostgreSQL, no-opped Neo4j, passed
+      make seed            imported nothing, then projected an empty database, passed —
+                           and its own "⚠ projection failed" branch could never fire,
+                           because `spine project` exited 0 too
+
+    A target that prints a success marker for work that did not happen is the exact
+    failure mode this project exists to refuse, and it is the same shape as the `make
+    check` TypeScript gate that ran nothing for the whole of the scaffold's life.
+
+    THE COMMANDS STAY REGISTERED. Removing them would hide the surface; the point is that
+    the surface is visible and using it fails. That is ADR-0012 §1's treatment of the iron
+    layer, applied here: "IRON is present but rejected at construction until the
+    reservation is resolved. The name exists so the work cannot be crammed into bronze or
+    silver; attempting to use it before it is specified fails loudly."
+
+    stderr rather than stdout, so a caller piping output for parsing sees the refusal in
+    the stream reserved for it. Exit 1 rather than Typer's 2, which it reserves for usage
+    errors — the invocation was well-formed; the capability is absent.
+    """
+    typer.secho(f"✖ `spine {command}` is not implemented.", fg=typer.colors.RED, err=True)
+    typer.secho(
+        f"  Planned for {milestone}. This exits NON-ZERO on purpose, so a Makefile "
+        f"target or CI step cannot report success for work that did not happen.",
+        err=True,
+    )
+    raise typer.Exit(1)
 
 
 @migrate_app.command("postgres")
@@ -54,25 +91,25 @@ def migrate_status() -> None:
 @migrate_app.command("neo4j")
 def migrate_neo4j() -> None:
     """Apply the small projection-schema migration set. Separate from Alembic."""
-    typer.echo(f"spine migrate neo4j: {_NOT_YET}")
+    _not_implemented("migrate neo4j", "Milestone A")
 
 
 @seed_app.command("validate")
 def seed_validate() -> None:
     """Validate seed files against the schema. No database writes."""
-    typer.echo(f"spine seed validate: {_NOT_YET}")
+    _not_implemented("seed validate", "Milestone B/C")
 
 
 @seed_app.command("plan")
 def seed_plan() -> None:
     """Show creates, changes, retirements, conflicts and unresolved rows."""
-    typer.echo(f"spine seed plan: {_NOT_YET}")
+    _not_implemented("seed plan", "Milestone B/C")
 
 
 @seed_app.command("apply")
 def seed_apply() -> None:
     """Import the seed through the PostgreSQL command boundary."""
-    typer.echo(f"spine seed apply: {_NOT_YET}")
+    _not_implemented("seed apply", "Milestone B/C")
 
 
 @app.command()
@@ -86,18 +123,44 @@ def project(
 
     `--rebuild` reconstructs the graph from current PostgreSQL data. It does NOT
     delete PostgreSQL and does NOT replay source acquisition (SPEC §16).
+
+    `--rebuild` AND `--verify` ARE REFUSED, NOT ALIASED. Both previously fell through to
+    the same `run_once()` as `--once`, so `spine project --verify` — whose help text says
+    "Compare graph digest against PostgreSQL" — performed no comparison and exited 0.
+    **A verification that always passes is the worst shape in this system**: it is
+    byte-identical to a real pass, nothing reports the difference, and its entire purpose
+    is to detect divergence. SPEC §16 lists `--rebuild` and `--verify` as distinct
+    operations; until they are, saying so is the only honest option.
     """
     import asyncio
 
     from catalyst_spine.projection.projector import Projector
 
+    if rebuild:
+        _not_implemented("project --rebuild", "Milestone A")
+    if verify:
+        _not_implemented("project --verify", "Milestone A")
+
     if watch:
         from catalyst_spine.projection.projector import run
 
         run()
-    elif once or rebuild or verify:
+    elif once:
         result = asyncio.run(Projector().run_once())
         typer.echo(result)
+        # The projector is still a scaffold and says so in its own result. Exiting 0 on it
+        # would let `make seed` — which runs `spine seed apply` then `make project` — report
+        # a successful seed-and-project on a database where neither happened. The reason
+        # string is matched rather than the `published` flag, because a legitimately
+        # up-to-date graph also publishes nothing and that case must stay a success.
+        if result.get("reason") == "not_initialised":
+            typer.secho(
+                "✖ the projector is a scaffold: it mapped nothing. Exiting non-zero so a "
+                "caller cannot read this as a completed projection.",
+                fg=typer.colors.RED,
+                err=True,
+            )
+            raise typer.Exit(1)
     else:
         typer.echo("Pick one of --once / --watch / --rebuild / --verify.")
         raise typer.Exit(2)
@@ -106,7 +169,7 @@ def project(
 @app.command()
 def verify() -> None:
     """Canonical consistency plus graph agreement and lag."""
-    typer.echo(f"spine verify: {_NOT_YET}")
+    _not_implemented("verify", "Milestone A")
 
 
 @app.command()

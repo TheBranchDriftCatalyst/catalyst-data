@@ -32,7 +32,9 @@ from catalyst_spine.infrastructure.db.constraints import (
 )
 from catalyst_spine.infrastructure.db.models import (
     APPEND_ONLY_TABLES,
+    DERIVATION_MUTABLE_COLUMNS,
     MUTABLE_TABLES,
+    PARTIALLY_IMMUTABLE_FROZEN_COLUMNS,
     PARTIALLY_IMMUTABLE_TABLES,
     Base,
 )
@@ -128,11 +130,86 @@ def test_derivations_are_partially_immutable_for_a_stated_reason() -> None:
     let a `rule_version` be rewritten under a published `fact_versions.explanation` that
     cites it — a corrupted audit trail nothing would report.
     """
-    assert PARTIALLY_IMMUTABLE_TABLES == ("derivations",)
+    # This read `PARTIALLY_IMMUTABLE_TABLES == ("derivations",)` — an exact-equality
+    # assertion that had to be edited the moment a SECOND partially-immutable table
+    # existed (`rule_registry`, gov_os-m2y.6.6), and whose only failure mode was
+    # "somebody added a table", which says nothing about whether derivations are still
+    # protected. The properties below are what this test actually meant, and they survive
+    # a third table without being loosened: `derivations` is in the category, its rule
+    # binding is frozen, and its eligibility is not.
+    assert "derivations" in PARTIALLY_IMMUTABLE_TABLES
+    frozen = set(PARTIALLY_IMMUTABLE_FROZEN_COLUMNS["derivations"])
+    assert {"rule_id", "rule_version"} <= frozen, (
+        "SPEC §7.2's explainability guarantee rests on the rule binding being frozen: a "
+        "rewritable rule_version makes a published fact_versions.explanation cite a rule "
+        "that did not produce it."
+    )
+    assert set(DERIVATION_MUTABLE_COLUMNS) == {"eligible"}
+    assert not (set(DERIVATION_MUTABLE_COLUMNS) & frozen), (
+        f"`{sorted(set(DERIVATION_MUTABLE_COLUMNS) & frozen)}` is named both mutable and "
+        f"frozen. SPEC §7.4 requires INVALIDATION, so a frozen `eligible` would make "
+        f"retraction impossible."
+    )
     assert "derivation_premises" in APPEND_ONLY_TABLES, (
         "Recomputation appends a NEW derivation rather than rewriting an old one's "
         "premises, which is what lets the premise links stay strictly append-only."
     )
+
+
+def test_rule_registry_is_partially_immutable_so_its_digest_is_not_theatre() -> None:
+    """gov_os-m2y.6.6. If `rule_registry` were MUTABLE, `UPDATE rule_registry SET
+    artifact_digest = ...` would be legal — and the loader would then verify an artifact
+    file against a number somebody had just changed to match it.
+
+    That is a check which ALWAYS PASSES, which is worse than no check, because it
+    reports success. It is the same corruption `spine_derivation_identity_is_immutable`
+    exists to prevent one table over, so the classification must match.
+    """
+    assert "rule_registry" in PARTIALLY_IMMUTABLE_TABLES, (
+        "A MUTABLE rule_registry makes the loader's digest comparison unfalsifiable."
+    )
+    frozen = set(PARTIALLY_IMMUTABLE_FROZEN_COLUMNS["rule_registry"])
+    assert "artifact_digest" in frozen, "the digest is the whole point of freezing this row"
+    assert {"rule_id", "rule_version"} <= frozen, (
+        "The key identifies the ARTIFACT FILE the loader resolves. Rewritable, it would "
+        "repoint a registered rule at a different file without changing its digest."
+    )
+    # Activation is the one legitimate state change — ADR-0009 keeps rules in
+    # version-controlled artifacts, so a corrected rule is a NEW version, never an edit.
+    # Freezing these would make a registered rule impossible to activate at all.
+    assert not ({"active", "activated_at"} & frozen), (
+        f"`{sorted({'active', 'activated_at'} & frozen)}` is frozen, so no registered "
+        f"rule could ever be activated."
+    )
+
+
+def test_every_frozen_column_exists_and_something_is_left_mutable() -> None:
+    """Two ways the partially-immutable declaration can be WRONG WITHOUT FAILING.
+
+    1. A MISSPELLED column name. The trigger reads its protected columns from `TG_ARGV`
+       and compares `to_jsonb(OLD) -> name` with `to_jsonb(NEW) -> name`; for a name that
+       is not a column both sides are SQL NULL, so the comparison finds them equal and
+       EVERY UPDATE is permitted. The trigger raises on a missing column at runtime
+       (42703) precisely because of this, and this test catches the same typo offline,
+       before anyone runs a migration.
+
+    2. A table with EVERY column frozen. That table is append-only and was misfiled: it
+       would get the weaker of two protections while reading as the stronger one in
+       `models/__init__.py`.
+    """
+    for table, columns in PARTIALLY_IMMUTABLE_FROZEN_COLUMNS.items():
+        assert table in METADATA.tables, f"{table} is classified but has no model"
+        actual = set(METADATA.tables[table].columns.keys())
+        missing = set(columns) - actual
+        assert not missing, (
+            f"{table} freezes {sorted(missing)}, which are not columns of it. A "
+            f"misspelled name protects NOTHING while the trigger still appears installed."
+        )
+        assert actual - set(columns), (
+            f"{table} freezes every one of its columns, so it is append-only and belongs "
+            f"in APPEND_ONLY_TABLES — where the stricter trigger would refuse the UPDATEs "
+            f"this classification silently permits."
+        )
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -373,8 +450,17 @@ def test_assertions_can_store_contradictions() -> None:
         )
 
 
-def test_the_exclusion_is_partial_in_both_required_ways() -> None:
-    """Two conditions, each load-bearing:
+def _tenure_exclusion_where() -> str:
+    constraint = next(
+        c
+        for c in METADATA.tables["published_tenures"].constraints
+        if isinstance(c, ExcludeConstraint)
+    )
+    return str(constraint.where)
+
+
+def test_the_exclusion_is_partial_in_all_three_required_ways() -> None:
+    """Three conditions, each load-bearing:
 
     `capacity = 'substantive'` — SPEC §3.3 keeps acting, substantive and delegated
     service distinct, and an acting official overlapping the officeholder is ordinary
@@ -384,15 +470,63 @@ def test_the_exclusion_is_partial_in_both_required_ways() -> None:
     clause the constraint would reject the SECOND Associate Justice, and the obvious
     fix of adding a slot number to the key reintroduces exactly the per-position
     identity ADR-0016 §3 refused.
+
+    `end_openness IS NULL OR end_openness = 'continues'` — gov_os-m2y.6.1, and it was
+    MISSING. `an_open_tenure_states_why` forces `upper_inf(tenure)` whenever
+    `end_openness` is set, so a predecessor whose departure date was never recorded was
+    stored unbounded and BLOCKED its successor. The third clause is asserted by the
+    dedicated test below, because its content is derived from the enum rather than
+    matched as a substring.
     """
-    constraint = next(
-        c
-        for c in METADATA.tables["published_tenures"].constraints
-        if isinstance(c, ExcludeConstraint)
-    )
-    where = str(constraint.where)
+    where = _tenure_exclusion_where()
     assert "substantive" in where
     assert "exclusivity_enforced" in where
+    assert "end_openness" in where, (
+        "Without an end_openness clause the exclusion treats 'we did not record A's "
+        "departure date' as 'A still serves' and refuses B. See gov_os-m2y.6.1."
+    )
+
+
+def test_the_exclusion_admits_exactly_the_opennesses_that_can_be_current() -> None:
+    """gov_os-m2y.6.1, as a property DERIVED FROM THE ENUM rather than a substring match.
+
+    The honest scope of a database overlap check is the set of intervals that can support
+    a CURRENT tenure, which `domain/temporal.py::supports_current_tenure` fixes: an
+    unknown end never can ("END_UNKNOWN → NO, whatever the dates say") and an
+    `ended_date_unrecorded` never can ("NO; it ended"). Only `CONTINUES`, plus a closed
+    tenure whose `end_openness` is NULL, participate.
+
+    Two mutations this catches, each of which the substring test above would miss:
+
+    * widening the clause back to admit `ended_date_unrecorded` or `end_unknown` —
+      `mentioned` then exceeds `{continues}` and this fails. That widening re-opens the
+      bug: ADR-0014 Decision 3 mandates `ended_date_unrecorded` for every departure
+      inferred from slate absence, so ordinary succession would start reporting conflicts.
+    * dropping `end_openness IS NULL` — which would silently remove every CLOSED tenure
+      from the exclusion, i.e. disable the constraint for the normal fully-dated case
+      while `"end_openness" in where` still passed.
+
+    A NEW `EndOpenness` member is refused by default, which is the safe direction: it is
+    simply not mentioned, so it does not participate until someone argues for it here.
+    """
+    where = _tenure_exclusion_where()
+    may_be_current = {enums.EndOpenness.CONTINUES.value}
+    mentioned = set(re.findall(r"end_openness = '([^']+)'", where))
+    assert mentioned == may_be_current, (
+        f"The exclusion admits end_openness {sorted(mentioned)}; only "
+        f"{sorted(may_be_current)} can support a current tenure. Admitting "
+        f"`ended_date_unrecorded` is gov_os-m2y.6.1: an unrecorded departure date blocks "
+        f"the successor, which is absence of a date becoming presence of a tenure."
+    )
+    assert "end_openness IS NULL" in where, (
+        "A closed tenure has end_openness NULL. Without this disjunct the exclusion "
+        "would skip every fully dated tenure — disabling it for the ordinary case."
+    )
+    for value in set(enums.values(enums.EndOpenness)) - may_be_current:
+        assert f"'{value}'" not in where, (
+            f"{value!r} appears in the exclusion predicate. An interval that cannot "
+            f"support a current tenure must not participate in an overlap check."
+        )
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -435,6 +569,84 @@ def test_interpretation_runs_has_no_scalar_confidence_column() -> None:
     assert "confidence_score" not in columns
     assert "confidence_assessments" in columns
     assert METADATA.tables["interpretation_runs"].columns["confidence_assessments"].nullable
+
+
+def test_rule_registry_can_never_direct_a_filesystem_read() -> None:
+    """gov_os-m2y.6.6's security design, asserted as an ABSENCE.
+
+    The loader resolves `{rule_id}.{rule_version}.sql` inside its own artifacts
+    directory. A `path`, `filename` or `location` column would make a DATABASE ROW able
+    to name what gets read off disk — and SPEC §17.3's security regression requires that
+    no arbitrary-SQL path exist. A registry row's only power is to REFUSE: it can
+    withhold a rule by not existing, or fail a digest comparison.
+
+    `artifact_path TEXT` is the natural "convenience" addition — it saves the loader a
+    string concatenation — and it is the one change that converts this table from a
+    guard into an attack surface. Hence a test rather than a comment.
+    """
+    forbidden = re.compile(r"(^|_)(path|paths|file|filepath|filename|dir|directory|location)$")
+    offenders = [
+        column.name
+        for column in METADATA.tables["rule_registry"].columns
+        if forbidden.search(column.name)
+    ]
+    assert not offenders, (
+        f"rule_registry gained {offenders}. A column holding a path lets a database row "
+        f"direct a filesystem read; the key columns plus their pattern CHECKs are what "
+        f"make traversal unrepresentable rather than merely refused."
+    )
+
+
+def test_a_withdrawn_fact_version_cannot_also_be_published() -> None:
+    """The withdrawal record's structural half (the behaviour is in the integration file).
+
+    `publication_mode` was NOT NULL, which left SPEC §7.4's "withdraw a published fact"
+    with no honest representation: `fact_versions` is append-only, so a withdrawal has to
+    be a NEW terminal version — and a NOT NULL mode forced that terminal version to stamp
+    an affirmative publication grant the withdrawal had just revoked.
+
+    `models/claims.py` reached the same conclusion for the same enum on
+    `review_decisions.publication_mode`: "PublicationMode has no non-publishing member,
+    and adding one would mean inventing a vocabulary entry to paper over a nullability
+    bug." So the fix is nullability plus a biconditional, not a new enum member — and
+    this asserts the enum stayed closed to publishing modes only.
+    """
+    fact_versions = METADATA.tables["fact_versions"]
+    assert fact_versions.columns["publication_mode"].nullable, (
+        "A NOT NULL publication_mode forces a withdrawn version to claim a publication "
+        "mode it does not have."
+    )
+    assert not fact_versions.columns["withdrawn"].nullable, (
+        "A NULL `withdrawn` would be a third state between withdrawn and live, and the "
+        "convenient reading of it is 'still published'."
+    )
+    # The biconditional must relate the two, not merely permit NULL. Checked as a
+    # predicate over the constraint text because a nullable column with no CHECK is the
+    # defect: every version could then be published with no mode, or withdrawn with one.
+    tying = [
+        sql for sql in _checks_mentioning("fact_versions", "publication_mode") if "withdrawn" in sql
+    ]
+    assert tying, (
+        "publication_mode is nullable but no CHECK ties its absence to `withdrawn`. "
+        "Nullable-and-unconstrained is strictly worse than NOT NULL: it admits a live "
+        "version with no mode, which a reducer reading the mode would drop silently."
+    )
+    # The fix above is only correct while PublicationMode has NO non-publishing member.
+    # If someone adds `withdrawn` or `none` to it, the honest representation of a
+    # withdrawal becomes ambiguous — two spellings for the same state, and a reducer
+    # reading the mode would pick whichever it saw first. Pinned to the exact set, so
+    # adding a member has to argue with this test and with `claims.py`'s reasoning.
+    assert set(enums.values(enums.PublicationMode)) == {
+        "institutional",
+        "exploratory",
+        "forecast",
+        "review_only",
+    }, (
+        f"PublicationMode is now {sorted(enums.values(enums.PublicationMode))}. Every "
+        f"member names a DISPLAY SURFACE. A non-publishing member would be the invented "
+        f"vocabulary entry claims.py refused: 'adding one would mean inventing a "
+        f"vocabulary entry to paper over a nullability bug.'"
+    )
 
 
 def test_no_table_stores_a_derived_url() -> None:
@@ -515,7 +727,8 @@ def test_no_check_constraint_swallowed_a_bind_parameter() -> None:
 
     So this compiles every constraint in the metadata and looks for the fingerprint —
     a bare `NULL` appearing in compiled SQL whose source expression has none. It
-    generalises beyond the one site, which matters: there are 63 CHECK constraints and
+    generalises beyond the one site, which matters: the guard scans EVERY CHECK constraint in
+    the metadata, and
     any future one containing a colon-prefixed token has the same accident waiting.
 
     The same hazard bit twice more in this repo through a different door: `:t::daterange`

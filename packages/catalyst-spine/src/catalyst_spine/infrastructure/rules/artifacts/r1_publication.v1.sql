@@ -1,0 +1,206 @@
+-- ╔══════════════════════════════════════════════════════════════════════════════════╗
+-- ║ R1 — publication.  rule_id: r1_publication   rule_version: v1                    ║
+-- ╚══════════════════════════════════════════════════════════════════════════════════╝
+--
+-- SPEC §7.1 R1, in full: "An eligible, accepted assertion produces a fact in its
+-- permitted publication mode. `pending`, `rejected`, `retracted`, and `superseded`
+-- assertions cannot supply active institutional support."
+--
+-- Loaded by `catalyst_spine.infrastructure.rules.loader` with BOUND PARAMETERS ONLY,
+-- verified against `rule_registry.artifact_digest`, and executed on the caller's own
+-- connection (ADR-0009 Objection 2: "derivation is in-process, on the same
+-- connection").
+--
+--
+-- WHAT THIS FILE IS, HONESTLY
+-- ───────────────────────────
+-- A PREMISE FETCH. Not a clever query, and not where R1's decision lives. Eligibility,
+-- publication-mode selection, fact identity and the fact/publication split are all
+-- computed in Python; this statement hands that code the rows it was told to consider,
+-- in a deterministic order.
+--
+-- Its value is therefore not cleverness. It is that the FILE is a reviewable, digested,
+-- version-pinned statement of exactly what publication COPIES — and, more to the point,
+-- of what it REFUSES to copy. The three refusals below are the content of this
+-- artifact. Each one is an absence, and an absence in a `.sql` file under a registered
+-- digest is reviewable in a way that the same absence in a Python function is not:
+-- adding any of them here changes the digest and invalidates the registration.
+--
+--
+-- REFUSAL 1 — NO ELIGIBILITY DECISION IS MADE HERE
+-- ─────────────────────────────────────────────────
+-- There is no join to `review_decisions`, none to `conflicts`, and no `assessment`
+-- predicate. The eligible set arrives as the `eligible_assertion_ids` parameter.
+--
+--     "`Eligible` is computed by the spine from assessment, policy, and effective-time
+--      filtering, and supplied as input. The engine derives only consequences."
+--     — ADR-0009, "Decision", item 3
+--
+-- The failure mode this avoids: assessment is derived from append-only decisions plus
+-- explicit conflict handling (SPEC §5.4), and a rule file that re-derived it would be a
+-- SECOND implementation of acceptance policy — one that no `review_decisions` row
+-- explains and that drifts from the reducer the moment either is edited. SPEC §5.4 is
+-- blunt about the attack it forecloses: "A submitter cannot assign itself privileged
+-- acceptance by adding a field to its payload." A rule that decided eligibility from
+-- columns on `assertions` would reopen exactly that door, because those columns are
+-- submitter-supplied.
+--
+--
+-- REFUSAL 2 — NO TRANSITIVE STEP
+-- ───────────────────────────────
+-- One table in the FROM clause. No recursive CTE, no self-join, no closure.
+--
+--     "No general transitive closure of authority is permitted. `A regulates B` plus
+--      `B owns C` does not produce `A commands C`. An institutional path is not proof
+--      of control, misconduct, or causation."
+--     — SPEC §4
+--
+-- ADR-0009 marks `COMPONENT_OF` as "the **only** transitively closable predicate", and
+-- requires its closure to be a SEPARATE artifact carrying its own `DISTINCT`, cycle
+-- filter and `child <> ancestor` guard.
+--
+-- THAT ARTIFACT DOES NOT EXIST YET, and this comment previously said it did -- naming a
+-- file and describing guards that were nowhere in the tree. Misinformation in the first
+-- file a reviewer of the rule layer reads, which is the worst place for it.
+--
+-- What IS true is the enforcement mechanism: keeping closure out of this file means a
+-- closure cannot appear here without a new digest and a newly registered `rule_version`.
+-- That holds whether or not the second artifact exists.
+--
+--
+-- REFUSAL 3 — NO AS-OF FILTER
+-- ────────────────────────────
+-- No as-of comparison on `valid_from` or `valid_to`, no `upper_inf`, and above all no
+-- `@> DATE '9999-12-31'`.
+--
+--     "A fact's identity covers dataset, subject, predicate, object/literal,
+--      qualifiers, and temporal extent." — SPEC §7.2
+--
+-- Temporal extent is part of fact IDENTITY, so a historical tenure is a published fact
+-- that is simply not current — not a fact that failed to publish. Two failure modes are
+-- avoided at once:
+--
+--   * a date filter here would make the published SET depend on when publication ran,
+--     so a rebuild on a later day would silently withdraw every closed interval. SPEC
+--     §17.3's Rebuild row requires that an "Empty/reset Neo4j reconstructs from PG with
+--     identical semantic digest and original canonical IDs" — a clock-dependent
+--     publication cannot satisfy that;
+--   * an "is it current" test written over an open upper bound is the open-interval
+--     trap ADR-0009 recorded as a correction: "An unbounded `daterange` answers
+--     `@> DATE '9999-12-31'` → TRUE, and `upper_inf()` reports *that* an interval is
+--     unbounded but never *why*." Whether a tenure continues is answered by
+--     `end_openness` — `continues` / `end_unknown` / `ended_date_unrecorded` — which is
+--     selected below and left for the caller to read. UNKNOWN IS NOT CURRENT, and it is
+--     not vacant either.
+--
+--
+-- THE HONEST TENSION — rule_version certifies PREMISE SELECTION ONLY
+-- ──────────────────────────────────────────────────────────────────
+-- `derivations.rule_id`/`rule_version` are a composite foreign key onto `rule_registry`,
+-- so every derivation produced through this artifact is certified by this file's
+-- registered digest. But the Python that actually decides the OUTCOME — which
+-- assertions are eligible, which publication mode is permitted, how `fact_id` is
+-- canonicalised, how intervals intersect for R2 — is versioned by nothing the registry
+-- sees. Edit the reducer, change the published facts, and this artifact's digest and
+-- `rule_version` are untouched.
+--
+-- That sits awkwardly with SPEC §7.2: "A changed ontology, policy, reducer, or graph
+-- mapping version is activated explicitly and produces a new authoritative revision
+-- when its published effect changes or requires reprojection." The registry satisfies
+-- that clause for the SQL and not for the reducer.
+--
+-- Stated rather than papered over, because the alternative is a reader who sees a
+-- digest-checked `rule_version` on a derivation and reasonably concludes the whole
+-- derivation is pinned. It is not. Closing the gap means recording the reducer and
+-- policy versions in `configuration_versions` and in `fact_versions.explanation`
+-- alongside the rule version; until that exists this is a known gap, not a solved
+-- problem.
+--
+--
+-- PARAMETERS — exactly two, and the loader asserts this set exactly
+-- ─────────────────────────────────────────────────────────────────
+-- NAMED WITHOUT THEIR COLONS ON PURPOSE. SQLAlchemy's bind-parameter scan does not skip
+-- `--` comments, so a comment that wrote them with a colon would DECLARE them, and the
+-- parameter would survive the deletion of the line that actually uses it. The
+-- exact-parameter-set check would then still pass against a statement that no longer
+-- filtered. Measured, not theorised: with the colons present in this block, deleting the
+-- `WHERE` line below left all 59 offline tests green and only the integration tests
+-- caught it. A test now strips the comments and re-checks the set, so a future comment
+-- cannot weaken the guard again — but write them bare anyway.
+--
+--   dataset_id               text.   SPEC §17.3 Isolation: "Demo/federal PG and graph
+--                                    data cannot mix." Dropping its line below is the
+--                                    one edit that would still return plausible rows,
+--                                    which is why the loader's exact-parameter-set
+--                                    check exists to turn it into a refusal.
+--   eligible_assertion_ids   text[]. The spine-computed eligible set (refusal 1).
+--
+-- NO OTHER COLON-PREFIXED TOKEN MAY APPEAR IN THIS FILE — INCLUDING INSIDE THESE `--`
+-- COMMENTS. SQLAlchemy's bind-parameter scan is a regex over the whole string and does
+-- NOT skip SQL comments.
+--
+-- THIS FILE GOT THAT WRONG ON ITS FIRST WRITING, and the correction is kept visible
+-- rather than quietly rewritten. Refusal 3 above was drafted with two colon-prefixed
+-- as-of tokens in its prose, and the paragraph below described the alternative to
+-- ANY as a colon-prefixed ids token. The artifact therefore DECLARED FOUR PARAMETERS:
+-- as_of and ids alongside the two real ones. Nothing in the SQL used them, and
+-- PostgreSQL would never have seen them — the statement would simply have failed to
+-- bind, or, had the caller passed them, run with two parameters nobody wrote. The
+-- loader's exact-parameter-set check refused it immediately, which is the entire
+-- reason that check exists. The prose now names those tokens without their colons.
+--
+-- This is the same accident as the `fact_id` CHECK recorded in `models/meaning.py`,
+-- where a colon-prefixed four-letter revision token inside a regex literal was consumed
+-- as a bind parameter and compiled to `NULL[0-9]+`, so the deployed constraint rejected
+-- the string "NULL42" and accepted the revision-embedding id it existed to forbid. That
+-- one failed SILENTLY for a whole milestone. This one failed at the first test run,
+-- because the declared-parameter-set assertion was written before the artifact was.
+--
+-- AND IN PARTICULAR NO `::` CAST ON A PARAMETER. SQLAlchemy does not treat a token
+-- followed by a second colon as a bind parameter AT ALL, so `:dataset_id::text` would
+-- leave the literal text `:dataset_id::text` in the statement and the dataset filter
+-- would never bind. The loader refuses that too, from the other side: the declared set
+-- would then be missing `dataset_id` while the caller supplies it. Verified by
+-- execution: `text("SELECT :x::jsonb").compile().params` is `{}`. Write
+-- `CAST(x AS type)` instead.
+--
+-- `= ANY(...)` on the eligible-ids array rather than an `IN` list: psycopg's docs give
+-- the reason — `= ANY()` "has also the advantage of working with an empty list, whereas
+-- `IN ()` is not valid SQL". Verified against PostgreSQL 17.6 and psycopg 3.3.6: an
+-- EMPTY list returns zero rows and raises no type-inference error, which is the correct
+-- answer for "nothing was eligible" and is pinned by a test, because the wrong answer
+-- here is returning EVERY row.
+--
+-- `ORDER BY a.id` is not cosmetic. SPEC §7.2 requires "canonical serialization and
+-- stable hashes/IDs"; a derivation's premise list and any digest taken over this
+-- result must not depend on PostgreSQL's physical row order.
+--
+-- COLUMNS. Fact identity per SPEC §7.2 — dataset, subject, predicate, object/literal,
+-- qualifiers, temporal extent — plus `assertion_id`, which is the PREMISE id. ADR-0009,
+-- "Decision", item 2: "Every rule emits support tuples carrying premise IDs, persisted
+-- to PostgreSQL as `Derivation` records with premise links." Without it the support
+-- ledger cannot be written and §7.4's "withdraw a published fact only when no eligible
+-- support remains" has nothing to read.
+--
+-- `asserted_by`, `production_method`, `claim_kind` and `interpretation_run_id` are
+-- deliberately NOT selected. They are assessment inputs, and refusal 1 says this file
+-- does not assess. Selecting them would invite exactly that.
+
+SELECT
+    a.id              AS assertion_id,
+    a.dataset_id      AS dataset_id,
+    a.subject_id      AS subject_id,
+    a.predicate       AS predicate,
+    a.object_id       AS object_id,
+    a.literal_value   AS literal_value,
+    a.qualifiers      AS qualifiers,
+    a.temporal_kind   AS temporal_kind,
+    a.valid_from      AS valid_from,
+    a.valid_to        AS valid_to,
+    a.end_openness    AS end_openness,
+    a.start_openness  AS start_openness,
+    a.observed_on     AS observed_on
+  FROM assertions AS a
+ WHERE a.dataset_id = :dataset_id
+   AND a.id = ANY(:eligible_assertion_ids)
+ ORDER BY a.id

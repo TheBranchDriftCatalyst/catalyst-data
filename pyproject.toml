@@ -43,6 +43,25 @@ ignore = [
 # `make check` greps for this too; import-linter is the follow-up (gov_os-iai).
 "congress_wtf".msg = "ADR-0013 §5: the spine must never import the ingestion plane. The dependency is single-directional: congress-wtf -> spine, via a generated OpenAPI client."
 
+# ADR-0005 Verification outcome §1 — THE OWL REASONER DENYLIST, which until now existed
+# only as ADR prose. The ADR itself says prose is insufficient: "a prohibition is the only
+# thing that actually prevents this; neither a subclass hierarchy nor a shape expresses
+# 'do not run a reasoner'."
+#
+# What it prevents, in the ADR's own words: `owlrl` "implements `prp-fp`... then applies
+# `eq-rep-s/p/o`, COPYING EVERY TRIPLE ABOUT ONE PERSON ONTO THE OTHER." Two values of a
+# functional property entail SameIndividual in OWL 2 — the W3C's own worked example — so
+# asserting two occupants of one seat would entail that the two PEOPLE are the same person.
+# The spine must surface a CONFLICT instead. The library is pure-Python, offline and
+# pip-installable, so nothing about it would trip a "no network, no LLM" review. It would
+# simply merge two people.
+#
+# `owlready2` is listed alongside it as the other widely-used Python OWL reasoner. The ban is
+# on RUNNING a reasoner over spine data, not on the names, and a reasoner added under a third
+# name needs this list extended — which is a reviewed diff rather than a silent import.
+"owlrl".msg = "ADR-0005: OWL reasoning must never run over spine data. owlrl's eq-rep rules COPY EVERY TRIPLE ABOUT ONE PERSON ONTO ANOTHER when two values of a functional property are asserted, so two occupants of one seat would entail that the two people are the same person. The spine surfaces a conflict instead. Namesakes never merge."
+"owlready2".msg = "ADR-0005: OWL reasoning must never run over spine data. See the owlrl entry — identity-merging entailment is the hazard, not the library."
+
 [tool.ruff.lint.per-file-ignores]
 # The banned-api rule above is declared at the ROOT, so it applies to the whole
 # repository — including congress-wtf importing ITSELF. Before this exemption,

@@ -13,15 +13,42 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-from catalyst_spine.infrastructure.db.models import (
-    APPEND_ONLY_TABLES,
-    PARTIALLY_IMMUTABLE_TABLES,
-)
-
 revision: str = "7589d912a344"
 down_revision: str | None = None
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
+
+# ── FROZEN, and they must stay frozen ────────────────────────────────────────────
+#
+# These were originally IMPORTED from `catalyst_spine.infrastructure.db.models`, which
+# made this migration's DDL depend on a live Python list. The next table added to
+# `PARTIALLY_IMMUTABLE_TABLES` would have made the BASELINE try to create a trigger on a
+# table the baseline does not create — so `spine migrate postgres` on a fresh database
+# would fail at the last step, after twenty-one tables were already in place. Found while
+# adding `rule_registry`; nothing in the test suite would have caught it, because every
+# test runs the whole chain and the list happened to match at the one revision that
+# existed.
+#
+# The same hazard `MAX_QUERYABLE_DATE_SQL` in `models/claims.py` already names: a
+# migration's DDL is frozen at the moment it is generated, so it must not read a value a
+# later edit can change without a migration. A migration describes the schema AT ITS OWN
+# REVISION and may legitimately diverge from today's models — that is what later
+# revisions are for.
+#
+# The live lists keep their job: `tests/test_models.py` asserts they classify every table
+# in the metadata, which is a statement about the MODELS and belongs there.
+_APPEND_ONLY_AT_THIS_REVISION: tuple[str, ...] = (
+    "evidence_records",
+    "assertions",
+    "assertion_evidence",
+    "interpretation_runs",
+    "review_decisions",
+    "fact_versions",
+    "derivation_premises",
+    "domain_events",
+    "command_receipts",
+)
+_PARTIALLY_IMMUTABLE_AT_THIS_REVISION: tuple[str, ...] = ("derivations",)
 
 
 def upgrade() -> None:
@@ -1010,7 +1037,7 @@ def upgrade() -> None:
     # Attached last, so every table exists. Generated from the model-module lists, so a
     # new append-only table cannot be added without either appearing here or failing
     # tests/test_models.py's "every table is explicitly classified" assertion.
-    for table in APPEND_ONLY_TABLES:
+    for table in _APPEND_ONLY_AT_THIS_REVISION:
         op.execute(
             f"""
             CREATE TRIGGER trg_{table}_append_only
@@ -1018,7 +1045,7 @@ def upgrade() -> None:
             FOR EACH ROW EXECUTE FUNCTION spine_refuse_mutation()
             """
         )
-    for table in PARTIALLY_IMMUTABLE_TABLES:
+    for table in _PARTIALLY_IMMUTABLE_AT_THIS_REVISION:
         op.execute(
             f"""
             CREATE TRIGGER trg_{table}_identity_immutable
@@ -1030,9 +1057,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    for table in PARTIALLY_IMMUTABLE_TABLES:
+    for table in _PARTIALLY_IMMUTABLE_AT_THIS_REVISION:
         op.execute(f"DROP TRIGGER IF EXISTS trg_{table}_identity_immutable ON {table}")
-    for table in APPEND_ONLY_TABLES:
+    for table in _APPEND_ONLY_AT_THIS_REVISION:
         op.execute(f"DROP TRIGGER IF EXISTS trg_{table}_append_only ON {table}")
     op.execute("DROP FUNCTION IF EXISTS spine_derivation_identity_is_immutable()")
     op.execute("DROP FUNCTION IF EXISTS spine_refuse_mutation()")

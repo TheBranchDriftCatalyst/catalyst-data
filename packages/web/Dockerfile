@@ -5,7 +5,13 @@
 #   docker build -f packages/web/Dockerfile .
 FROM node:24-bookworm-slim
 
-WORKDIR /app
+# WORKDIR is /app/packages/web, not /app. ADR-0015 §1 puts module UI at
+# packages/<pkg>/web, OUTSIDE this package, and the Vite alias resolves
+# `@gov-os/spine-web` to ../catalyst-spine/web/src/index.ts. With WORKDIR=/app and
+# `COPY packages/web/ ./` that path left the image entirely, so the container build
+# failed on an import the local build resolved. Mirroring the repo layout inside the
+# image keeps one relative path correct in both places.
+WORKDIR /app/packages/web
 ENV CI=1
 
 COPY packages/web/package.json packages/web/yarn.lock ./
@@ -16,6 +22,11 @@ COPY packages/web/package.json packages/web/yarn.lock ./
 RUN yarn install --frozen-lockfile --non-interactive
 
 COPY packages/web/ ./
+# The module trees. Listed explicitly rather than `COPY packages/ ./packages/` so a
+# plain `docker build .` outside Tilt does not pull the Python sources into a Node
+# image. Add a line here when a second package gains a web/ directory — ADR-0015 §3
+# deliberately does not pre-create one for congress-wtf.
+COPY packages/catalyst-spine/web/ /app/packages/catalyst-spine/web/
 
 # /app MUST be owned by the runtime user. k8s/base/web/deployment.yaml sets
 # runAsUser: 1000 (the image's `node` user) under the namespace's `restricted`

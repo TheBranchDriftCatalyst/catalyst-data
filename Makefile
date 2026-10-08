@@ -4,7 +4,7 @@
 # on them ("a clean checkout must start PostgreSQL, Neo4j, API, projector, and UI
 # using documented commands"), so the names are a contract, not a preference.
 # The real implementation is the `spine` CLI; this is a thin naming layer over it.
-# See ADR-0012 for why there is no Taskfile.
+# See ADR-0002 for why there is no Taskfile (one repo, one task runner).
 #
 # Requires GNU Make 4.x. The macOS system make is 3.81; the nix devshell supplies
 # a modern one. Run `direnv allow` once, or `nix develop`.
@@ -85,9 +85,20 @@ dev-db-down: ## Stop the compose databases. DOES NOT DELETE DATA.
 ##@ Spine
 
 .PHONY: migrate
-migrate: ## Run PostgreSQL (Alembic) then Neo4j projection-schema migrations
+migrate: ## Run PostgreSQL (Alembic) migrations. The Neo4j projection schema is NOT implemented.
 	$(SPINE) migrate postgres
-	$(SPINE) migrate neo4j
+	@# The `$(SPINE) migrate neo4j` line is deliberately ABSENT rather than commented out at
+	@# the end of a pipeline. It exits 1 (the capability does not exist), and `.SHELLFLAGS`
+	@# carries `-e`, so including it made this entire target fail after PostgreSQL had
+	@# migrated successfully — `make migrate` could never complete.
+	@#
+	@# Both obvious repairs are wrong. Restoring the old exit-0 stub would make the target
+	@# report success for a schema it never created, which is the defect the CLI change fixed.
+	@# Appending `|| true` would swallow a real failure once the command IS implemented.
+	@# So the target does the half that exists and SAYS which half it skipped.
+	@echo "ℹ PostgreSQL migrated. The Neo4j projection schema was NOT applied:"
+	@echo "  \`spine migrate neo4j\` is not implemented and exits non-zero by design."
+	@echo "  Add it back to this target in the same change that implements it."
 
 .PHONY: seed-validate
 seed-validate: ## Validate seed files against the schema. No database writes.
@@ -184,6 +195,23 @@ test-spine-isolated: ## Prove the spine runs with congress-wtf UNINSTALLED (gov_
 		--with import-linter \
 		pytest packages/catalyst-spine/tests -m "not integration and not repo_tree"
 
+.PHONY: openapi
+openapi: ## Regenerate the committed OpenAPI schema. Offline — no server, no database.
+	@# ADR-0015 §8 names this target. The DRIFT CHECK is deliberately not here: it lives
+	@# in tests/test_openapi_contract.py::test_committed_schema_is_current, so it runs in
+	@# the offline suite as well as in `check`, and reports a real diff rather than a
+	@# `git diff --exit-code` exit status with no explanation.
+	uv run spine openapi --out packages/catalyst-spine/openapi.json
+	@# ADR-0015 §6's pipeline: one committed schema, two generated TypeScript artifacts. The
+	@# shell gets its own copy because the client lives in the MODULE and the shell must not
+	@# import a module except through its registry entry — §6 authorises exactly this:
+	@# "it generates its own copy from the same committed schema... duplication of a
+	@# GENERATED artifact regenerated from one source and verified by a dirty-tree check".
+	@test -d packages/web/node_modules \
+		|| { echo "✖ packages/web/node_modules is missing — run 'make bootstrap' first."; exit 1; }
+	cd packages/web && yarn --silent openapi
+	@echo "✓ openapi.json + both generated TS clients regenerated — commit them if they changed"
+
 .PHONY: check
 check: ## Lint, type-check, and verify architectural invariants
 	@# `uv run` on BOTH, deliberately. A bare `ruff` resolves to whatever the nix
@@ -193,6 +221,57 @@ check: ## Lint, type-check, and verify architectural invariants
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy packages/catalyst-spine/src packages/congress-wtf/src
+	@# TypeScript, which this gate ran NONE of until now. ADR-0015 named it as gap 1:
+	@# `packages/web` has carried a `lint` script (`tsc --noEmit`) since the scaffold and
+	@# no gate invoked it, so the UI was the one surface in the repo with no type check.
+	@# Added BEFORE the UI MVP rather than after, because a gate introduced after the
+	@# code it governs starts out red and gets skipped.
+	@#
+	@# Fails rather than skips when node_modules is absent. A gate that silently passes
+	@# when its toolchain is missing is worse than no gate — it reports success for work
+	@# it did not do, which is the failure mode this repo refuses everywhere else.
+	@test -d packages/web/node_modules \
+		|| { echo "✖ packages/web/node_modules is missing — run 'make bootstrap' first."; exit 1; }
+	cd packages/web && yarn --silent lint
+	@echo "── frontend invariants (ADR-0015 §7, §8, §10) ──"
+	@# §10 / SPEC §15: the admin token lives in UI memory and NOWHERE else. Matched on
+	@# USAGE (`localStorage.` / `localStorage[`) rather than on the bare word, because every
+	@# occurrence in this repo today is prose EXPLAINING the prohibition — a guard that fails
+	@# on its own documentation is a guard that gets deleted.
+	@! grep -rnE '(localStorage|sessionStorage)[[:space:]]*[.[]|document[[:space:]]*\.[[:space:]]*cookie|import\.meta\.env' \
+		packages/web/src packages/web/contract packages/*/web/src 2>/dev/null \
+		|| { echo "✖ ADR-0015 §10: the admin token must never reach localStorage, sessionStorage, a cookie, or a VITE_ variable (Vite inlines VITE_* into built assets — SPEC §15's prohibited case)"; exit 1; }
+	@# §7 shell carve-out: the shell owns /health/* and /v1/projection-status; every other
+	@# /v1/ path belongs to a module. `schema.d.ts` is EXCLUDED because it is generated from
+	@# the full spine schema — the real enforcement is `readPlatform`'s signature, which only
+	@# accepts a member of PLATFORM_PATHS, and that is a compile-time restriction a grep
+	@# cannot express.
+	@! grep -rn '"/v1/' packages/web/src --include='*.ts' --include='*.tsx' \
+		| grep -v 'schema\.d\.ts' | grep -v '/v1/projection-status' \
+		|| { echo "✖ ADR-0015 §7: the shell reached a /v1/ domain path. Those belong to a module."; exit 1; }
+	@# §5: the module contract is TYPES ONLY, so `verbatimModuleSyntax` erases every import
+	@# of it and no runtime edge exists between a module and the shell.
+	@! grep -nE '^(export[[:space:]]+(const|let|var|function|class)|export[[:space:]]+default)' \
+		packages/web/contract/index.ts \
+		|| { echo "✖ ADR-0015 §5: packages/web/contract must have no runtime export"; exit 1; }
+	@# §6: regenerating the committed client must be a no-op. A drifted contract has to
+	@# surface as a diff rather than as a runtime surprise.
+	@#
+	@# Compared by CONTENT into a temp directory, not with `git diff`. The first version used
+	@# `git diff --quiet` and PASSED VACUOUSLY, because git diff only compares TRACKED files
+	@# and these artifacts were still untracked — so the guard reported success having
+	@# compared nothing. Byte comparison holds whether or not a file is committed yet, and
+	@# needs no git at all.
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	 uv run spine openapi --out "$$tmp/openapi.json"; \
+	 cmp -s "$$tmp/openapi.json" packages/catalyst-spine/openapi.json \
+	   || { echo "✖ ADR-0015 §6: packages/catalyst-spine/openapi.json is stale. Run 'make openapi'."; exit 1; }; \
+	 cd packages/web; \
+	 ./node_modules/.bin/openapi-typescript ../catalyst-spine/openapi.json -o "$$tmp/module.d.ts" >/dev/null 2>&1; \
+	 cmp -s "$$tmp/module.d.ts" ../catalyst-spine/web/src/api/schema.d.ts \
+	   || { echo "✖ ADR-0015 §6: packages/catalyst-spine/web/src/api/schema.d.ts is stale. Run 'make openapi'."; exit 1; }; \
+	 cmp -s "$$tmp/module.d.ts" src/platform/api/schema.d.ts \
+	   || { echo "✖ ADR-0015 §6: packages/web/src/platform/api/schema.d.ts is stale. Run 'make openapi'."; exit 1; }
 	@echo "── architectural invariants ──"
 	@# import-linter operates on the whole import GRAPH, so it catches the indirect
 	@# path (spine -> helper -> congress_wtf) that ruff's banned-api cannot see.
@@ -202,10 +281,28 @@ check: ## Lint, type-check, and verify architectural invariants
 		|| { echo "✖ ADR-0013 §5 VIOLATED: the spine imports congress_wtf"; exit 1; }
 	@test ! -d packages/contracts \
 		|| { echo "✖ ADR-0013 §5: a shared contracts package is a design discussion, not a refactor"; exit 1; }
-	@kustomize build k8s/base >/dev/null \
-		|| { echo "✖ k8s/base does not build"; exit 1; }
-	@kustomize build k8s/base | grep -qE 'talos00|amberdark\.net|cnpg\.io|net\.catalyst\.io' \
+	@# ALL THREE kustomizations, not just the base. Three separate comments — in the
+	@# Tiltfile, in k8s/talos00/kustomization.yaml, and in k8s/ARCHITECTURE.md — claimed the
+	@# overlays were built by this gate. They were not: only k8s/base was, so a YAML or
+	@# patch-path error in either overlay reached ArgoCD or Tilt instead of CI.
+	@for d in k8s/base k8s/local k8s/talos00; do \
+		kustomize build $$d >/dev/null || { echo "✖ $$d does not build"; exit 1; }; \
+	done
+	@# ADR-0006's cluster-specificity invariant. `db.catalyst.io` was MISSING from this
+	@# pattern, and it is the group of `CatalystCNPGAppDB` — the Crossplane composite for the
+	@# authoritative database, i.e. precisely the cluster-only CRD the rule exists to keep out
+	@# of the base. Measured: adding k8s/talos00/appdb.yaml to a copy of k8s/base built clean
+	@# and matched nothing. A positive control (a talos00 hostname) did fire, so the gate was
+	@# working — just not on the case that matters most.
+	@kustomize build k8s/base \
+		| grep -qE 'talos00|amberdark\.net|cnpg\.io|db\.catalyst\.io|net\.catalyst\.io' \
 		&& { echo "✖ ADR-0006: k8s/base must contain no cluster-specific hostname or CRD"; exit 1; } \
+		|| true
+	@# Secret references, which the grep above does not and cannot express — a secretKeyRef is
+	@# structural, not a string pattern. k8s/base/kustomization.yaml and k8s/README.md both
+	@# claimed a secret reference in the base "fails the build"; nothing checked it.
+	@kustomize build k8s/base | grep -nE '^[[:space:]]*(secretKeyRef|secretName):' \
+		&& { echo "✖ ADR-0006: k8s/base must contain no secret reference — those belong in an overlay"; exit 1; } \
 		|| true
 	@echo "✓ check passed"
 
