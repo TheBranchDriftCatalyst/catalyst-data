@@ -74,6 +74,15 @@ summary = "Every document that is not source: the ADRs, the seed grounding, this
 docs = ["README"]
 summary = "Architecture Decision Records. The README is the index and the reading order."
 
+[dir."docs/design"]
+docs = ["README"]
+summary = """
+Design documents: the field-by-field mapping and reasoning behind one implementation, at
+more length than a module docstring holds and less permanence than an ADR. An ADR records a
+DECISION and is amended; a design document records HOW a decision was carried out and is
+superseded by the code when the two disagree.
+"""
+
 [dir."docs/grounding"]
 docs = ["README"]
 summary = """
@@ -186,9 +195,10 @@ summary = "The HTTP surface. The health split is normative (SPEC §13.1), not de
 [dir."packages/catalyst-spine/src/catalyst_spine/application"]
 docs = ["README"]
 summary = """
-The one command boundary. Everything that changes authoritative state goes through
-`execute()`; the README states what is forbidden inside that transaction and how it is
-enforced.
+The one command boundary, plus the R1 publication pass it runs as SPEC §9.2 step 4.
+Everything that changes authoritative state goes through `execute()`; the README states
+what is forbidden inside that transaction, how it is enforced, and what publication
+deliberately does not write.
 """
 
 [dir."packages/catalyst-spine/src/catalyst_spine/domain"]
@@ -215,6 +225,16 @@ cross-cutting invariants no individual model file states.
 [dir."packages/catalyst-spine/src/catalyst_spine/infrastructure/db/models"]
 docs = ["README"]
 summary = "The four record groups of SPEC §10.1: identity, claims, meaning, operations."
+
+[dir."packages/catalyst-spine/src/catalyst_spine/infrastructure/intake"]
+docs = ["README"]
+summary = """
+Source intake: reading a retrieved snapshot off disk, verifying its declared digests, and
+parsing it into a proposal. The README leads with what this package does NOT do, because
+ADR-0013 §5 names `artifact_ref` resolution as the subtle way the congress-wtf -> spine
+arrow reverses, and because the adapter contract is the extension point a second source
+uses.
+"""
 
 [dir."packages/catalyst-spine/src/catalyst_spine/infrastructure/rules"]
 docs = ["README"]
@@ -256,6 +276,21 @@ summary = """
 The suite. The README states the three markers (offline / integration / repo_tree) and the
 NON-VACUITY BAR — eleven real defects have been found by auditing these tests, so the
 conventions that keep them falsifiable are documentation, not folklore.
+"""
+
+[dir."packages/catalyst-spine/tests/fixtures"]
+docs = []
+why = """
+Committed source snapshots the offline suite reads instead of the network. Data, not code;
+each snapshot directory carries its own `intake-manifest.json` stating its trim rule,
+digests and completeness, which is a better place for that than a README one level up.
+"""
+
+[dir."packages/catalyst-spine/tests/fixtures/congress-legislators"]
+docs = []
+why = """
+One trimmed snapshot. Its own `intake-manifest.json` `notes` field states the exact subset
+rule and why the digests differ from the upstream files.
 """
 
 [dir."packages/congress-wtf"]
@@ -351,6 +386,18 @@ why = """
 The generated client and its thin typed wrapper. ADR-0015 §7 makes this the ONLY directory
 permitted to read `schema.d.ts`; that rule belongs in the dependency-cruiser config, not in
 prose here.
+"""
+
+[dir."packages/catalyst-spine/web/src/data"]
+docs = []
+why = "Container for the two read layers ADR-0015 §7 separates; the layers themselves carry the rule."
+
+[dir."packages/catalyst-spine/web/src/data/canonical"]
+docs = []
+why = """
+Reads the PostgreSQL-backed `/v1/` paths and returns `Sourced<T, CanonicalProvenance>`.
+ADR-0015 §7 permits `src/panels/` and `src/editor/` to read it and forbids `src/canvas/` from
+doing so; that is rule R4', not prose here.
 """
 
 [dir."packages/catalyst-spine/web/src/panels"]

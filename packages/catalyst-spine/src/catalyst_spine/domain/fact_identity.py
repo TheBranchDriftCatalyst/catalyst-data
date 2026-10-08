@@ -299,6 +299,29 @@ class FactIdentityError(ValueError):
     """
 
 
+class HeadsSeatMissing(FactIdentityError):
+    """A HEADS proposition reached mint time with no `via_seat_id`. STILL A REFUSAL.
+
+    A SUBCLASS, not a relaxation: the guard below raises exactly as before, with the same
+    message, and every `pytest.raises(FactIdentityError, ...)` still catches it. The type
+    exists so one caller can catch THIS condition and nothing else.
+
+    That caller is `domain/publication.py::plan`, and it needs the distinction because the
+    condition is reachable from STORED DATA. `assertions` has no `via_seat_id` column, its
+    `predicate` CHECK admits `HEADS`, and `PREDICATES[HEADS].required_qualifiers` is
+    enforced on the intake and validation paths only — never on the assertion write path.
+    So a stored HEADS assertion with no `via_seat` qualifier is a row the database happily
+    holds, and R1's read set is the whole dataset (SPEC §7.4): an uncaught raise makes one
+    such row a TOTAL WRITE OUTAGE, the same failure class as `AmbiguousDecisionSet`.
+
+    Withholding one fact and recording a finding is the correct outcome, and it requires a
+    NARROW catch. `except FactIdentityError` would also swallow a float qualifier, a
+    non-mapping `qualifiers`, a blank subject and an unknown predicate — turning the next
+    unrelated defect into a silent finding, which is this project's named worst failure
+    mode arriving by a slower route.
+    """
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Shared machinery
 # ──────────────────────────────────────────────────────────────────────────────
@@ -554,7 +577,9 @@ def canonical_fact_payload(
     # every later fact_id for the same proposition would differ from it."
     is_heads = predicate_value == Predicate.HEADS.value
     if is_heads and via_seat_id is None:
-        raise FactIdentityError(
+        # `HeadsSeatMissing`, not the base class, and the message is unchanged. See the
+        # class docstring: the narrowing is for the planner's catch, not a softening.
+        raise HeadsSeatMissing(
             "a HEADS fact must name its via_seat_id. SPEC §7.1 R2's own output signature "
             "is `HEADS(person, organization, intersection(...), via_seat=seat, ...)`, and "
             "`fact_versions` enforces the biconditional "

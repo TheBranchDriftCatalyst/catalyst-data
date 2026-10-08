@@ -6,6 +6,7 @@ Everything in this repository that is not source code:
 | --- | --- |
 | `docs/adr/` | Architecture Decision Records — why anything is the way it is; read before changing a design. `docs/adr/README.md` is the index and reading order. |
 | `docs/grounding/` | The seed's evidence: source occurrences dispositioned against citable federal authorities. |
+| `docs/design/` | Design documents: HOW a decision was carried out, field by field. An ADR records a decision and is amended; a design document is superseded by the code when the two disagree. |
 | `docs/components.toml` | The component registry that drives this documentation system. See below. |
 | `docs/STATUS.md` | A follow-along index of what is settled and what is not. **Behind the rest of the repository** — it dates itself 2026-10-05 and still says the domain model is not written, which `packages/catalyst-spine/src/catalyst_spine/domain/` contradicts. Prefer `SESSION_STATUS.md`. |
 | `docs/handoff-migration-plan.md` | The map for retiring the read-only handoff tree without losing provenance. Plan only; nothing has been moved. |

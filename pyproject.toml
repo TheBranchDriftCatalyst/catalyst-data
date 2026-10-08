@@ -24,6 +24,7 @@ dev = [
     "httpx>=0.28",            # FastAPI TestClient transport
     "testcontainers[postgres,neo4j]>=4.9",
     "import-linter>=2.15",
+    "types-pyyaml>=6.0",
 ]
 
 [tool.ruff]

@@ -190,6 +190,132 @@ def verify() -> None:
 
 
 @app.command()
+def intake(
+    source: str = typer.Argument(..., help="Registered adapter name, e.g. congress-legislators."),
+    snapshot: str = typer.Option(..., "--snapshot", help="Directory holding the retrieved bytes."),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Parse, verify and report. No database connection at all."
+    ),
+) -> None:
+    """Take a retrieved source snapshot into PostgreSQL through the command boundary.
+
+    **Reads a directory, never the network.** The spine does not acquire sources — ADR-0013
+    §5 makes the dependency single-directional — so this takes already-retrieved bytes plus
+    the `intake-manifest.json` sidecar that records where they came from, and verifies every
+    declared digest against the bytes before parsing.
+
+    `--dry-run` opens no connection and imports no engine, so it works on a checkout with no
+    database. It is the honest form of "validate": it does the whole parse, runs the
+    structural checks, and prints what WOULD be written — unlike `spine seed validate`, which
+    exits non-zero precisely because it validates nothing.
+
+    Re-running on an unchanged snapshot is a REPLAY: the command id is derived from the
+    snapshot digests, so the original receipt comes back and no revision is allocated.
+    """
+    from pathlib import Path
+
+    from catalyst_spine.domain.intake import IntakeError
+    from catalyst_spine.infrastructure.intake import adapter, load
+
+    try:
+        snapshots = load(Path(snapshot))
+        batch = adapter(source)(snapshots)
+    except IntakeError as exc:
+        typer.secho(f"✖ {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+    typer.echo(f"source     {source}")
+    for one in batch.snapshots:
+        typer.echo(
+            f"  snapshot {one.source_key} sha256:{one.content_sha256[:12]}… "
+            f"retrieved {one.retrieved_at.isoformat()} as_of {one.as_of or 'null'}"
+        )
+        typer.echo(f"           scope: {one.population_scope}")
+    typer.echo(
+        f"proposed   {len(batch.entities)} entities, {len(batch.observations)} observations, "
+        f"{len(batch.records())} source records"
+    )
+
+    # Findings are printed BEFORE any write, and a non-empty list does not stop the import.
+    # ADR-0016 §1: "Violation outcome: store and mark unresolved, never refuse" — refusing
+    # would trade honest gaps for zero data. There is nowhere durable to put these: SPEC
+    # §12.3's batch receipt, which is where an intake finding belongs, is unbuilt.
+    for finding in batch.findings:
+        typer.secho(f"  finding  [{finding.kind}] {finding.locator}: {finding.detail}", err=True)
+    if batch.findings:
+        typer.secho(
+            f"  {len(batch.findings)} finding(s). NOT persisted — the spine has no intake "
+            f"findings table (SPEC §12.3's batch receipt is unbuilt). This output is the "
+            f"only record.",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+
+    if dry_run:
+        typer.echo("dry run    nothing written")
+        return
+
+    from sqlalchemy import text as sql_text
+
+    from catalyst_spine.application.command_boundary import execute_with_retry
+    from catalyst_spine.application.intake import IntakeRun, envelope
+    from catalyst_spine.infrastructure.db.engine import EnginePurpose, create_spine_engine
+    from catalyst_spine.settings import settings
+
+    engine = create_spine_engine(EnginePurpose.APPLICATION)
+    try:
+        with engine.connect() as probe:
+            row = probe.execute(
+                sql_text("SELECT dataset_epoch FROM dataset_state WHERE dataset_id = :d"),
+                {"d": settings.dataset_id},
+            ).one_or_none()
+        if row is None:
+            typer.secho(
+                f"✖ dataset {settings.dataset_id!r} is not initialised. Run "
+                f"`spine migrate postgres` first; minting an epoch is what makes a database "
+                f"a new lineage, so a command cannot do it.",
+                fg=typer.colors.RED,
+                err=True,
+            )
+            raise typer.Exit(1)
+
+        run = IntakeRun(batch=batch)
+        outcome = execute_with_retry(
+            engine,
+            envelope(batch, dataset_id=settings.dataset_id, dataset_epoch=str(row[0])),
+            # SPEC §9.1: the actor comes from the authenticated context, never from a
+            # payload field. For a CLI invocation the authenticated context is the operator
+            # running it, and the operating system is what authenticated them.
+            actor_id=f"cli:intake:{source}",
+            body=run.body,
+        )
+    finally:
+        engine.dispose()
+
+    typer.echo(f"receipt    {outcome.receipt.commit_state.value} replayed={outcome.replayed}")
+    if outcome.receipt.committed_revision is not None:
+        typer.echo(f"revision   {outcome.receipt.committed_revision}")
+    if run.result is None:
+        typer.echo(
+            "written    nothing — this command had already been applied, so the body never "
+            "ran and the original receipt was returned verbatim"
+        )
+        return
+    written = run.result
+    typer.echo(
+        f"written    {written.entities_created} entities, "
+        f"{written.external_identifiers_created} external ids, "
+        f"{written.evidence_created} evidence, {written.assertions_created} assertions, "
+        f"{written.evidence_links_created} evidence links"
+    )
+    typer.secho(
+        "            every assertion is PENDING. Intake records no review decision — SPEC "
+        "§5.4: a submitter cannot assign itself acceptance — so none of this is published.",
+        fg=typer.colors.YELLOW,
+    )
+
+
+@app.command()
 def openapi(
     out: str = typer.Option("", "--out", help="Write here instead of stdout."),
 ) -> None:
