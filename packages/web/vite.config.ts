@@ -22,6 +22,21 @@ export default defineConfig({
     // appear here or `yarn build` fails while `yarn lint` passes, which is the worst
     // split because the type-check gate goes green. Verified: omitting openapi-fetch
     // produced "Rollup failed to resolve import" from the module's api/client.ts.
+    // THE ALIAS BELOW DEPENDS ON THE IMAGE LAYOUT, and that coupling has broken the dev
+    // loop twice. `../catalyst-spine/web/src/index.ts` is resolved RELATIVE TO THIS FILE,
+    // so it only works when the container mirrors the repo layout — WORKDIR
+    // /app/packages/web with the module tree at /app/packages/catalyst-spine/web. An image
+    // built with WORKDIR=/app and `COPY packages/web/ ./` puts this file at /app and sends
+    // the alias to /catalyst-spine/..., outside the image entirely.
+    //
+    // What made it expensive both times is that NOTHING REPORTS IT. Tilt's live_update
+    // syncs into /app/packages/web/src, which a stale container simply does not serve; the
+    // sync succeeds, Tilt shows the resource green with a 2-second "build", and Vite
+    // answers every request with a 500. Observed: updateStatus ok, runtimeStatus ok,
+    // buildHistory 2.1s, while `curl /src/modules.ts` returned "Failed to resolve import".
+    //
+    // If this import fails again, check the container layout FIRST (`kubectl exec
+    // deploy/web -- ls /app`) rather than the alias — the alias has been right both times.
     alias: {
       "@gov-os/web-contract": fileURLToPath(new URL("./contract/index.ts", import.meta.url)),
       "@gov-os/spine-web": fileURLToPath(

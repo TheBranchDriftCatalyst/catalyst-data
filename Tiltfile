@@ -180,6 +180,27 @@ docker_build(
 
 # ── web ───────────────────────────────────────────────────────────────────────
 #
+# IF A MODULE IMPORT SUDDENLY FAILS TO RESOLVE, SUSPECT A STALE DOCKERFILE FIRST.
+# Tilt reads a Dockerfile's CONTENT when it loads the Tiltfile, not at each build. A
+# long-running `tilt up` that predates a Dockerfile edit keeps rebuilding from the
+# content it read at startup — so it produces NEW IMAGE TAGS from OLD INSTRUCTIONS,
+# which is indistinguishable from a correct build until you exec in and look.
+#
+# Observed: packages/web/Dockerfile's WORKDIR moved from /app to /app/packages/web in
+# commit 41fbb53. A `tilt up` started before that kept emitting images with WORKDIR=/app
+# and no /app/packages tree, so the alias `../catalyst-spine/web/src/index.ts` resolved
+# outside the image. `docker build -f packages/web/Dockerfile .` by hand produced the
+# CORRECT layout, which is what isolated Tilt as the cause rather than the Dockerfile.
+#
+# Two things made this expensive and both are worth knowing:
+#   - `touch` DOES NOT WAKE TILT. Tilt compares content, not mtime, so `touch x` is a
+#     no-op. A real content edit is required to invalidate anything.
+#   - Tilt reported the resource GREEN throughout: updateStatus ok, runtimeStatus ok,
+#     a 2.1s "build", while Vite answered every request with HTTP 500. live_update
+#     syncs into a path a stale container does not serve; the sync succeeds, so Tilt
+#     has nothing to report. Check `curl localhost:5173/src/modules.ts`, not the UI.
+#
+#
 # Vite's own HMR does the reloading, so this is a pure sync with no restart at all —
 # the fastest of the three. vite.config.ts sets watch.usePolling, which matters
 # because a Tilt sync writes files through the container runtime and inotify
@@ -188,10 +209,21 @@ docker_build(
     'gov-os/web',
     context='.',
     dockerfile='packages/web/Dockerfile',
-    # 'packages/*/web' so module UI is IN THE BUILD CONTEXT. Files outside `only=` are not
-    # merely un-synced, they are ABSENT from the context, so the image build fails on the
-    # module import rather than starting and misbehaving.
-    only=['packages/web', 'packages/*/web'],
+    # Module UI must be IN THE BUILD CONTEXT: files outside `only=` are not merely
+    # un-synced, they are ABSENT, so the image build fails on the module import.
+    #
+    # LISTED EXPLICITLY, NOT GLOBBED. `only=['packages/web', 'packages/*/web']` is a
+    # silent catastrophe: Tilt rejects it with "'only' does not support '*' file globs"
+    # — and rejecting it fails the WHOLE Tiltfile load, after which Tilt keeps running
+    # the last config that DID load. It then rebuilds happily from a months-old
+    # Dockerfile, emitting fresh image tags from stale instructions while every resource
+    # reports green. That is how a WORKDIR change in packages/web/Dockerfile stayed
+    # invisible through two rounds of debugging: `tilt get uiresource '(Tiltfile)'` was
+    # the only place the error was ever shown.
+    #
+    # Mirrors the Dockerfile, which also lists each module tree explicitly — add a line
+    # in BOTH when a second package gains a web/ directory.
+    only=['packages/web', 'packages/catalyst-spine/web'],
     ignore=COMMON_IGNORE,
     live_update=[
         # Tilt requires every fall_back_on step to precede every sync, so these are
