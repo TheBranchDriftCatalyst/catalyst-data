@@ -200,6 +200,95 @@ forbidden_modules = ["neo4j", "httpx", "urllib", "urllib3", "requests", "socket"
 # external package as a target, and banning the package is the stronger statement anyway
 # — `urllib.parse` has no business in the transaction either.
 
+# ── infrastructure/intake README, headline claim — intake does not fetch ──────
+[[tool.importlinter.contracts]]
+name = "Intake cannot fetch (ADR-0012 §4, ADR-0013 §5)"
+type = "forbidden"
+source_modules = ["catalyst_spine.infrastructure.intake"]
+forbidden_modules = ["neo4j", "httpx", "urllib", "urllib3", "requests", "socket"]
+# `infrastructure/intake/README.md` opens with this as its headline property: "It does
+# not fetch. There is no HTTP client in it and no dependency that could supply one."
+# Nothing checked it. The contracts above name `application`, `domain`, `projection` and
+# the two packages; none of them covers `catalyst_spine.infrastructure`, so the SPEC §9.2
+# network ban stopped at the layer boundary and `import httpx` in an adapter passed every
+# gate in the repo. That is ADR-0017's failure class verbatim — a document asserting a
+# property the build does not check — and the isolation was holding only because nobody
+# had yet written a second adapter or a fetch.
+#
+# The denylist is the SPEC §9.2 contract's list, deliberately copied unchanged. It is the
+# same prohibition ("no HTTP fetch"), and two independent denylists for one prohibition is
+# how one of them silently falls behind the other. `socket` is the backstop for an author
+# reaching past `httpx`; `urllib` whole rather than `urllib.request`, because import-linter
+# rejects a subpackage of an external package as a target.
+#
+# SCOPED TO `intake`, NOT TO ALL OF `catalyst_spine.infrastructure`. That is a decision,
+# not an oversight. `infrastructure/db/` owns the PostgreSQL engine and the Alembic runner,
+# and the ADR-0001 comment above already names "the graph writer" as an infrastructure
+# module the projector reaches — so the Neo4j bolt driver belongs under `infrastructure`,
+# and a package-wide `neo4j` ban would forbid infrastructure from doing the job it exists
+# for. The first real graph writer would then force this contract to be relaxed, which is
+# how a guard decays into a formality. ADR-0013 §5's boundary is about ACQUISITION, and
+# intake is the subpackage that must never acquire. Narrow and permanent beats broad and
+# due for an exemption.
+
+[[tool.importlinter.contracts]]
+name = "Intake opens no connection and decides nothing (SPEC §5.4, ADR-0012 §4)"
+type = "forbidden"
+source_modules = ["catalyst_spine.infrastructure.intake"]
+forbidden_modules = [
+    "catalyst_spine.application",
+    "catalyst_spine.infrastructure.db",
+    "sqlalchemy",
+    "psycopg",
+    "alembic",
+]
+# The same README's second claim, which was equally unchecked: "It does not decide. An
+# adapter returns values. It writes no row, opens no connection, and records no review
+# decision. Acceptance is a separate act with its own actor and its own policy version
+# (SPEC §5.4)."
+#
+# `infrastructure -> application` was unconstrained in the import graph. The layers
+# contract below constrains `infrastructure` only against `domain`, so an adapter could
+# have imported `application.intake` and called `execute()` itself, collapsing proposal
+# and acceptance into a single act — the inversion ADR-0012 §4 ("`congress-wtf` proposes,
+# the command API decides") exists to prevent. The permitted direction stays permitted:
+# `application/intake.py` writes what an adapter returns, and `cli.py` wires the two.
+#
+# The drivers are banned by name as well as through `infrastructure.db`, because the claim
+# is "opens no connection", not "does not use our connection helper". A future adapter
+# tempted to look up an existing entity before proposing trips this instead of quietly
+# acquiring a second source of truth.
+
+[[tool.importlinter.contracts]]
+name = "Source adapters are reached only through the ADAPTERS registry"
+type = "forbidden"
+source_modules = [
+    "catalyst_spine.api",
+    "catalyst_spine.application",
+    "catalyst_spine.cli",
+    "catalyst_spine.domain",
+    "catalyst_spine.projection",
+]
+forbidden_modules = ["catalyst_spine.infrastructure.intake.*"]
+allow_indirect_imports = true
+# `infrastructure/intake/__init__.py`: "THE REGISTRY IS CLOSED AND KEYED BY NAME ... So
+# `spine intake <source>` resolves a key here and fails with the available names, rather
+# than importing a module path it was handed." This makes the facade the only door.
+#
+# `allow_indirect_imports = true` is what makes the contract expressible at all, and the
+# flag means the opposite of what its name suggests here: it restricts the check to DIRECT
+# imports. Every legitimate caller reaches an adapter INDIRECTLY and must keep doing so —
+# `cli.py` imports `adapter` and `load` from the package, whose `__init__` imports
+# `congress_legislators` to populate `ADAPTERS`. Without the flag the contract would break
+# on that correct import. With it, the rule is exactly: go through the package, never
+# straight at a submodule.
+#
+# `intake.*` is a wildcard over direct submodules rather than a list of adapter names, so
+# the README's "Adding a source" recipe — write `your_source.py`, add one entry to
+# `ADAPTERS` — inherits the guard without anyone remembering to extend this file. It
+# covers `snapshot` too, which is correct: `load` and `LoadedSnapshot` are re-exported
+# from `__init__`, so nothing outside intake needs the submodule either.
+
 # ── Dependency inversion ──────────────────────────────────────────────────────
 [[tool.importlinter.contracts]]
 name = "Layering: api -> application -> domain"
