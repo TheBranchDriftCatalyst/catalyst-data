@@ -358,6 +358,88 @@ def _absent_refs(entry: dict[str, object]) -> frozenset[str]:
     return frozenset(str(p) for p in declared)
 
 
+def _wikilinks(markdown: str) -> set[str]:
+    """Obsidian `[[note]]` / `[[note|alias]]` targets, ignoring any inside backticks.
+
+    THE BACKTICK EXCLUSION IS THE WHOLE DIFFICULTY, and it is the fourth instance this
+    repository has hit of ADR-0017's lesson: a guard that matches the vocabulary of the
+    thing it forbids will fire on the documentation of its own rule. `docs/adr/README.md`
+    explains that the anti-rot check cannot see the `[[...]]` form — and writes `[[...]]`
+    to do so. An extractor that did not skip code spans would report that sentence as a
+    dead link to a note named "...".
+
+    `\\|` is also handled: inside a markdown TABLE the alias pipe must be escaped, so a
+    perfectly correct `[[0001-foo\\|ADR-0001]]` would otherwise yield a target ending in a
+    backslash and resolve against nothing.
+    """
+    without_code = re.sub(r"`[^`\n]*`", "", markdown)
+    return {
+        match.split("|", 1)[0].rstrip("\\").strip()
+        for match in re.findall(r"\[\[([^\]\n]+)\]\]", without_code)
+    }
+
+
+def test_every_adr_wikilink_resolves() -> None:
+    """A dead wikilink is a dead graph node, and Obsidian renders it without complaint.
+
+    The ADRs now navigate by `[[...]]` rather than by path, which `_candidate_paths` cannot
+    see — it requires a `/` and inspects only backtick-quoted tokens, so every wikilink in
+    the corpus was invisible to the anti-rot check. ADR bodies are not scanned by it at
+    all, either: that check walks only the `README`/`ARCHITECTURE` docs a registry entry
+    declares. This closes both halves for `docs/adr`.
+
+    A target resolves as a filename stem or as an `ADR-NNNN` alias, because both are
+    written in practice and Obsidian accepts either.
+    """
+    adr_dir = REPO / "docs" / "adr"
+    notes = {path.stem for path in adr_dir.glob("*.md")}
+    aliases = {
+        f"ADR-{match.group(1)}": path.stem
+        for path in adr_dir.glob("*.md")
+        if (match := re.match(r"(\d{4})-", path.name))
+    }
+
+    broken: list[str] = []
+    seen = 0
+    for path in sorted(adr_dir.glob("*.md")):
+        for target in sorted(_wikilinks(path.read_text())):
+            seen += 1
+            if target not in notes and target not in aliases:
+                broken.append(f"{path.name} -> [[{target}]]")
+
+    # Non-vacuity: the corpus really is linked, so a silently-empty extractor cannot pass.
+    # Counted as a SET per file, so repeated links to one note count once — 170 occurrences
+    # across the corpus, 76 distinct per-file. The floor is deliberately well under that:
+    # it exists to catch an extractor that returns nothing, not to pin the link count.
+    assert seen > 50, f"expected the ADR corpus to be densely linked, found {seen} wikilinks"
+    assert not broken, "wikilinks naming a note that does not exist:\n" + "\n".join(broken)
+
+
+def test_the_wikilink_extractor_catches_what_it_claims() -> None:
+    """The extractor, tested against the cases that actually occur in the corpus.
+
+    Written because the checker above is only as good as this function, and a silent
+    extractor that returns nothing would make the test above pass on a broken corpus.
+    """
+    cases: list[tuple[str, set[str]]] = [
+        ("[[0001-foo]]", {"0001-foo"}),
+        ("[[0001-foo|ADR-0001]]", {"0001-foo"}),
+        # A markdown table escapes the alias pipe; the backslash must not survive.
+        ("| [[0001-foo\\|ADR-0001]] |", {"0001-foo"}),
+        # Documentation OF the rule must not be read as a link.
+        ("the `[[...]]` form is invisible", set()),
+        ("`[[0001-foo]]`", set()),
+        ("[[ 0001-foo ]]", {"0001-foo"}),
+        ("two [[a-note]] and [[b-note]]", {"a-note", "b-note"}),
+        ("no links here", set()),
+        ("[[ADR-0001]]", {"ADR-0001"}),
+        # A code span on the same line must not swallow a real link beside it.
+        ("`code` and [[0001-foo]]", {"0001-foo"}),
+    ]
+    for markdown, expected in cases:
+        assert _wikilinks(markdown) == expected, markdown
+
+
 def test_no_doc_names_a_file_that_does_not_exist(registry: dict[str, object]) -> None:
     """The check that keeps these documents usable rather than merely present.
 
