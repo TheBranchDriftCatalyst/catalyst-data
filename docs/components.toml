@@ -309,6 +309,15 @@ why = "src-layout artifact."
 docs = []
 why = "The import root; documented by packages/congress-wtf/ARCHITECTURE.md."
 
+[dir."packages/congress-wtf/tests/fixtures"]
+docs = []
+why = """
+Real captured HTTP responses the fetcher tests read instead of the network, plus the two
+synthetic cases that cannot be captured. `PROVENANCE.md` beside them records, per file,
+where each came from and which are synthetic and why — which belongs with the bytes rather
+than in a README one level up, because the question a reader has is always about one file.
+"""
+
 [dir."packages/congress-wtf/tests"]
 docs = []
 why = "Conventions are shared with the spine's suite; see packages/catalyst-spine/tests/README.md."

@@ -61,6 +61,14 @@ address has put canonical state outside that boundary.
 | bronze, iron, silver | a four-segment key: layer / producer / group / asset, plus an optional partition segment | yes, by intent — nothing writes a derived layer yet |
 | gold | database rows | content rows append-only; current-state rows updated in place |
 
+Stone's **logs** are the exception inside the exception, and worth naming so a reader does not go
+looking for them under `cas/`. `observations/<YYYY-MM-DD>.jsonl` and
+`findings/<YYYY-MM-DD>.jsonl` are partitioned by UTC day and addressed by time, not by content —
+an observation is a fact about a *moment*, so it has no content identity to key on, and two
+observations of identical bytes are deliberately two records. They are plain append-only JSONL and
+never compressed: see `README.md` rule 4 for the 8-process measurement that forced that, and
+`store._append_line` for the `O_APPEND` argument and its NFS limit.
+
 One scheme would be simpler, but stone's immutability depends on content addressing and the derived
 layers' recomputability depends on asset addressing. Both key builders are unit-tested, because
 upstream had zero tests on its path layer and four of its documents disagreed with its code. The
@@ -89,9 +97,67 @@ Stated honestly: for the literal v0 scope — nine URLs on a timer — a cron jo
 because bronze, iron and silver genuinely are a lineage and partition problem, and migrating a cron
 job's accrued state into an asset system later is work with no payoff.
 
-Today: one asset, one job, one hourly schedule. The asset is deliberately offline — it stores a
-fixed scaffold payload and records one observation against it, so a clean checkout is green with no
-API key and no network. The live sweep replaces the payload, not the path.
+Today: one asset, one job, and one hourly schedule **that is stopped and has never executed**. The
+asset is deliberately offline — it stores a fixed scaffold payload and records one observation
+against it, so a clean checkout is green with no API key and no network. The live sweep replaces the
+payload, not the path.
+
+**Corrected against the code.** This section previously said "one hourly schedule", which a reader
+takes as a running one, and that reading was wrong. `stone_hourly.default_status` is
+`DefaultScheduleStatus.STOPPED` and Dagster's daemon ticks only schedules whose instigator state is
+running, so cron `7 * * * *` has never fired once. Before this correction, a repo-wide grep for
+`default_status` returned **zero hits**: the stopped state was an accident of Dagster's default,
+nothing in the tree recorded it, nothing started it, and three documents — this file, `README.md`
+and the root `Tiltfile` — described a live schedule.
+
+This is the same failure class as a Tilt sync reporting green while writing into a path nothing
+serves. A document asserting a capability that has never once executed is worse than no document,
+because it is a green signal for work that did not happen.
+
+The remedy is a declared decision rather than a started schedule. `default_status` is now passed
+explicitly, with the value it already had, so the grep finds it; `tests/test_definitions.py` asserts
+it, and the assertion's failure message names the three documents that must change alongside it. It
+stays stopped because the only asset here stores a fixed byte literal — an hourly tick would accrue
+8,760 observations a year about a payload that cannot change.
+
+## Fetching exists; triggering it does not
+
+`src/congress_wtf/fetch.py` is the acquirer, and it is the only module here that touches the
+network. It is reached from the CLI and from tests, and **from no schedule and no sensor.**
+
+Its design is driven by one invariant: **ABSENCE MAY ONLY EVER WITHHOLD, NEVER GRANT.** Every
+measured failure mode of a government source manifests downstream as *fewer records*, and fewer
+records read as absence — as a vote that did not happen or a member who departed. So the acquirer
+validates **content** and never status codes (measured: `clerk.house.gov` serves a 65-byte error
+page as HTTP 200 `application/xml`, well-formed, for any roll call that does not exist), and every
+exit from `fetch()` writes exactly one record:
+
+```mermaid
+flowchart TD
+  req["conditional GET — ETag / If-Modified-Since, per host"]
+  s304{"304?"}
+  thr{"403 / 429 / 503?"}
+  ok{"200 with a valid body?"}
+  obs["observations/&lt;day&gt;.jsonl — an Observation"]
+  prior["Observation against the PRIOR digest; no new artifact, no new ref"]
+  find["findings/&lt;day&gt;.jsonl — a Finding, effect: withheld"]
+  store["store the bytes, mint one eco://sha256/ ref"]
+  req --> s304
+  s304 -->|yes, and validators cached| prior --> obs
+  s304 -->|yes, no cached state| find
+  s304 -->|no| thr
+  thr -->|yes — retryable throttle, NOT absence| find
+  thr -->|no| ok
+  ok -->|"empty body, error page, or any other status"| find
+  ok -->|yes| store --> obs
+```
+
+The two logs are **two directories**, not one file with a record-type field, because the filter is
+what gets forgotten: a consumer reading `observations/` that has never heard of findings still
+cannot read a failure as a successful poll. A `Finding` carries no `artifact_digest` and no
+`artifact_ref` at all, and `put()`, `cas_key()` and `artifact_ref()` each refuse the sha256 of zero
+bytes — so a 304 or an empty body cannot be content-addressed into an artifact that would be
+indistinguishable from a real, empty document.
 
 ## The difference that is not an event
 

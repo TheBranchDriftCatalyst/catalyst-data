@@ -1,0 +1,13 @@
+{
+  "_provenance": "see PROVENANCE.md — real capture, 2026-10-08",
+  "_elided": [
+    "The same CSP and security headers as the roll700 capture were present and are elided."
+  ],
+  "_note": "NO etag and NO last-modified. Verified by grepping the full response headers for both. This is why fetch.HOST_POLICIES['clerk.house.gov'].conditional is ConditionalMode.NONE: there is no validator to send, so no conditional request to this host can ever produce a 304.",
+  "status_code": 200,
+  "headers": {
+    "content-length": "94390",
+    "content-type": "application/xml; charset=UTF-8",
+    "date": "Thu, 08 Oct 2026 22:39:15 GMT"
+  }
+}

@@ -41,6 +41,7 @@ from pathlib import Path
 
 from dagster import (
     AssetExecutionContext,
+    DefaultScheduleStatus,
     Definitions,
     MetadataValue,
     ScheduleDefinition,
@@ -113,12 +114,40 @@ stone_job = define_asset_job("stone_capture", selection=[stone_capture_smoke])
 
 #: ADR-0008 cadence for the real sweep is roughly nine conditional GETs per hour.
 #: Hourly here; the live sweep will use If-Modified-Since, NOT If-None-Match —
-#: senate.gov serves an ETag but does not honour it.
+#: senate.gov serves an ETag but does not honour it. `congress_wtf.fetch` encodes
+#: that per host: `HOST_POLICIES["senate.gov"].conditional` is IF_MODIFIED_SINCE.
+#:
+#: ════════════════════════════════════════════════════════════════════════════════
+#: THIS SCHEDULE IS STOPPED. IT HAS NEVER ONCE EXECUTED.
+#: ════════════════════════════════════════════════════════════════════════════════
+#:
+#: `default_status` is passed EXPLICITLY, and it is passed with the value Dagster
+#: would have defaulted to anyway. That is the point. Before this line the stopped
+#: state was an accident of the default: a repo-wide grep for `default_status`
+#: returned ZERO hits, so nothing in the tree recorded that the schedule does not
+#: run — while three documents described it as live. Verified against dagster
+#: 1.13.25: the daemon ticks only schedules whose instigator state is RUNNING, so a
+#: STOPPED schedule is inert no matter how correct its cron is.
+#:
+#: An explicit value turns an accident into a decision and gives the grep something
+#: to find. `tests/test_definitions.py` asserts it, so starting the schedule means
+#: deliberately changing a test — and that test names the three documents that have
+#: to change with it.
+#:
+#: WHY IT STAYS STOPPED FOR NOW: the only asset in this code location is an offline
+#: smoke test. Starting an hourly schedule would write one content-addressed copy of
+#: a fixed byte literal and 8,760 observations a year about it — accruing cost for a
+#: payload that cannot change. It should start when it polls something real.
 stone_hourly = ScheduleDefinition(
     job=stone_job,
     cron_schedule="7 * * * *",
     name="stone_hourly",
-    description="Hourly stone capture. Minute 7 to avoid the top-of-hour thundering herd.",
+    description=(
+        "STOPPED — never executed. Hourly stone capture, minute 7 to avoid the "
+        "top-of-hour thundering herd. Starting it requires setting default_status to "
+        "RUNNING here and correcting README.md, ARCHITECTURE.md and the Tiltfile."
+    ),
+    default_status=DefaultScheduleStatus.STOPPED,
 )
 
 defs = Definitions(

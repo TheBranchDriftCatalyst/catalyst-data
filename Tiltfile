@@ -10,7 +10,8 @@
 #
 #   data       postgres (authoritative)        neo4j (disposable projection)
 #   spine      spine-api :8000                 spine-projector (the only Neo4j writer)
-#   ingestion  congress-wtf-webserver :3000    congress-wtf-daemon (schedules)
+#   ingestion  congress-wtf-webserver :3000    congress-wtf-daemon (no live schedule:
+#                                              stone_hourly is STOPPED and has never run)
 #   ui         web :5173
 #
 # Port-forwards bind 127.0.0.1 — that is Tilt's default and it is what satisfies

@@ -32,6 +32,10 @@ import zstandard
 
 from congress_wtf.store import (
     COMPRESS_THRESHOLD_BYTES,
+    EMPTY_SHA256,
+    ArtifactStore,
+    Finding,
+    FindingKind,
     LocalArtifactStore,
     Observation,
     artifact_ref,
@@ -445,15 +449,20 @@ def test_observation_to_json_is_deterministic() -> None:
 
 
 def test_record_observation_appends_one_line_per_fetch(store: LocalArtifactStore) -> None:
-    """Append-only, one gzipped JSONL file per UTC day. Two fetches of the SAME bytes
-    produce one artifact and TWO observations — rule 1's whole point."""
+    """Append-only, one PLAIN JSONL file per UTC day. Two fetches of the SAME bytes
+    produce one artifact and TWO observations — rule 1's whole point.
+
+    Read with a plain `open`, not `gzip.open`: the log was gzipped and is not any
+    more, for the measured reason in `store._append_line`. The assertions below are
+    unchanged from the gzip version — only the way the bytes are read.
+    """
     digest = store.put(LARGE)
     store.put(LARGE)
     store.record_observation(_observation(digest))
     store.record_observation(_observation(digest, http_status=304))
 
-    day = Path(store.root) / "observations" / "2026-10-05.jsonl.gz"
-    with gzip.open(day, "rt", encoding="utf-8") as fh:
+    day = Path(store.root) / "observations" / "2026-10-05.jsonl"
+    with day.open("r", encoding="utf-8") as fh:
         lines = [json.loads(line) for line in fh if line.strip()]
 
     assert len(lines) == 2
@@ -480,5 +489,349 @@ def test_record_observation_partitions_by_utc_day(store: LocalArtifactStore) -> 
             retrieved_at=datetime(2026, 10, 6, 7, 30, tzinfo=timezone(timedelta(hours=10))),
         )
     )
-    files = sorted(p.name for p in (Path(store.root) / "observations").glob("*.jsonl.gz"))
-    assert files == ["2026-10-05.jsonl.gz"]
+    files = sorted(p.name for p in (Path(store.root) / "observations").glob("*.jsonl"))
+    assert files == ["2026-10-05.jsonl"]
+
+
+# ── the observation log is durable under concurrency ──────────────────────────
+#
+# THIS IS THE SECTION THAT REPLACES A MEASURED DATA-LOSS BUG, so it is worth saying
+# plainly what was measured. The log was one gzipped JSONL file per UTC day appended
+# with `gzip.open(path, "at")`. Under 8 processes x 50 appends:
+#
+#   gzip  : a full read raised `Error -3 while decompressing data: invalid block
+#           type` in 4 of 4 trials. 0 of 400 records recoverable by a full read;
+#           line-by-line salvage got 1, 13, 7 and 5 records before aborting.
+#   jsonl : 400 of 400 recovered, 4 of 4 trials, byte-identical log size each run.
+#
+# Every `gzip.open(..., "at")` appends a new gzip MEMBER with its own header and
+# trailer. Interleaved members do not lose a line, they destroy the STREAM — the
+# decompressor meets a header where a deflate block should be and stops, taking every
+# record written before it. `O_APPEND` plus one `write(2)` per line cannot interleave.
+
+_APPEND_WORKER = Path(__file__).parent / "_append_worker.py"
+_WORKERS = 8
+_APPENDS_EACH = 50
+_EXPECTED_RECORDS = _WORKERS * _APPENDS_EACH
+
+
+def _run_concurrent_appenders(root: Path) -> None:
+    """Launch `_WORKERS` real subprocesses that all append to one day's log at once."""
+    import subprocess
+    import sys
+
+    processes = [
+        subprocess.Popen(
+            [
+                sys.executable,
+                str(_APPEND_WORKER),
+                str(root),
+                str(worker),
+                str(_APPENDS_EACH),
+                str(_WORKERS),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        for worker in range(_WORKERS)
+    ]
+    for worker, process in enumerate(processes):
+        _, stderr = process.communicate(timeout=180)
+        assert process.returncode == 0, (
+            f"appender {worker} failed with {process.returncode}: "
+            f"{stderr.decode('utf-8', errors='replace')}"
+        )
+
+
+def test_the_observation_log_survives_eight_concurrent_appenders(tmp_path: Path) -> None:
+    """400 appends from 8 OS processes, and all 400 DISTINCT records read back.
+
+    The load that reproduces the gzip corruption, run against the implementation
+    that replaced it. Mutation-verified: swapping `_append_line`'s body back to
+    `gzip.open(path, "at")` makes this fail with
+    `Error -3 while decompressing data: invalid block type` surfacing as a torn-line
+    OSError from `read_log`.
+
+    Why DISTINCT and not just a line count: an implementation that duplicated one
+    line 400 times would satisfy a count. `population_scope` is unique per record in
+    `_append_worker.py`, so this asserts every individual write survived.
+    """
+    root = tmp_path / "stone"
+    _run_concurrent_appenders(root)
+
+    store = LocalArtifactStore(root)
+    assert store.log_days() == ["2026-10-05"], "all records must contend for ONE file"
+
+    records = list(store.read_log("2026-10-05"))
+    assert len(records) == _EXPECTED_RECORDS, (
+        f"wrote {_EXPECTED_RECORDS} observations, recovered {len(records)}. Any "
+        "shortfall is permanent data loss in the package's primary accruing asset."
+    )
+
+    scopes = {record["completeness"]["population_scope"] for record in records}
+    assert len(scopes) == _EXPECTED_RECORDS, (
+        f"{len(scopes)} distinct records out of {_EXPECTED_RECORDS} — lines survived "
+        "but individual writes did not"
+    )
+    assert scopes == {
+        f"worker_{worker}_seq_{sequence}"
+        for worker in range(_WORKERS)
+        for sequence in range(_APPENDS_EACH)
+    }
+
+
+def test_the_observation_log_is_not_compressed(store: LocalArtifactStore) -> None:
+    """The log must be plain bytes, asserted on the MAGIC NUMBER.
+
+    Paired with the concurrency test above and not redundant with it. That one proves
+    the current implementation is durable; this one makes re-introducing compression
+    fail immediately rather than at the next concurrent write — including the version
+    that keeps the `.jsonl` name, which is exactly how a durability regression would
+    arrive looking innocent.
+    """
+    store.record_observation(_observation("e" * 64))
+    path = store.observation_log_path("2026-10-05")
+    raw = path.read_bytes()
+
+    assert not raw.startswith(b"\x1f\x8b"), "gzip magic number: the log is compressed again"
+    assert not raw.startswith(b"\x28\xb5\x2f\xfd"), "zstd magic number: the log is compressed"
+    assert raw.endswith(b"\n"), "a JSONL record must be newline-terminated"
+    assert json.loads(raw.decode("utf-8"))["record_type"] == "observation"
+
+
+def test_a_gzip_member_header_never_appears_in_the_log(store: LocalArtifactStore) -> None:
+    """Belt to the magic-number test's braces, and it names the actual mechanism.
+
+    `gzip` is imported by this module only for this assertion, so the import is a
+    reminder of what was removed rather than a leftover.
+    """
+    for status in (200, 304):
+        store.record_observation(_observation("e" * 64, http_status=status))
+    raw = store.observation_log_path("2026-10-05").read_bytes()
+
+    member_header = gzip.compress(b"x")[:3]  # \x1f\x8b\x08 — the deflate member header
+    assert member_header not in raw
+
+
+def test_read_log_raises_on_a_torn_line(store: LocalArtifactStore) -> None:
+    """A malformed record aborts the read loudly instead of being skipped.
+
+    The whole point of the plain-JSONL change is that a record is never silently
+    lost. A reader that quietly skipped a torn line would reinstate the failure at
+    one line's granularity instead of one day's — still "fewer records", which still
+    reads downstream as absence.
+    """
+    store.record_observation(_observation("e" * 64))
+    path = store.observation_log_path("2026-10-05")
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write('{"record_type":"observation","artifact_dig\n')
+
+    with pytest.raises(OSError, match="torn") as exc:
+        list(store.read_log("2026-10-05"))
+    assert ":2" in str(exc.value), "the error must name the line number"
+
+
+def test_log_days_reports_observation_and_finding_days_separately(
+    store: LocalArtifactStore,
+) -> None:
+    store.record_observation(_observation("e" * 64))
+    store.record_finding(_finding(detected_at=datetime(2026, 10, 7, 1, 0, tzinfo=UTC)))
+
+    assert store.log_days() == ["2026-10-05"]
+    assert store.log_days(findings=True) == ["2026-10-07"]
+
+
+# ── rule 4: never mint a content reference for a non-response ─────────────────
+
+
+def test_put_refuses_a_zero_byte_artifact(store: LocalArtifactStore) -> None:
+    """A zero-byte body is a non-response, not an empty document.
+
+    If it were stored, `cas/sha256/e3/b0/e3b0c442...` would exist and `exists()` would
+    answer True forever — so the fetch is never retried and the real document is
+    never acquired. The failure becomes permanent AND silent.
+    """
+    with pytest.raises(ValueError, match="zero-byte"):
+        store.put(b"")
+    assert [p for p in Path(store.root).rglob("*") if p.is_file()] == []
+
+
+def test_artifact_ref_refuses_the_digest_of_nothing() -> None:
+    """`eco://sha256/e3b0c442...` content-addresses nothing, so it must not exist.
+
+    Asserted against the sha256 of `b""` computed here rather than against the
+    constant, so a typo in `EMPTY_SHA256` cannot make this test agree with it.
+    """
+    import hashlib
+
+    empty = hashlib.sha256(b"").hexdigest()
+    assert empty == EMPTY_SHA256
+
+    with pytest.raises(ValueError, match="zero bytes"):
+        artifact_ref(empty)
+
+
+def test_cas_key_refuses_the_digest_of_nothing() -> None:
+    """The same guard on the other addressing function, because one is not enough:
+    a caller that bypassed `put` could still build the key by hand."""
+    with pytest.raises(ValueError, match="zero bytes"):
+        cas_key(EMPTY_SHA256, compressed=False)
+
+
+def test_an_observation_refuses_the_digest_of_nothing() -> None:
+    """Validated at CONSTRUCTION, not at serialisation.
+
+    The traceback then names the caller that invented the digest, instead of a
+    `to_json` call a thousand lines away at log-write time.
+    """
+    with pytest.raises(ValueError, match="zero bytes"):
+        _observation(EMPTY_SHA256)
+
+
+def test_an_observation_may_carry_no_digest_and_serialises_explicit_nulls() -> None:
+    """The honest representation of "this observation references no artifact".
+
+    Both keys present and both null. An absent `artifact_ref` key is
+    indistinguishable from an unset field, and a ref over `b""` would be a lie —
+    so the only remaining option is an explicit null.
+    """
+    payload = json.loads(_observation(None, http_status=204).to_json())
+
+    assert payload["artifact_digest"] is None
+    assert "artifact_ref" in payload
+    assert payload["artifact_ref"] is None
+    assert "eco://" not in json.dumps(payload)
+
+
+# ── rule 5: a failure is a Finding, in a different file ──────────────────────
+
+
+def _finding(**overrides: object) -> Finding:
+    kwargs: dict[str, object] = {
+        "kind": FindingKind.CONTENT_REJECTED,
+        "request_url": "https://clerk.house.gov/evs/2025/roll700.xml",
+        "request_method": "GET",
+        "detected_at": datetime(2026, 10, 5, 12, 30, tzinfo=UTC),
+        "detail": 'HTTP 200 but the body contains "Error sanitizing file"',
+        "population_scope": "house_rollcall_votes_2025",
+        "window": None,
+    }
+    kwargs.update(overrides)
+    return Finding(**kwargs)  # type: ignore[arg-type]
+
+
+def test_a_finding_carries_no_artifact_digest_and_no_artifact_ref() -> None:
+    """The mechanical difference a reader keys on.
+
+    A Finding has no content to address, so the keys are absent entirely — not null,
+    absent. A consumer scanning for `artifact_ref` finds nothing to resolve, and a
+    consumer counting artifacts cannot count a failure as one.
+    """
+    payload = json.loads(_finding().to_json())
+
+    assert "artifact_digest" not in payload
+    assert "artifact_ref" not in payload
+    assert "eco://" not in json.dumps(payload)
+
+    assert payload["record_type"] == "finding"
+    assert payload["effect"] == "withheld"
+    assert payload["kind"] == "content_rejected"
+
+
+def test_a_finding_records_what_actually_arrived() -> None:
+    """The body excerpt is how an operator recognises an error page a week later."""
+    payload = json.loads(
+        _finding(
+            http_status=200,
+            body_bytes=65,
+            body_excerpt='<xml>Error sanitizing file "roll700.xml". Please try again.</xml>',
+        ).to_json()
+    )
+
+    assert payload["response"]["http_status"] == 200
+    assert payload["response"]["body_bytes"] == 65
+    assert "Error sanitizing file" in payload["response"]["body_excerpt"]
+    assert payload["detected_at"] == "2026-10-05T12:30:00+00:00"
+
+
+def test_a_finding_carries_the_same_explicit_scope_window_pair() -> None:
+    """ADR-0008 §6 applies to the negative record too.
+
+    "The all-nine-buckets scan is incomplete" is a statement about a scope, and a
+    finding without one cannot say which population it failed to cover.
+    """
+    payload = json.loads(_finding(window="2026-10-01/2026-10-05").to_json())
+
+    assert payload["completeness"]["population_scope"] == "house_rollcall_votes_2025"
+    assert payload["completeness"]["window"] == "2026-10-01/2026-10-05"
+    assert '"complete"' not in json.dumps(payload), "completeness must not be a boolean"
+
+
+@pytest.mark.parametrize(
+    ("kind", "retryable"),
+    [
+        (FindingKind.TRANSPORT_ERROR, True),
+        (FindingKind.THROTTLED, True),
+        (FindingKind.CONTENT_REJECTED, False),
+        (FindingKind.HTTP_STATUS, False),
+        (FindingKind.EMPTY_BODY, False),
+        (FindingKind.MISSING_VALIDATOR_STATE, False),
+    ],
+)
+def test_a_finding_declares_whether_it_is_worth_retrying(
+    kind: FindingKind, retryable: bool
+) -> None:
+    """ "Slow down" and "this is what the source says" are different instructions.
+
+    Conflating them is how a 403 under concurrency got read as 71 missing votes: a
+    throttle is retryable, a rejected body is not, and a scheduler needs to be told
+    which without parsing prose.
+    """
+    assert json.loads(_finding(kind=kind).to_json())["retryable"] is retryable
+
+
+def test_a_finding_never_lands_in_the_observation_log(store: LocalArtifactStore) -> None:
+    """TWO DIRECTORIES, and this is the test that makes "distinguishable in the data"
+    concrete.
+
+    A consumer that reads `observations/` and has never heard of findings still
+    cannot read a retrieval failure as a successful poll — because the failure is not
+    in the file it reads. That is stronger than a `record_type` field, which is a
+    filter someone has to remember to apply.
+    """
+    digest = store.put(LARGE)
+    store.record_observation(_observation(digest))
+    store.record_finding(_finding())
+
+    observations = list(store.read_log("2026-10-05"))
+    assert len(observations) == 1
+    assert observations[0]["record_type"] == "observation"
+
+    findings = list(store.read_log("2026-10-05", findings=True))
+    assert len(findings) == 1
+    assert findings[0]["record_type"] == "finding"
+
+    assert store.observation_log_path("2026-10-05") != store.finding_log_path("2026-10-05")
+    assert store.observation_log_path("2026-10-05").parent.name == "observations"
+    assert store.finding_log_path("2026-10-05").parent.name == "findings"
+
+
+def test_findings_are_partitioned_by_utc_day_like_observations(
+    store: LocalArtifactStore,
+) -> None:
+    from datetime import timedelta, timezone
+
+    store.record_finding(
+        _finding(detected_at=datetime(2026, 10, 6, 7, 30, tzinfo=timezone(timedelta(hours=10))))
+    )
+    assert store.log_days(findings=True) == ["2026-10-05"]
+
+
+def test_local_store_satisfies_the_artifact_store_protocol(store: LocalArtifactStore) -> None:
+    """`record_finding` is part of the protocol, not a local extra.
+
+    The S3 implementation arrives at P1 as a copy; if the finding log were not in the
+    protocol it would be the thing the copy quietly dropped, and the failure path
+    would stop being recorded at exactly the point real traffic starts.
+    """
+    assert isinstance(store, ArtifactStore)

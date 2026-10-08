@@ -1,0 +1,16 @@
+{
+  "_provenance": "see PROVENANCE.md — real capture, 2026-10-08",
+  "_note": "A REAL 304. There is no body file because a 304 has no body: curl wrote no output file at all, and content-length is absent. That is the fixture's whole point — the response a naive acquirer would content-address as an artifact is literally zero bytes.",
+  "status_code": 304,
+  "request_header_sent": {
+    "if-none-match": "\"313a16b1dd1d07726f37fda6d1e0c5b10b69e4e5513e929bb60f255521a34ee6\""
+  },
+  "headers": {
+    "etag": "\"313a16b1dd1d07726f37fda6d1e0c5b10b69e4e5513e929bb60f255521a34ee6\"",
+    "cache-control": "max-age=300",
+    "date": "Thu, 08 Oct 2026 22:39:23 GMT",
+    "expires": "Thu, 08 Oct 2026 22:44:23 GMT",
+    "vary": "Authorization,Accept-Encoding",
+    "x-cache": "HIT"
+  }
+}
