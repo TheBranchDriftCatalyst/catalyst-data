@@ -1,6 +1,7 @@
 """Content-derived identifiers — SPEC §7.2, POSTGRES_PROJECTION.md §2.
 
-Four identifiers are minted here and **every one of them is permanent**. `fact_versions`
+Eight identifiers are minted here. The first four — `fact_id`, `publication_id`,
+`derivation_id` and `conflict_id` — are **permanent**. `fact_versions`
 is append-only, `published_facts` holds exactly one pointer per `fact_id`, and a graph
 edge carries both `fact_id` and `publication_id` so that SPEC §7.2's guarantee — "an old
 graph edge can still be explained by its original immutable PostgreSQL records" — can be
@@ -8,6 +9,19 @@ honoured. There is therefore no migration that fixes a wrong identity: a changed
 list re-identifies every proposition ever published, and the old rows keep their old ids
 forever. That is why this module is longer in comment than in code, and why
 `test_fact_identity.py` pins golden digests literally.
+
+`finding_id` and `tenure_id` identify rows in MUTABLE current-state
+projections (`publication_findings`, `published_tenures`), which a publication pass
+recomputes and may delete. They are derived for a different reason: a pass must be able to
+recognise the row it already wrote, or re-detection inserts a duplicate and the projection
+grows by its own length every time anything is written.
+
+`evidence_id` and `assertion_id` identify rows that SOURCE INTAKE writes into two
+append-only tables. Same reason as `finding_id`, with a different trigger: re-running an
+intake over unchanged upstream bytes must insert nothing, and `assertions` has no natural
+key for a writer to check against. Unlike the first four they are not promises to an
+external consumer — nothing outside the spine holds one — so a field-list change here
+re-identifies un-published claims rather than published facts.
 
     SPEC §7.2: "Separate stable semantic `fact_id` from immutable `publication_id`. A
     fact's identity covers dataset, subject, predicate, object/literal, qualifiers, and
@@ -230,13 +244,32 @@ DIGEST_LENGTH: Final = 64
 
 #: The URN type segments. NOT in `domain/enums.py` on purpose: that module is "the single
 #: source of truth for every finite discriminator in the system" and its enums GENERATE
-#: CHECK constraints from their members. None of these four is a stored column value, so
-#: an enum there would add a vocabulary the database never checks.
+#: CHECK constraints from their members. None of these is a stored discriminator column
+#: value, so an enum there would add a vocabulary the database never checks.
 FACT_SEGMENT: Final = "fact"
 PUBLICATION_SEGMENT: Final = "publication"
 DERIVATION_SEGMENT: Final = "derivation"
 CONFLICT_SEGMENT: Final = "conflict"
 FINDING_SEGMENT: Final = "finding"
+
+#: `published_tenures.id`. A SURROGATE key for a current-state projection row rather than a
+#: semantic identity — see `canonical_tenure_payload` for why it is derived anyway.
+TENURE_SEGMENT: Final = "tenure"
+
+#: `evidence_records.id` and `assertions.id`, for rows produced by SOURCE INTAKE.
+#:
+#: Both tables are append-only with no natural key on `assertions` at all, so a random id
+#: makes re-running an intake over unchanged upstream bytes insert a duplicate claim that
+#: nothing reports — the same defect `finding_id` exists to prevent one table over, and the
+#: same defect ADR-0013 §3 records upstream, where `AppendIOManager`'s dedupe key dropped
+#: records whose model had no `id` field. A content-derived id turns "already ingested" into
+#: a primary-key conflict the writer can skip, instead of a judgement it has to make.
+#:
+#: They are NOT required of every writer. A human-entered claim and a derivation have other
+#: identity rules; these two are the forms whose identity is wholly determined by what a
+#: source said, which is exactly when a digest is the right key.
+EVIDENCE_SEGMENT: Final = "evidence"
+ASSERTION_SEGMENT: Final = "assertion"
 
 #: Domain separation AND a version, in one field, hashed INSIDE every payload.
 #:
@@ -252,6 +285,9 @@ _FACT_SCHEMA: Final = "fact_id/1"
 _PUBLICATION_SCHEMA: Final = "publication_id/1"
 _DERIVATION_SCHEMA: Final = "derivation_id/1"
 _CONFLICT_SCHEMA: Final = "conflict_id/1"
+_EVIDENCE_SCHEMA: Final = "evidence_id/1"
+_ASSERTION_SCHEMA: Final = "assertion_id/1"
+_TENURE_SCHEMA: Final = "tenure_id/1"
 
 
 class FactIdentityError(ValueError):
@@ -942,16 +978,181 @@ def conflict_id(
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# 6. evidence_id — one retrieved source record's identity
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def canonical_evidence_payload(
+    *,
+    dataset_id: str,
+    source_system_id: str,
+    source_record_id: str,
+    source_version: str,
+) -> dict[str, Any]:
+    """The payload an `evidence_id` is the digest of.
+
+    THE FIELD LIST IS EXACTLY THE SCHEMA'S OWN UNIQUENESS KEY —
+    `uq_evidence_records_source_record_version` is
+    `(dataset_id, source_system_id, source_record_id, source_version)`. That is not a
+    coincidence to be tidied away later: if the id were derived from a different field set
+    than the unique constraint, two ids could collide where the constraint permits two rows,
+    or two rows could be refused where the ids differ. Deriving from the constraint's own
+    columns makes "the id conflicts" and "the row conflicts" the same event.
+
+    `source_version` must be supplied and must be the version of THIS RECORD, not of the
+    response that carried it. ADR-0008's design correction is explicit: "`source_version`
+    must be per-record, not per-response. 250 records share one response body. Use a
+    record-subtree digest." A per-response version would give every record in one page the
+    same version, so a single changed record would either collide with its own predecessor
+    or force 249 unchanged records to be re-stored alongside it.
+
+    Deliberately NOT hashed: `retrieved_at`, `source_url`, `content_sha256`, `artifact_ref`,
+    `excerpt` and `locator`. SPEC §7.2 — "Run timestamps are provenance, not semantic
+    identity" — and the same logic covers the rest: re-retrieving an unchanged record is a
+    new OBSERVATION of the same evidence (ADR-0008 §3: "Re-fetching an unchanged response
+    produces a new observation of an existing artifact, not a second artifact"). Hashing
+    `retrieved_at` would mint a fresh id on every poll and defeat the whole purpose.
+    """
+    return {
+        "id_kind": _EVIDENCE_SCHEMA,
+        "dataset_id": _required(dataset_id, "dataset_id"),
+        "source_system_id": _required(source_system_id, "source_system_id"),
+        "source_record_id": _required(source_record_id, "source_record_id"),
+        "source_version": _required(source_version, "source_version"),
+    }
+
+
+def evidence_id(
+    *,
+    dataset_id: str,
+    source_system_id: str,
+    source_record_id: str,
+    source_version: str,
+) -> str:
+    """One retrieved source record's identity. See `canonical_evidence_payload`."""
+    return _content_id(
+        EVIDENCE_SEGMENT,
+        canonical_evidence_payload(
+            dataset_id=dataset_id,
+            source_system_id=source_system_id,
+            source_record_id=source_record_id,
+            source_version=source_version,
+        ),
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 7. assertion_id — an intake claim's identity
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def canonical_assertion_payload(
+    *,
+    dataset_id: str,
+    subject_id: str,
+    predicate: Predicate | str,
+    value_kind: ValueKind,
+    value: str,
+    qualifiers: Mapping[str, Any],
+    temporal: TemporalExtent,
+    production_method: str,
+    claim_kind: str,
+) -> dict[str, Any]:
+    """The payload an intake `assertion_id` is the digest of.
+
+    `canonical_fact_payload`'s field list plus the two dimensions that make a CLAIM
+    distinct from the PROPOSITION it is about — SPEC §5.2's `production_method` and
+    `claim_kind`. Both are hashed because they are exactly what must not be collapsed: a
+    `reported_observation` and an `institutional_event` asserting the same subject,
+    predicate, object and date are two different claims (SPEC §6.1 — a roster "cannot
+    establish the legal appointment date"), and a `fact_id`-shaped digest would give them
+    one id. ADR-0014's gate G6 makes intake write only the first; sharing an id with the
+    second would make the gate unenforceable at the storage layer.
+
+    `assessment` and `publication_mode` are NOT here, and that is the point. Neither is a
+    column on `assertions`: assessment is derived from `review_decisions` and `conflicts`,
+    and publication mode is granted by a decision. Hashing either would let a resubmission
+    under a different disposition mint a second row for one claim — and SPEC §5.4 forbids a
+    submitter assigning its own acceptance in the first place.
+
+    EVIDENCE IS NOT HASHED. Two sources reporting the same observation are ONE claim with
+    TWO `assertion_evidence` rows, not two claims — SPEC §5.5 requires "source lineage and
+    assumptions survive every propagation step", and that link table is where lineage lives.
+    Hashing the evidence id would split one claim per source and make a two-source
+    corroboration indistinguishable from a disagreement.
+    """
+    return {
+        **canonical_fact_payload(
+            dataset_id=dataset_id,
+            subject_id=subject_id,
+            predicate=predicate,
+            value_kind=value_kind,
+            value=value,
+            qualifiers=qualifiers,
+            temporal=temporal,
+        ),
+        # AFTER the spread, not before. `canonical_fact_payload` sets its own `id_kind`,
+        # so writing this first would let the spread overwrite it and mint an assertion id
+        # from a payload declaring itself a fact — two id spaces sharing one domain
+        # separator, which is the exact failure `_FACT_SCHEMA`'s comment describes.
+        "id_kind": _ASSERTION_SCHEMA,
+        "production_method": _required(production_method, "production_method"),
+        "claim_kind": _required(claim_kind, "claim_kind"),
+    }
+
+
+def assertion_id(
+    *,
+    dataset_id: str,
+    subject_id: str,
+    predicate: Predicate | str,
+    value_kind: ValueKind,
+    value: str,
+    qualifiers: Mapping[str, Any],
+    temporal: TemporalExtent,
+    production_method: str,
+    claim_kind: str,
+) -> str:
+    """One intake claim's identity. See `canonical_assertion_payload`."""
+    return _content_id(
+        ASSERTION_SEGMENT,
+        canonical_assertion_payload(
+            dataset_id=dataset_id,
+            subject_id=subject_id,
+            predicate=predicate,
+            value_kind=value_kind,
+            value=value,
+            qualifiers=qualifiers,
+            temporal=temporal,
+            production_method=production_method,
+            claim_kind=claim_kind,
+        ),
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Verification helper
 # ──────────────────────────────────────────────────────────────────────────────
 
-#: The four URN segments this module mints, for a reader that needs to recognise one
-#: without parsing it as an entity. `identifiers.parse()` refuses all four by design.
+#: Every URN segment this module mints, for a reader that needs to recognise one without
+#: parsing it as an entity. `identifiers.parse()` refuses all of them by design, and a
+#: parametrised test asserts that for each member rather than for a hand-picked few.
+#:
+#: `FINDING_SEGMENT` WAS MISSING FROM THIS TUPLE while `finding_id` minted it, so
+#: `is_content_id(finding_id(...))` answered False — a shape check that did not recognise
+#: its own module's output. The omission was invisible because the two tests over this
+#: tuple pass on any subset of the real segment set: a segment left out is simply never
+#: checked. That is the same vacuity class `tests/README.md` records, one level up, and it
+#: is why this tuple is now written as "every segment" rather than as a count.
 CONTENT_ID_SEGMENTS: Final = (
     FACT_SEGMENT,
     PUBLICATION_SEGMENT,
     DERIVATION_SEGMENT,
     CONFLICT_SEGMENT,
+    FINDING_SEGMENT,
+    TENURE_SEGMENT,
+    EVIDENCE_SEGMENT,
+    ASSERTION_SEGMENT,
 )
 
 
@@ -1018,4 +1219,54 @@ def finding_id(*, dataset_id: str, kind: str, assertion_id: str, detail: str) ->
         canonical_finding_payload(
             dataset_id=dataset_id, kind=kind, assertion_id=assertion_id, detail=detail
         ),
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 6. tenure_id — a published tenure ROW's surrogate key
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def canonical_tenure_payload(*, dataset_id: str, fact_id: str) -> dict[str, Any]:
+    """The payload a `tenure_id` is the digest of. `(dataset, fact)` and nothing else.
+
+    `published_tenures` is a CURRENT-STATE PROJECTION of the published occupancy facts —
+    one row per published `OCCUPIES` fact that has a representable range. Its `id` is a
+    surrogate key: nothing references it, it is not projected into Neo4j, and it carries no
+    semantics of its own. So why derive it at all, rather than minting a uuid4 the way
+    `test_schema_integration.py`'s fixtures do?
+
+    **Because the application has to find the row again to rebuild it.** The exclusion
+    constraint on `published_tenures` is NOT DEFERRABLE, so a publication pass that changes
+    a tenure must DELETE the old row before INSERTing the new one — and the table has no
+    `fact_id` column, so without a derived id the only route from a published fact back to
+    its tenure row is a join through `publication_id`. That join is wrong in a way that is
+    easy to miss: `publication_id` changes whenever the EXPLANATION changes, while the
+    tenure must also be rebuilt when it does NOT — a seat whose `cardinality` is corrected
+    from 1 to 8 leaves `publication_id` untouched (cardinality is not part of fact identity)
+    and yet every one of that seat's tenure rows is now wrong about
+    `exclusivity_enforced`, which is the flag the exclusion constraint's WHERE keys on
+    (gov_os-m2y.6.9). Deriving the id from the PROPOSITION makes the row addressable across
+    both kinds of change.
+
+    `fact_id` rather than `publication_id` for the same reason the diff is keyed that way:
+    there is one tenure per proposition, not one per explanation of it.
+
+    NOT HASHED, deliberately: the seat, the person, the capacity, the range, the cardinality
+    and the revision. Every one of them is a column that a republication may legitimately
+    change while the row keeps its identity — and an id that moved with them would make the
+    DELETE unable to find the row it is meant to replace, which is the exact failure this
+    function exists to prevent.
+    """
+    return {
+        "id_kind": _TENURE_SCHEMA,
+        "dataset_id": _required(dataset_id, "dataset_id"),
+        "fact_id": _required(fact_id, "fact_id"),
+    }
+
+
+def tenure_id(*, dataset_id: str, fact_id: str) -> str:
+    """One `published_tenures` row's surrogate key. See `canonical_tenure_payload`."""
+    return _content_id(
+        TENURE_SEGMENT, canonical_tenure_payload(dataset_id=dataset_id, fact_id=fact_id)
     )

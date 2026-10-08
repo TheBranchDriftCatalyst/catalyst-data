@@ -7,7 +7,15 @@
 Everything that changes authoritative state goes through `execute()`. A command body
 appends its own domain rows and returns a `Mutation` describing what changed; the
 boundary owns the parts that must be identical for every writer — the dataset lock,
-the idempotency decision, revision allocation, the outbox, and the receipt.
+the idempotency decision, SPEC §9.2 step 4's publication pass, revision allocation, the
+outbox, and the receipt.
+
+PUBLICATION IS A STEP HERE, NOT A BODY'S RESPONSIBILITY. SPEC §9.2 step 4 — "apply the
+relevant versioned state reducers and publication rules" — is listed between appending
+domain rows and allocating a revision, and `PublicationStep` is that slot. If a body had
+to call it, the body that forgot would append an accepted assertion that silently never
+published; `state_changed` is therefore the OR of what the body changed and what the
+publication diff changed, because either is an authoritative mutation.
 
 WHAT IS FORBIDDEN INSIDE THE TRANSACTION, from SPEC §9.2:
 
@@ -29,11 +37,12 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import DBAPIError
 
+from catalyst_spine.application.publication import PublicationOutcome, publish
 from catalyst_spine.domain.commands import (
     CommandConflict,
     CommandEnvelope,
@@ -124,6 +133,39 @@ class CommandContext:
 CommandBody = Callable[[CommandContext], Mutation]
 
 
+class PublicationStep(Protocol):
+    """SPEC §9.2 STEP 4, as a seam: "apply the relevant versioned state reducers and
+    publication rules" between the command body and revision allocation.
+
+    A STEP RATHER THAN A BODY'S RESPONSIBILITY, and that is the whole point. SPEC §9.1
+    requires seed import, manual editing, fixture replay, ingestion and tool-driven
+    writes to call the same typed service; if publication were something a body did,
+    every one of those writers would have to remember it, and the one that forgot would
+    append an accepted assertion that silently never published. The boundary owns it for
+    the same reason it owns the revision counter.
+
+    ORDERED AFTER THE BODY, BEFORE ALLOCATION, and both halves matter:
+
+    - after, because step 4's inputs include the rows step 3 appended. The step runs on
+      the SAME connection inside the SAME uncommitted transaction, which ADR-0009's
+      Objection 2 settles as the only correct arrangement — "derivation is in-process, on
+      the same connection", because a subprocess cannot see uncommitted rows and forking
+      one while holding `SELECT … FOR UPDATE` converts a hang into a held lock on the
+      most critical path in the system;
+    - before, because whether a revision is owed is a fact about what was ACTUALLY
+      changed, and a publication pass is as capable of changing authoritative state as a
+      body is. A body that appends a decision changes nothing publishable by itself; the
+      publication it triggers is the authoritative mutation.
+
+    A `Protocol` rather than a `Callable` alias so the keyword arguments are part of the
+    type: a stub that took them positionally would type-check and then be called wrongly.
+    """
+
+    def __call__(
+        self, connection: Connection, *, dataset_id: str, revision: int
+    ) -> PublicationOutcome: ...
+
+
 @dataclass(frozen=True, slots=True)
 class CommandOutcome:
     receipt: Receipt
@@ -174,6 +216,7 @@ def execute(
     *,
     actor_id: str,
     body: CommandBody,
+    publication: PublicationStep = publish,
 ) -> CommandOutcome:
     """Apply one command inside the caller's transaction. POSTGRES_PROJECTION.md §3.
 
@@ -181,14 +224,22 @@ def execute(
     is one command — commits or rolls back as a unit. `execute_with_retry` is the
     wrapper that owns one.
 
-    Step order is the spec's, and two of the steps are ordered rather than merely
+    Step order is the spec's, and three of the steps are ordered rather than merely
     present:
 
     - the receipt is consulted BEFORE `expected_revision` (SPEC §9.1), so a retry that
       arrives after another writer advanced the dataset replays instead of reporting a
       conflict for a command that already committed;
-    - the revision is allocated AFTER the body ran (SPEC §9.2 step 5), because whether
-      a revision is owed is a fact about what the body did, not about what it intended.
+    - publication runs AFTER the body and BEFORE allocation (SPEC §9.2 step 4). See
+      `PublicationStep`;
+    - the revision is allocated AFTER both ran (SPEC §9.2 step 5), because whether a
+      revision is owed is a fact about what was ACTUALLY changed, by either of them.
+
+    `publication` is a parameter with a real default rather than an optional extra. The
+    default is the live R1 pass, so a writer gets publication by calling `execute` and
+    cannot forget it; the parameter exists so a test can substitute a stub and assert the
+    boundary's own arithmetic — `state_changed` is the OR of the two, and a test whose
+    only publication step is the real one cannot tell that OR from "the body decides".
     """
     locked = connection.execute(
         text(
@@ -264,11 +315,34 @@ def execute(
         )
     )
 
-    revision = next_revision(current_revision, state_changed=mutation.state_changed)
+    # ── SPEC §9.2 STEP 4, between the body and allocation. See `PublicationStep`. ──
+    #
+    # `current_revision + 1` is the revision this command WOULD allocate, and stamping it
+    # before the decision is safe because publication writes nothing unless it changed
+    # something — so no row can carry a revision the boundary then declines to allocate.
+    # `CommandContext` documents the same convention for a body.
+    published = publication(
+        connection, dataset_id=envelope.dataset_id, revision=current_revision + 1
+    )
+
+    # THE OR, and it is the load-bearing line. A command body that appends a review
+    # decision changes nothing publishable by itself and honestly reports
+    # `state_changed=False`; the publication it triggers IS the authoritative mutation.
+    # Reading only the body's flag would commit a published fact with no revision, no
+    # event and a `no_op` receipt — a change that happened and that nothing announced.
+    state_changed = mutation.state_changed or published.state_changed
+
+    # The body's events first, then the diff's. The body describes what a writer did; the
+    # R4 diff describes what the dataset now says, which is downstream of it. Within the
+    # publication slice the order is the diff's own (`fact_id`), so `event_index` is a
+    # deterministic function of the dataset rather than of a dict's iteration order.
+    drafts = mutation.events + _publication_events(published)
+
+    revision = next_revision(current_revision, state_changed=state_changed)
     event_ids: list[str] = []
 
-    if mutation.state_changed:
-        for index, draft in enumerate(mutation.events):
+    if state_changed:
+        for index, draft in enumerate(drafts):
             identifier = event_id(envelope.dataset_id, envelope.dataset_epoch, revision, index)
             connection.execute(
                 text(
@@ -310,10 +384,14 @@ def execute(
         command_id=envelope.command_id,
         dataset_id=envelope.dataset_id,
         dataset_epoch=envelope.dataset_epoch,
-        commit_state=CommitState.COMMITTED if mutation.state_changed else CommitState.NO_OP,
-        committed_revision=revision if mutation.state_changed else None,
+        commit_state=CommitState.COMMITTED if state_changed else CommitState.NO_OP,
+        committed_revision=revision if state_changed else None,
         entity_ids=mutation.entity_ids,
-        publication_ids=mutation.publication_ids,
+        # SPEC §9.3's receipt carries `publication_ids`, and a caller that published a
+        # fact needs to be able to cite it. The body's own list is kept ahead of the
+        # diff's rather than merged into a set, so a body that names a publication it
+        # wrote directly still appears first.
+        publication_ids=mutation.publication_ids + published.publication_ids,
         event_ids=tuple(event_ids),
     )
 
@@ -341,12 +419,38 @@ def execute(
     return CommandOutcome(receipt=receipt, replayed=False)
 
 
+def _publication_events(outcome: PublicationOutcome) -> tuple[DomainEventDraft, ...]:
+    """The R4 published-facts slice, as drafts. ADR-0014: the diff is the ONLY writer.
+
+    "Writers: **the R4 diff only** — never hand-emitted." Converting here rather than in
+    `application/publication.py` keeps the event vocabulary and the CloudEvents envelope
+    in one module and leaves the publication pass with no dependency on the boundary.
+
+    A change at a predicate no SPEC §9.4 type names is SKIPPED, and that skip is
+    `PublicationOutcome.unannounced`'s whole reason for existing — the alternative was
+    inventing an event type, which ADR-0014 Decision 5 forbids in those words. It is a
+    declared gap (gov_os-9jj), not silence: the predicate is counted and reported, and
+    `EVENT_TYPE_BY_PREDICATE` is asserted total over `Predicate` so a new predicate fails
+    a test rather than quietly joining the unannounced set.
+
+    `subject` is the `fact_id`. CloudEvents' `subject` names "the subject of the event in
+    the context of the event producer", and what changed is the published PROPOSITION —
+    not the person, who may be the subject of twenty unaffected facts.
+    """
+    return tuple(
+        DomainEventDraft(event_type=change.event_type, data=change.data, subject=change.fact_id)
+        for change in outcome.changes
+        if change.event_type is not None
+    )
+
+
 def execute_with_retry(
     engine: Any,
     envelope: CommandEnvelope,
     *,
     actor_id: str,
     body: CommandBody,
+    publication: PublicationStep = publish,
     attempts: int = 3,
 ) -> CommandOutcome:
     """Own the transaction, and retry ONLY serialization and deadlock failures.
@@ -363,7 +467,13 @@ def execute_with_retry(
     for attempt in range(attempts):
         try:
             with engine.begin() as connection:
-                return execute(connection, envelope, actor_id=actor_id, body=body)
+                return execute(
+                    connection,
+                    envelope,
+                    actor_id=actor_id,
+                    body=body,
+                    publication=publication,
+                )
         except Exception as exc:  # noqa: BLE001 - re-raised unless provably transient
             if not is_retryable(exc) or attempt == attempts - 1:
                 raise

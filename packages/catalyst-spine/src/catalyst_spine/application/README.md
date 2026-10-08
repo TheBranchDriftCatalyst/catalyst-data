@@ -1,21 +1,30 @@
 # application
 
-One module, one job: **the command boundary**. Everything that changes authoritative state
-goes through `execute()` in `command_boundary.py`.
+Three modules. `command_boundary.py` owns **the command boundary** — everything that changes
+authoritative state goes through `execute()` — `publication.py` is SPEC §9.2 step 4, the
+R1 publication pass that `execute()` runs between the command body and revision allocation,
+and `intake.py` is a command BODY: the writer for one source-intake batch.
 
 SPEC §9.1 requires seed import, manual editing, fixture replay, later ingestion, and
-tool-driven writes to all call the same typed service. **The boundary has no production caller
-today:** `spine seed apply` exits with a not-implemented message, the HTTP surface exposes
-only the three health endpoints and `/v1/projection-status` (all reads),
-`catalyst_spine.adapters` is an empty package, and the only callers of `execute()` and
-`execute_with_retry()` in the repository are tests.
+tool-driven writes to all call the same typed service. **`intake.py` is the first production
+caller**, reached from `spine intake <source> --snapshot <dir>`. `spine seed apply` still
+exits with a not-implemented message, the HTTP surface exposes only the three health
+endpoints and `/v1/projection-status` (all reads), and `catalyst_spine.adapters` is an empty
+package.
 
-What is checkable today: the only `INSERT` statements anywhere in the spine's source
-are the two in `command_boundary.py` — `domain_events` and `command_receipts` — and no spine
-code opens a Neo4j write at all. "No adapter writes canonical tables directly, and no
-submitter writes Neo4j" is therefore true, but true because those writers have not been built,
-not because a gate would stop them. The one mechanism that *would* is the import contract
-below, and it covers this package only.
+What is checkable today: the only `INSERT` statements anywhere in the spine's source are in
+this package — two in `command_boundary.py` (`domain_events` and `command_receipts`), the
+canonical-publication writes in `publication.py` (`fact_versions`, `published_facts`,
+`published_tenures`, `publication_findings`), and five in `intake.py` (`entities`,
+`external_identifiers`, `evidence_records`, `assertions`, `assertion_evidence`) — and no
+spine code opens a Neo4j write at all.
+
+"No adapter writes canonical tables directly" now holds **structurally** for the one writer
+that exists rather than for want of a writer. `intake.py` takes an already-parsed
+`IntakeBatch` VALUE and runs inside `execute()`'s transaction; the file reading and the
+digest verification live in `infrastructure/intake/`, which this package does not import. It
+is still only the import contract below that *enforces* anything, and it covers this package
+only.
 
 ## What the boundary owns
 
@@ -40,12 +49,23 @@ boundary owns everything that must be identical for every writer, in this order:
    order is load-bearing: `decide()` runs first and `expected_revision` is checked only on the
    PROCEED path, so a retry arriving after another writer advanced the dataset replays rather
    than reporting a conflict for a command that already committed.
-4. Revision allocation — **after** the body runs, because whether a revision is owed is a fact
-   about what the body did, not what it intended. An idempotent replay must not burn one.
-5. The outbox — `domain_events`, written in the same transaction as the change, and only when
-   the body reported one. `Mutation` refuses to be constructed with events and
-   `state_changed=False`, so a no-op cannot emit a false notification.
-6. The durable receipt. Written on the no-op path too, with `commit_state` NO_OP and no
+4. The publication pass — SPEC §9.2 step 4, `PublicationStep`, defaulting to
+   `publication.publish`. It runs **after** the body, so it sees the rows the body appended in
+   the same uncommitted transaction, and **before** allocation, so what it changed counts
+   towards whether a revision is owed. `state_changed` is the OR of the body's and the
+   publication diff's: a body that appends a review decision changes nothing publishable by
+   itself, and the publication it triggers is the authoritative mutation. It is a boundary
+   step rather than a body's job because the writer that forgot to call it would append an
+   accepted assertion that silently never published.
+5. Revision allocation — **after** both run, because whether a revision is owed is a fact
+   about what was actually changed, not what was intended. An idempotent replay must not burn
+   one, and a second publication pass over unchanged inputs issues no statement at all.
+6. The outbox — `domain_events`, written in the same transaction as the change, and only when
+   the body or the publication diff reported one. `Mutation` refuses to be constructed with
+   events and `state_changed=False`, so a no-op cannot emit a false notification. ADR-0014
+   makes the R4 diff the only writer of `domain_events`, so publication events are derived
+   from the diff rather than hand-emitted.
+7. The durable receipt. Written on the no-op path too, with `commit_state` NO_OP and no
    committed revision.
 
 ## Forbidden inside the transaction
@@ -83,3 +103,22 @@ not a `DBAPIError`, and any `DBAPIError` outside that set, propagates on the fir
 validation error or a conflict does not become true on the second try, and a client retrying
 one is in a loop. The final attempt re-raises rather than retrying, so the loop cannot
 silently exhaust.
+
+## What publication does NOT write, and why
+
+Stated here as well as in `publication.py`'s docstring, because a reader looking for the
+support ledger needs to find the answer from either direction:
+
+- **`derivations` and `derivation_premises`.** They carry a composite foreign key onto
+  `rule_registry` and nothing registers a rule yet (`gov_os-svz`), so writing them would make
+  every publication fail on that key in any database that has not been hand-seeded. No
+  dangling reference results: `fact_versions.explanation` carries the rule, premises and
+  derivation ids as JSONB and nothing points at `derivations`.
+- **The R1 rule artifact is not executed.** `r1_publication.v1.sql` takes the eligible
+  assertion set as a bound parameter and omits `claim_kind`, so it cannot serve a path where
+  eligibility is computed inside the planner. The assertions are read by a reviewed SELECT in
+  `publication.py` instead of by a digested artifact.
+- **Two SPEC §9.4 event types are unreachable** from a published-fact diff —
+  `spine.assertion.assessed.v1` and `spine.assertion.conflicted.v1` — and nineteen predicates
+  have no event type at all. Both are declared gaps counted on `PublicationOutcome`, not
+  silence; widening the feed is `gov_os-9jj`.
