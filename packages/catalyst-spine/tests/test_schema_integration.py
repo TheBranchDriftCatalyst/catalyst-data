@@ -38,6 +38,7 @@ from catalyst_spine.domain.enums import (
     DecisionKind,
     EndOpenness,
     EntityType,
+    ExclusivityState,
     LifecycleStatus,
     Predicate,
     ProductionMethod,
@@ -168,7 +169,13 @@ def _assertion(
 
 
 def _fact_version(
-    db: Connection, subject_id: str, object_id: str, *, fact_id: str | None = None
+    db: Connection,
+    subject_id: str,
+    object_id: str,
+    *,
+    fact_id: str | None = None,
+    exclusivity_state: ExclusivityState = ExclusivityState.NOT_EVALUATED,
+    exclusivity_note: str | None = "test fixture: exclusivity deliberately not evaluated",
 ) -> str:
     """Insert a `fact_versions` row, optionally for a NAMED proposition.
 
@@ -176,14 +183,20 @@ def _fact_version(
     This helper used to stamp a fresh uuid4 fact_id on every row, which made the
     republication test point one `published_facts` pointer at two versions of two DIFFERENT
     facts — and it passed, because `published_facts` had no constraints at all (gov_os-ijv).
+
+    `exclusivity_state` defaults to `NOT_EVALUATED` with a note, rather than to a value that
+    claims the check ran. A fixture that silently claimed `ENFORCED_BY_DATABASE` would be a
+    fabricated assurance in 22 tests, and the biconditional
+    `an_unevaluated_exclusivity_states_why` exists precisely to stop "nobody looked" being
+    recorded without a reason — so the honest default has to carry one.
     """
     publication_id = f"urn:publication:{uuid.uuid4()}"
     db.execute(
         text(
             "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
             " predicate, object_id, temporal_kind, valid_from, valid_to,"
-            " publication_mode, revision)"
-            " VALUES (:p, :d, :f, :s, :pr, :o, :k, :vf, :vt, :m, 1)"
+            " publication_mode, revision, exclusivity_state, exclusivity_note)"
+            " VALUES (:p, :d, :f, :s, :pr, :o, :k, :vf, :vt, :m, 1, :xs, :xn)"
         ),
         {
             "p": publication_id,
@@ -196,6 +209,8 @@ def _fact_version(
             "vf": date(2021, 1, 20),
             "vt": date(2025, 1, 20),
             "m": PublicationMode.INSTITUTIONAL.value,
+            "xs": exclusivity_state.value,
+            "xn": exclusivity_note,
         },
     )
     return publication_id
@@ -324,8 +339,9 @@ def _withdraw(
         text(
             "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
             " predicate, object_id, temporal_kind, valid_from, valid_to,"
-            " publication_mode, revision, withdrawn, withdrawal_reason)"
-            " VALUES (:p, :d, :f, :s, :pr, :o, :k, :vf, :vt, :m, 2, :w, :r)"
+            " publication_mode, revision, withdrawn, withdrawal_reason, exclusivity_state,"
+            " exclusivity_note)"
+            " VALUES (:p, :d, :f, :s, :pr, :o, :k, :vf, :vt, :m, 2, :w, :r, :xs, :xn)"
         ),
         {
             "p": publication_id,
@@ -340,6 +356,8 @@ def _withdraw(
             "m": publication_mode,
             "w": withdrawn,
             "r": reason,
+            "xs": ExclusivityState.NOT_EVALUATED.value,
+            "xn": "test fixture",
         },
     )
     return publication_id
@@ -668,9 +686,10 @@ def test_an_unknown_start_published_fact_has_no_representable_tenure_row(
         text(
             "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
             " predicate, object_id, temporal_kind, valid_from, valid_to, start_openness,"
-            " publication_mode, revision)"
+            " publication_mode, revision, exclusivity_state,"
+            " exclusivity_note)"
             " VALUES (:p, :d, 'urn:fact:unknown-start', :s, 'OCCUPIES', :o,"
-            " 'dated_interval', NULL, :vt, :so, 'institutional', 1)"
+            " 'dated_interval', NULL, :vt, :so, 'institutional', 1, :xs, :xn)"
         ),
         {
             "p": f"urn:publication:{uuid.uuid4()}",
@@ -679,6 +698,8 @@ def test_an_unknown_start_published_fact_has_no_representable_tenure_row(
             "o": seat,
             "vt": date(2025, 1, 20),
             "so": StartOpenness.STARTED_DATE_UNRECORDED.value,
+            "xs": ExclusivityState.NOT_EVALUATED.value,
+            "xn": "test fixture",
         },
     )
 
@@ -955,9 +976,10 @@ def test_a_fact_id_cannot_embed_a_revision_or_a_date(
             text(
                 "INSERT INTO fact_versions (publication_id, dataset_id, fact_id,"
                 " subject_id, predicate, object_id, temporal_kind, valid_from, valid_to,"
-                " publication_mode, revision)"
+                " publication_mode, revision, exclusivity_state,"
+                " exclusivity_note)"
                 " VALUES (:p, :d, :f, :s, 'OCCUPIES', :o, 'dated_interval', :vf, :vt,"
-                " 'institutional', 1)"
+                " 'institutional', 1, :xs, :xn)"
             ),
             {
                 "p": f"urn:publication:{uuid.uuid4()}",
@@ -967,6 +989,8 @@ def test_a_fact_id_cannot_embed_a_revision_or_a_date(
                 "o": seat,
                 "vf": date(2021, 1, 20),
                 "vt": date(2025, 1, 20),
+                "xs": ExclusivityState.NOT_EVALUATED.value,
+                "xn": "test fixture",
             },
         )
 
@@ -1217,9 +1241,10 @@ def test_only_heads_names_a_via_seat(db: Connection, refuses: Callable[[str], An
             text(
                 "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
                 " predicate, object_id, temporal_kind, valid_from, valid_to, publication_mode,"
-                " revision, via_seat_id)"
+                " revision, via_seat_id, exclusivity_state,"
+                " exclusivity_note)"
                 " VALUES (:p, :d, :f, :s, :pr, :o, 'dated_interval', :vf, :vt, 'institutional',"
-                " 1, :vs)"
+                " 1, :vs, :xs, :xn)"
             ),
             {
                 "p": f"urn:publication:{uuid.uuid4()}",
@@ -1231,6 +1256,8 @@ def test_only_heads_names_a_via_seat(db: Connection, refuses: Callable[[str], An
                 "vf": date(2021, 1, 20),
                 "vt": date(2025, 1, 20),
                 "vs": via_seat,
+                "xs": ExclusivityState.NOT_EVALUATED.value,
+                "xn": "test fixture",
             },
         )
 
@@ -1437,9 +1464,10 @@ def test_a_terminal_version_still_satisfies_every_other_constraint(
             text(
                 "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
                 " predicate, object_id, temporal_kind, valid_from, valid_to,"
-                " publication_mode, revision, via_seat_id, withdrawn, withdrawal_reason)"
+                " publication_mode, revision, via_seat_id, withdrawn, withdrawal_reason, exclusivity_state,"
+                " exclusivity_note)"
                 " VALUES (:p, :d, :f, :s, 'HEADS', :o, 'dated_interval', :vf, :vt, NULL, 2,"
-                " :vs, true, 'no eligible support remains')"
+                " :vs, true, 'no eligible support remains', :xs, :xn)"
             ),
             {
                 "p": f"urn:publication:{uuid.uuid4()}",
@@ -1450,6 +1478,8 @@ def test_a_terminal_version_still_satisfies_every_other_constraint(
                 "vf": date(2021, 1, 20),
                 "vt": date(2025, 1, 20),
                 "vs": via_seat,
+                "xs": ExclusivityState.NOT_EVALUATED.value,
+                "xn": "test fixture",
             },
         )
 
@@ -1465,9 +1495,10 @@ def test_a_terminal_version_still_satisfies_every_other_constraint(
             text(
                 "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
                 " predicate, object_id, temporal_kind, valid_from, valid_to,"
-                " publication_mode, revision, withdrawn, withdrawal_reason)"
+                " publication_mode, revision, withdrawn, withdrawal_reason, exclusivity_state,"
+                " exclusivity_note)"
                 " VALUES (:p, :d, 'urn:fact:shapeless', :s, 'OCCUPIES', :o,"
-                " 'dated_interval', :vf, NULL, NULL, 2, true, 'retracted')"
+                " 'dated_interval', :vf, NULL, NULL, 2, true, 'retracted', :xs, :xn)"
             ),
             {
                 "p": f"urn:publication:{uuid.uuid4()}",
@@ -1475,6 +1506,8 @@ def test_a_terminal_version_still_satisfies_every_other_constraint(
                 "s": person,
                 "o": seat,
                 "vf": date(2021, 1, 20),
+                "xs": ExclusivityState.NOT_EVALUATED.value,
+                "xn": "test fixture",
             },
         )
 
@@ -2031,3 +2064,135 @@ def test_a_genuine_one_day_tenure_is_still_accepted(db: Connection) -> None:
         text("SELECT tenure::text FROM published_tenures WHERE seat_id = :s"), {"s": seat}
     ).scalar_one()
     assert stored == "[2020-01-01,2020-01-02)", stored
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Exclusivity state — "nobody looked" must be sayable, and must say why
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_an_unevaluated_exclusivity_must_state_why(db: Connection, refuses) -> None:
+    """`not_evaluated` with no note is the state a reader cannot act on.
+
+    The whole reason this column exists is that "published and silently unchecked" is
+    indistinguishable from "published and verified". A `not_evaluated` row with no reason
+    re-creates that problem one level down: it says a check did not happen without saying which
+    check or why, so nobody can tell an unrepresentable tenure from a seat whose cardinality is
+    unsourced from a bug.
+
+    Note the server default is `not_evaluated` precisely so a writer who forgets lands on the
+    HONEST value — and this constraint then forces them to explain it.
+    """
+    person = _entity(db, EntityType.PERSON, "xs-no-note-person")
+    seat = _seat(db, "xs-no-note-seat")
+    with refuses("an_unevaluated_exclusivity_states_why"):
+        _fact_version(
+            db,
+            person,
+            seat,
+            exclusivity_state=ExclusivityState.NOT_EVALUATED,
+            exclusivity_note=None,
+        )
+
+
+def test_an_enforced_exclusivity_must_not_carry_a_reason(db: Connection, refuses) -> None:
+    """The OTHER half of the biconditional, and it is not symmetry for its own sake.
+
+    A note alongside `enforced_by_database` is a contradiction: the check ran, so there is no
+    reason for it not having run. Permitting it would let a row claim enforcement AND carry an
+    excuse, and a reader would have no way to know which half to believe. Same shape as
+    `an_open_tenure_states_why` — a reason beside a known value is as wrong as a missing value
+    with no reason.
+    """
+    person = _entity(db, EntityType.PERSON, "xs-note-person")
+    seat = _seat(db, "xs-note-seat")
+    with refuses("an_unevaluated_exclusivity_states_why"):
+        _fact_version(
+            db,
+            person,
+            seat,
+            exclusivity_state=ExclusivityState.ENFORCED_BY_DATABASE,
+            exclusivity_note="this should not be here",
+        )
+
+
+def test_an_empty_exclusivity_note_is_refused(db: Connection, refuses) -> None:
+    """An empty string satisfies `IS NOT NULL` and explains nothing.
+
+    Without this, the biconditional above is satisfiable by `""` — which is the cheapest way to
+    silence a constraint that exists to force an explanation.
+    """
+    person = _entity(db, EntityType.PERSON, "xs-empty-person")
+    seat = _seat(db, "xs-empty-seat")
+    with refuses("an_exclusivity_note_is_not_empty"):
+        _fact_version(
+            db,
+            person,
+            seat,
+            exclusivity_state=ExclusivityState.NOT_EVALUATED,
+            exclusivity_note="",
+        )
+
+
+@pytest.mark.parametrize(
+    ("state", "note"),
+    [
+        (ExclusivityState.ENFORCED_BY_DATABASE, None),
+        (ExclusivityState.ENFORCED_BY_APPLICATION, None),
+        (ExclusivityState.NOT_EVALUATED, "no representable tenure row: unknown start"),
+        (ExclusivityState.NOT_EVALUATED, "seat cardinality is unsourced"),
+    ],
+    ids=["db", "application", "unknown-start", "cardinality-unsourced"],
+)
+def test_every_honest_exclusivity_shape_stores(
+    db: Connection, state: ExclusivityState, note: str | None
+) -> None:
+    """THE CONTROL, and without it the three refusal tests above are satisfied by a constraint
+    that refuses everything.
+
+    All four rows are shapes the system must be able to record: the two enforced states with no
+    excuse, and the two real not-evaluated reasons — an unknown start (no representable tenure
+    row) and an unsourced seat cardinality (no derivable conflict against an unknown N).
+    """
+    person = _entity(db, EntityType.PERSON, f"xs-ok-{state.value}-{len(note or '')}")
+    seat = _seat(db, f"xs-ok-seat-{state.value}-{len(note or '')}")
+    publication_id = _fact_version(db, person, seat, exclusivity_state=state, exclusivity_note=note)
+    stored = db.execute(
+        text(
+            "SELECT exclusivity_state, exclusivity_note FROM fact_versions"
+            " WHERE publication_id = :p"
+        ),
+        {"p": publication_id},
+    ).one()
+    assert stored[0] == state.value
+    assert stored[1] == note
+
+
+def test_an_unknown_exclusivity_state_is_refused(db: Connection, refuses) -> None:
+    """The vocabulary is closed, and the CHECK is generated from the enum.
+
+    A free-text state would let a writer invent `"probably_fine"`, which is exactly the
+    three-valued honesty this column exists to protect being dissolved by a fourth value nobody
+    reviewed.
+    """
+    person = _entity(db, EntityType.PERSON, "xs-bogus-person")
+    seat = _seat(db, "xs-bogus-seat")
+    with refuses("exclusivity_state_enum"):
+        db.execute(
+            text(
+                "INSERT INTO fact_versions (publication_id, dataset_id, fact_id, subject_id,"
+                " predicate, object_id, temporal_kind, valid_from, valid_to,"
+                " publication_mode, revision, exclusivity_state)"
+                " VALUES (:p, :d, :f, :s, 'OCCUPIES', :o, 'dated_interval', :vf, :vt,"
+                " 'institutional', 1, 'probably_fine')"
+            ),
+            {
+                "p": f"urn:publication:{uuid.uuid4()}",
+                "d": DATASET,
+                "f": f"urn:fact:{uuid.uuid4()}",
+                "s": person,
+                "o": seat,
+                "vf": date(2021, 1, 20),
+                "vt": date(2025, 1, 20),
+            },
+        )

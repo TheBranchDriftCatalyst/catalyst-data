@@ -40,6 +40,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from catalyst_spine.domain.enums import (
     Capacity,
     EndOpenness,
+    ExclusivityState,
     Predicate,
     PublicationMode,
     StartOpenness,
@@ -216,6 +217,24 @@ class FactVersion(Base):
     #: referential integrity.
     explanation: Mapped[JsonObject] = mapped_column(JSONB, nullable=False, server_default="{}")
 
+    #: WHETHER occupancy exclusivity was actually checked for this publication, and by what.
+    #:
+    #: Three-valued because "published and silently unchecked" is indistinguishable from
+    #: "published and verified". Two published-fact classes cannot be covered by the database at
+    #: all — an unknown start (no representable `published_tenures` row) and an unsourced seat
+    #: cardinality (no derivable conflict against an unknown N) — and both are published rather
+    #: than withheld, because the occupancy IS known and suppressing it would manufacture a false
+    #: vacancy. So the honest answer "nobody looked" needs somewhere to live. See
+    #: `domain/enums.py::ExclusivityState`.
+    exclusivity_state: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=ExclusivityState.NOT_EVALUATED.value
+    )
+
+    #: WHY, when the state is `not_evaluated`. Free text rather than an enum because the reasons
+    #: are diagnostic rather than dispatched on, and a closed vocabulary here would have to grow
+    #: every time a new unrepresentable shape appears.
+    exclusivity_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -234,6 +253,22 @@ class FactVersion(Base):
         enum_check("fact_versions", "predicate", Predicate),
         enum_check("fact_versions", "temporal_kind", TemporalKind),
         enum_check("fact_versions", "publication_mode", PublicationMode, nullable=True),
+        enum_check("fact_versions", "exclusivity_state", ExclusivityState),
+        # The house biconditional: a value that may be absent carries its stated reason, and a
+        # reason without the value it explains is as much a contradiction as the reverse. Same
+        # shape as `an_open_tenure_states_why` and `a_withdrawal_states_its_reason`.
+        #
+        # This one is load-bearing rather than tidy: `not_evaluated` with no note is the state a
+        # reader cannot act on, and it is exactly what a careless writer would produce.
+        CheckConstraint(
+            f"(exclusivity_state = '{ExclusivityState.NOT_EVALUATED.value}')"
+            " = (exclusivity_note IS NOT NULL)",
+            name="an_unevaluated_exclusivity_states_why",
+        ),
+        CheckConstraint(
+            "exclusivity_note IS NULL OR length(exclusivity_note) > 0",
+            name="an_exclusivity_note_is_not_empty",
+        ),
         enum_check("fact_versions", "end_openness", EndOpenness, nullable=True),
         enum_check("fact_versions", "start_openness", StartOpenness, nullable=True),
         ForeignKeyConstraint(

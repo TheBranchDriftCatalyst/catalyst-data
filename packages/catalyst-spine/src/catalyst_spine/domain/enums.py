@@ -439,6 +439,52 @@ class Freshness(StrEnum):
     NOT_CHECKED = "not_checked"
 
 
+class ExclusivityState(StrEnum):
+    """WHETHER occupancy exclusivity was actually checked for a published fact, and by what.
+
+    THREE-VALUED FOR THE SAME REASON `Freshness` IS. "Published and silently unchecked" is
+    byte-indistinguishable from "published and verified", so the absence of a conflict must be
+    separable from the absence of a *check*. Without this, the one honest thing the system can say
+    about an unverifiable exclusivity claim — "nobody looked" — has nowhere to live, and a reader
+    would take silence for assurance.
+
+    Two published-fact classes genuinely cannot be covered by the database, and both are
+    deliberate rather than oversights:
+
+    - **An unknown start.** `fact_versions` admits a `dated_interval` with no `valid_from` plus a
+      `start_openness`, but `published_tenures` CHECKs `NOT lower_inf(tenure)` — so such a fact has
+      no representable tenure row and the exclusion constraint never sees it. Admitting one would
+      store an interval unbounded BELOW, and `&&` would make it overlap every predecessor of the
+      seat: "we did not record when B started" becoming "B conflicts with every officeholder who
+      ever held the seat". That is the `ended_date_unrecorded` bug pointing the other way.
+    - **An unsourced cardinality.** Against an unknown N, a second occupant is neither permitted
+      nor excessive, so there is no derivable conflict EITHER. ADR-0016 §3 is explicit that such a
+      seat "must be able to say so rather than defaulting to 1 and silently throwing conflicts on
+      its second occupant".
+
+    Neither class is refused publication, and that is the point: the occupancy IS known in both,
+    and withholding it would make a filled office read as unknown. **Unknown is not vacant cuts
+    both ways** — suppressing a known occupant because one field is unknown manufactures a false
+    vacancy, which is the failure this project exists to refuse.
+    """
+
+    #: A `published_tenures` row exists and the partial exclusion constraint covers it. The
+    #: strongest state, and the only one PostgreSQL itself guarantees.
+    ENFORCED_BY_DATABASE = "enforced_by_database"
+
+    #: Checked by the application under the dataset lock, because the database cannot: no tenure
+    #: row, or an overlap the constraint's narrowed WHERE no longer refuses. SPEC §10.1 authorises
+    #: exactly this — "use application validation under the dataset lock; add temporal database
+    #: constraints only where their scope actually matches the domain."
+    ENFORCED_BY_APPLICATION = "enforced_by_application"
+
+    #: NOBODY LOOKED, and the reason is recorded alongside. Not an error and not a conflict — an
+    #: honest report that this particular claim carries no exclusivity assurance. A consumer that
+    #: treats this as equivalent to `ENFORCED_BY_DATABASE` has made the mistake the enum exists to
+    #: prevent.
+    NOT_EVALUATED = "not_evaluated"
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Commands and projection — SPEC §9, §10
 # ──────────────────────────────────────────────────────────────────────────────
