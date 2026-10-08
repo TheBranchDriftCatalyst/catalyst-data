@@ -18,7 +18,7 @@ Start with the four that constrain everything else:
 Then by area:
 
 - **Storage and semantics** — `0003-dedicated-spine-neo4j.md`, `0005-standards-aligned-semantic-layer.md`
-- **Domain scope** — `0010-proceedings-are-cross-institutional.md`, `0011-mvp-entity-scope.md`, `0014-event-kinds-and-person-activity.md`
+- **Domain scope** — `0010-proceedings-are-cross-institutional.md`, `0011-mvp-entity-scope.md`, `0014-event-kinds-and-person-activity.md`, `0019-congressional-activity-vocabulary.md`
 - **Ingestion** — `0008-source-archive-cdc.md`, `0012-layer-vocabulary.md`, `0013-congress-wtf-v0-dagster-ingestion.md`
 - **Interface** — `0007-spine-as-view-layer.md`, `0015-modular-frontend-architecture.md`
 - **Repository and deployment** — `0002-gov-os-monorepo-strangler-fig.md`, `0006-deployment-k8s-argocd.md`

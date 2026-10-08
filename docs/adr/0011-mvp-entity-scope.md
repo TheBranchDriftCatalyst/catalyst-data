@@ -1,8 +1,138 @@
 # ADR-0011 — MVP entity scope: the main machinery first
 
 **Status:** Proposed
-**Date:** 2026-10-05
-**Related:** ADR-0004 (protocol-thin P0), ADR-0007 (view layer), `catalyst-spine-handoff/SPEC.md` §11.2, §11.4
+**Date:** 2026-10-05 · **Amended 2026-10-08 — see §0, which admits the first entity this ADR's own
+forward note anticipated**
+**Related:** ADR-0004 (protocol-thin P0), ADR-0007 (view layer), `catalyst-spine-handoff/SPEC.md` §11.2, §11.4,
+ADR-0014 (a difference is not an event), ADR-0018 §0 (current activity), ADR-0019 (the roll-call payload)
+
+## 0. Amendment — a political party is an `EntityType.ORGANIZATION`
+
+Owner direction, 2026-10-08: mint political parties as `EntityType.ORGANIZATION` entities.
+
+**Recorded here rather than in a new ADR because this ADR already made the claim and this is its
+first exercise** — the "Forward note on 'oligarchs'" below states that "`Organization` and `Person`
+are already generic, and non-government actors need no new entity type", and a party is the first
+non-government actor to arrive under it.
+
+### The tension, stated rather than smoothed over
+
+A political party is a **private voluntary association**. It holds no statutory authority, it has no
+seat the government fills, and no retrieved federal authority constitutes it.
+
+The enum itself does not forbid this. `domain/enums.py:39-61` defines `EntityType` and constrains
+only what `INSTITUTIONAL_SCOPE` is *not* — nothing there says `ORGANIZATION` means an organ of
+government. But **the convention is narrower than the type**, and it is visible in the corpus rather
+than in a docstring: of the 142 distinct `org`-typed URN slugs across `docs/grounding/proposals/`,
+every one is a federal body or a federally chartered or sponsored entity. The nearest thing to a private
+association is chart 06 — `federal-national-mortgage-association`,
+`federal-home-loan-mortgage-corporation`, `national-railroad-passenger-corporation`,
+`corporation-for-public-broadcasting` — and this ADR **deferred that chart**, with the reason stated
+in its own table: *"Chartered or sponsored entities, not organs of government. Several are **not
+federal agencies at all**, which is why their `us-federal` namespace segment was flagged."*
+
+A party sits further outside that boundary than anything chart 06 contains. So this amendment is the
+first time an `ORGANIZATION` in this repository is not an organ of government, and the convention it
+bends is real even though no code enforced it.
+
+**The alternative was a new entity type, and it was rejected.** `PARTY` as an `EntityType` member
+would be a migration plus regenerated CHECK constraints (`domain/enums.py:14-17`: "Adding a member
+is a migration"), and ADR-0018 §2 records that the URN `<type>` segment is the *closed* one — adding
+a type is additive but not free. It would buy a distinction the predicate registry does not need:
+the thing a party is the object of, `REPORTED_MEMBER_OF`, is typed `Person → Organization`, so a new
+type would require widening it, which is the "one predicate answering two questions" that SPEC §4's
+opening rule forbids. The honest record is one type with a boundary stated in prose, not a second
+type that buys nothing.
+
+### No schema change is required, and that was verified against the registry
+
+Read in `PREDICATES[Predicate.REPORTED_MEMBER_OF]`, `domain/predicates.py` — line numbers as of
+2026-10-08, where the entry begins at `:489`; the file is under concurrent edit and moved sixteen
+lines while this amendment was being written, so the field name is the citation and the number is a
+hint.
+
+| Field | Value | Where |
+| --- | --- | --- |
+| `subject_types` | `_PERSON` | `:492`, alias at `:57` |
+| `object_types` | `_ORG` | `:493`, alias at `:55` |
+| `temporal_forms` | `_OBSERVATION_ONLY` — `observed_on` only | `:495`, alias at `:67` |
+| `required_qualifiers` | `frozenset()` — none | `:499` |
+| `required_source_kinds` | `None` | `:496` |
+| `allowed_qualifiers` | `{scope, authority_ref, condition}` — **no slot for a party code** | `:498`, alias at `:71` |
+
+So `REPORTED_MEMBER_OF(person → party)` type-checks exactly as written, and it is admissible at
+intake without a list edit, because `admissible_predicates()` computes admissibility from
+`temporal_forms == {observed_on}` rather than from an enumeration
+(`domain/intake.py:99-116`).
+
+### What it unlocks: a party switch becomes a DIFFERENCE
+
+Every `<legislator>` element on a House roll call carries `party`. Measured 2026-10-08 over 16
+archived 2025 rolls — 6,937 `recorded-vote` rows — the attribute is present on **6,937 of 6,937**
+(`D` 3,424 · `R` 3,513), and the document is dated by its own `action-date`. A roll call is therefore
+a **dated observation of party membership for every voting member of the chamber**, which is a far
+better temporal grade than the committee rosters ADR-0014 had to work with: those carry *"zero date
+keys of any kind."*
+
+And because the observation is dated, **a party switch is visible as a difference between two
+observations.**
+
+**A difference is not an event**, and that is ADR-0014 Decision 1's category error, named: *"A
+difference between two representations is a *difference*. Calling it an event is what made all three
+collapse together."* The storage already enforces it here rather than leaving it to be remembered:
+`EVENT_TYPE_BY_PREDICATE` maps `Predicate.REPORTED_MEMBER_OF` to `None`
+(`application/publication.py:191`), so no party-membership change can reach `GET /v1/changes` at
+all. That is a **declared gap** rather than a fall-through — the map is
+total and `test_every_predicate_has_an_event_decision` fails if a predicate is added and forgotten
+(`application/publication.py:132-144`).
+
+### Three things this amendment does not license
+
+**1. `party="D"` does not resolve itself.** The source's key for a party is a one-letter chamber
+code, and SPEC §3.1 forbids resolving an entity by name — §6 of ADR-0018 states the rule for this
+project as *"use the circle's own key, never a name."* No retrieved authority supplies a party
+identifier at all. So the party entities are a **small reviewed minting decision**, each with its
+own `authority_ref`, plus a declared code→URN crosswalk that is itself a recorded assumption. This
+is the opposite of the bioguide join that makes circle C0 cheap, and ADR-0018 §6's table gains a row
+it cannot fill from a source.
+
+**2. `Independent` is not a party.** Verified on the Senate's own payload
+(`vote_119_1_00001.xml`, retrieved 2026-10-08): `party` is `I` for King (`lis_member_id` `S363`) and
+Sanders (`S313`). "Independent" is the **absence** of party membership, not an association anyone
+belongs to; minting an organization for it would fabricate an institution out of a null. The
+institutionally meaningful fact about those two senators — which caucus they sit with — is **not in
+the payload at all**, so it is not available and must not be inferred from the letter.
+
+**3. Party spellings are not one vocabulary.** Five spellings across the retrieved sources, which is
+why the code→entity crosswalk has to be declared rather than derived:
+
+| Where | Spellings |
+| --- | --- |
+| House `legislator@party` | `D`, `R` |
+| House `totals-by-party/party` | `Republican`, `Democratic`, `Independent` |
+| House `vote.xsd` annotation prose (`allowed-values`) | `democrat, republican, independent, other` |
+| Senate `member/party` | `D`, `R`, `I` |
+| `congress-legislators/legislators-current.yaml` | `Democrat`, `Republican`, `Independent` |
+
+The third row is prose inside an `xsd:annotation` and binds nothing — ADR-0019 records that finding
+in full, because the schema named a vocabulary in a comment and the data ignores it three ways.
+
+### Required follow-up, in code, which this ADR does not make
+
+`infrastructure/intake/congress_legislators.py:30-34` states that the adapter *"does not read
+`title`, `party` or `rank` into a claim"*, because *"`REPORTED_MEMBER_OF`'s registered qualifiers are
+`scope`, `authority_ref` and `condition`; none of the three fits, and qualifiers are part of fact
+identity (SPEC §7.2)."*
+
+**That reasoning is correct and this amendment does not overturn it.** `party` is still not a
+qualifier, and putting it there would still shatter fact identity. What changes is that `party`
+becomes an **object** of its own separate assertion — a case that docstring does not contemplate,
+and which needs its own paragraph there rather than silently contradicting the existing one.
+
+`legislators-current.yaml` then becomes a second party-membership source, with a scope limit
+attached: it carries **2,791** `party:` values over its 539 members because the value sits on every
+*term*, and under ADR-0018 §0 only the **current** term's party is in scope — the historical terms
+are exactly the backfill §0 refuses.
 
 ## Context
 

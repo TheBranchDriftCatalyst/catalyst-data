@@ -1,7 +1,9 @@
 # ADR-0018 — Scope expansion in concentric circles, with gates between them
 
 **Status:** Proposed
-**Date:** 2026-10-07 · **Amended 2026-10-07 — see §0, which removes about half the volume**
+**Date:** 2026-10-07 · **Amended 2026-10-07 — see §0, which removes about half the volume** ·
+**Corrected 2026-10-08 — see §0's correction, which admits CURRENT activity and withdraws one of
+§0's four `OUT` lines in part**
 **Related:** ADR-0005 (identifiers — **and the reason one decision here cannot wait**), ADR-0011 (MVP
 scope), ADR-0014 (observation versus tenure), ADR-0016 (seat identity and cardinality)
 
@@ -23,8 +25,75 @@ rather than office-holding.
 IN   current officeholder + the date their tenure began   ->  OCCUPIES [begin, continues)
 IN   a position currently vacant, with its authority      ->  explicitly_vacant
 OUT  people who have left office; ended tenures
-OUT  voting records, sponsorship, past proceedings
+OUT  voting records, sponsorship, past proceedings        ->  WITHDRAWN IN PART, see below
 ```
+
+### Correction 2026-10-08 — CURRENT activity is IN. Reconstruction of past activity is not.
+
+> **Corrected 2026-10-08.** The `OUT` line above read `voting records, sponsorship, past
+> proceedings`, and the paragraph above it put "anything about activity (votes, sponsorship) rather
+> than office-holding" out of scope. **The categorical exclusion of *activity* is withdrawn.** The
+> reasoning that produced it is not withdrawn and is not weakened — it survives intact, because it
+> was always an argument about **backfill**, never about activity. The correction is kept visible
+> because the original line conflated two operations the owner's own words already distinguish, and
+> because a reader who later found a vote in the graph while this table said votes were out of scope
+> would reasonably conclude the scope had doubled in silence.
+
+**Why the line was drawn there.** §0's whole subject is that history is not reconstructed, and the
+sentence the owner gave for it names a voting record as the example: *"we are not going to analyse
+the voting record of a politician from 30 years ago."* Taken as written, that sentence is about
+**reaching backwards**, and "voting records" was the thing being reached for. The original line
+promoted the example into a category and put *all* activity out — which is the conflation, and it is
+exactly the same conflation §2 of this ADR records for the jurisdiction vocabulary: **adding and
+changing are not the same operation**, and here **observing and reconstructing are not the same
+operation.**
+
+**What changed.** Owner direction, 2026-10-08: current activity is admitted **going forward**. A
+vote cast from now on, observed as it happens, is in scope. Reconstructing a member's past voting
+record is not. A 30-year-old voting record is still out — and it is out for the reason it was always
+out, which is that it is history we did not observe, not because it is a vote.
+
+**Where the line now sits.**
+
+```
+IN   a vote cast FROM NOW ON, observed as the system observes it
+IN   current officeholder + the date their tenure began   ->  OCCUPIES [begin, continues)
+IN   a position currently vacant, with its authority      ->  explicitly_vacant
+OUT  people who have left office; ended tenures
+OUT  past proceedings
+OUT  sponsorship — not admitted here; a separate decision, not yet made
+OUT  ANY activity predating the system's own observation of it, a member's
+     prior voting record included
+```
+
+**What stays OUT, enumerated, so the correction cannot be read as opening everything.** Ended
+tenures. People who have left office. Past proceedings. Sponsorship — which this correction does
+**not** admit and does not decide; it stays out until someone decides it separately. And
+reconstruction of any activity predating our own observation of it, which is the general rule the
+voting-record example was an instance of.
+
+**The discipline is the one §0 already states, applied to a second axis.** *"History starts accruing
+at first capture; it is never reconstructed."* That sentence was written about officials and it
+governs activity too: from the first capture onward the activity record grows forward, and we do not
+reach backwards. So admitting current activity adds an **urgency**, not a backfill — ADR-0013's
+argument, extended a second time.
+
+One caveat, because the urgency is not identical for every activity. The rule above is at its
+strictest for a source that publishes *state* and overwrites it — the Senate nomination buckets, the
+committee rosters — where an uncaptured day is gone. A **House roll call is archived and immutable**,
+so a roll we did not capture on the day can still be fetched afterwards; what the scope rule forbids
+is reaching back past the point where the system started observing at all. ADR-0019's Consequences
+states this distinction for roll calls specifically.
+
+**What this does not change.** The circles and their gates (§1) are about office-holding populations
+and are untouched; activity is a different axis crossing them, the way §1b's military layer is a
+cross-cut rather than a ring. Bitemporality is unaffected for the same reason as before — ADR-0004
+keeps effective and recorded time from the first row regardless. And §3's coverage rule now has a
+second denominator to be honest about: a partial activity feed presented without one reads as *the*
+record of what a legislature did.
+
+The design for the first activity in scope — congressional roll-call voting — is **ADR-0019**, which
+also records what those payloads refuse to support.
 
 ### What this changes
 
