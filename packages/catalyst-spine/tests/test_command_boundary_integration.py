@@ -706,3 +706,147 @@ def test_a_body_bug_is_not_retried(committing_engine: Any) -> None:
     with pytest.raises(ValueError, match="a bug"):
         execute_with_retry(engine, envelope, actor_id=ACTOR, body=buggy, attempts=3)
     assert attempts == 1
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Bootstrap — a freshly migrated database must accept a command (gov_os-6uc)
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def fresh_database(migrated_url: str) -> Iterator[str]:
+    """A brand-new, freshly migrated database inside the session's container.
+
+    NOT the shared `migrated_url`, and not the `db` fixture, for two separate reasons.
+
+    `db` seeds the `dataset_state` row itself, so a bootstrap test using it would pass whether
+    or not the bootstrap existed — it would assert nothing.
+
+    And the shared database cannot be cleaned up afterwards: `domain_events` and
+    `command_receipts` are APPEND-ONLY and their trigger refuses DELETE, which is the guard
+    working exactly as intended. The first version of this test tried to delete its own rows
+    and was correctly refused. Leaving them instead is not an option either — a sibling test
+    reads `command_receipts` unscoped with `.one()`, so one extra committed row would break it.
+
+    So: a real `CREATE DATABASE`, migrated from empty, dropped at the end. That is also the
+    honest way to test "a freshly migrated database" rather than an approximation of one.
+    """
+    from catalyst_spine.infrastructure.db import migrate
+
+    name = f"fresh_{uuid.uuid4().hex[:16]}"
+    base, _, _ = migrated_url.rpartition("/")
+    new_url = f"{base}/{name}"
+
+    # CREATE DATABASE cannot run inside a transaction block.
+    admin = create_engine(migrated_url, isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as connection:
+            connection.execute(text(f'CREATE DATABASE "{name}"'))
+    finally:
+        admin.dispose()
+
+    migrate.upgrade(url=new_url)
+    try:
+        yield new_url
+    finally:
+        admin = create_engine(migrated_url, isolation_level="AUTOCOMMIT")
+        try:
+            with admin.connect() as connection:
+                connection.execute(
+                    text(
+                        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
+                        " WHERE datname = :n AND pid <> pg_backend_pid()"
+                    ),
+                    {"n": name},
+                )
+                connection.execute(text(f'DROP DATABASE IF EXISTS "{name}"'))
+        finally:
+            admin.dispose()
+
+
+def test_a_freshly_migrated_database_accepts_a_command(fresh_database: str) -> None:
+    """THE ACCEPTANCE CRITERION, and it failed before `initialise_dataset` existed.
+
+    `execute()` opens with `SELECT ... FOR UPDATE` on `dataset_state` and raises
+    `EpochMismatch` when the row is absent. Nothing in shipped code created that row — only
+    test fixtures did — so a clean install refused every command while the error directed the
+    operator to `spine migrate postgres`, which did not create it either. Two defects: a
+    missing bootstrap step, and guidance naming a command that would not fix it.
+    """
+    from catalyst_spine.infrastructure.db import migrate
+
+    dataset = "federal"
+    epoch, minted = migrate.initialise_dataset(dataset, url=fresh_database)
+    assert minted is True, "a dataset absent from a fresh database must be minted"
+    uuid.UUID(epoch)  # raises if it is not a real UUID
+
+    engine = create_engine(fresh_database)
+    try:
+        with engine.begin() as connection:
+            outcome = execute(
+                connection,
+                _envelope("bootstrap-cmd", dataset_id=dataset, dataset_epoch=epoch),
+                actor_id=ACTOR,
+                body=_mutating(),
+            )
+        assert outcome.receipt.commit_state is CommitState.COMMITTED
+        assert outcome.receipt.committed_revision == 1
+    finally:
+        engine.dispose()
+
+
+def test_a_command_still_fails_on_a_migrated_but_UNINITIALISED_database(
+    fresh_database: str,
+) -> None:
+    """THE CONTROL, and without it the test above proves nothing.
+
+    If `execute()` accepted a command against a database with no `dataset_state` row, the
+    bootstrap would be decorative and the test above would pass for the wrong reason. The
+    refusal is the behaviour the bootstrap exists to resolve, so it has to be demonstrated
+    separately — on the same freshly migrated database, before anything initialises it.
+    """
+    engine = create_engine(fresh_database)
+    try:
+        with engine.begin() as connection, pytest.raises(EpochMismatch, match="not initialised"):
+            execute(
+                connection,
+                _envelope("no-dataset", dataset_id="federal"),
+                actor_id=ACTOR,
+                body=_mutating(),
+            )
+    finally:
+        engine.dispose()
+
+
+def test_initialising_twice_keeps_the_first_epoch(fresh_database: str) -> None:
+    """CREATE IF ABSENT, NEVER MODIFY — the half that protects a restored backup.
+
+    Minting an epoch declares a new lineage: POSTGRES_PROJECTION.md §2 says a fresh database
+    gets a new epoch and that revisions from unrelated epochs must not be compared as one
+    timeline. A second call must return the SAME epoch and report minting nothing.
+
+    If it re-minted, every receipt and projection marker written under the old epoch would
+    silently start being compared against revisions from a new one — a fused lineage, worse
+    than any error because nothing would report it.
+    """
+    from catalyst_spine.infrastructure.db import migrate
+
+    first, minted_first = migrate.initialise_dataset("federal", url=fresh_database)
+    second, minted_second = migrate.initialise_dataset("federal", url=fresh_database)
+
+    assert minted_first is True
+    assert minted_second is False, "the second call must not mint"
+    assert second == first, (
+        f"the epoch changed on re-initialisation ({first} -> {second}). That fuses two "
+        f"lineages and nothing downstream would report it."
+    )
+
+    engine = create_engine(fresh_database)
+    try:
+        with engine.connect() as connection:
+            count = connection.execute(
+                text("SELECT count(*) FROM dataset_state WHERE dataset_id = 'federal'")
+            ).scalar_one()
+        assert count == 1, "re-initialisation inserted a second row"
+    finally:
+        engine.dispose()

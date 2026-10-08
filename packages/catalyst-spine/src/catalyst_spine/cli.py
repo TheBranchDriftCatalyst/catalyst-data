@@ -65,6 +65,7 @@ def migrate_postgres(
     makes it safe in a container start-up path and in `make seed`.
     """
     from catalyst_spine.infrastructure.db import migrate
+    from catalyst_spine.settings import settings
 
     before = migrate.current_revision()
     migrate.upgrade(revision)
@@ -73,6 +74,22 @@ def migrate_postgres(
         typer.echo(f"already at {after} — nothing to do")
     else:
         typer.echo(f"migrated {before or 'empty'} -> {after}")
+
+    # THE DATASET ROW, without which nothing can commit. `execute()` opens with
+    # `SELECT ... FOR UPDATE` on `dataset_state`, so a freshly migrated database refused
+    # every command until this existed — and the refusal told the operator the row "is
+    # created by `spine migrate postgres`", which was true of no code anywhere. This makes
+    # that sentence true instead of rewriting it.
+    #
+    # Reported in BOTH directions, and the distinction matters to an operator: minting an
+    # epoch declares a NEW LINEAGE, so seeing "minted" against a database you believed was a
+    # restored backup means the restore did not bring the dataset row with it, and every
+    # revision number from the old lineage is now incomparable.
+    epoch, minted = migrate.initialise_dataset(settings.dataset_id)
+    if minted:
+        typer.echo(f"minted dataset {settings.dataset_id!r} with a NEW epoch {epoch}")
+    else:
+        typer.echo(f"dataset {settings.dataset_id!r} already initialised at epoch {epoch}")
 
 
 @migrate_app.command("status")
