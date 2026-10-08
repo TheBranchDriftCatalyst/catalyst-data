@@ -76,6 +76,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Findings
+         * @description The review queue, OLDEST OUTSTANDING FIRST.
+         *
+         *     Ordered by `first_seen_revision` ascending, which is what that column exists for: "a
+         *     finding that has been outstanding for two hundred revisions is a different problem
+         *     from one raised by the command you just ran, and without the distinction a queue of a
+         *     hundred items offers no way in" (`models/meaning.py::PublicationFinding`).
+         *
+         *     No `mode` parameter: a finding is not published in any mode. It is a record ABOUT an
+         *     assertion that did not publish, or that published with no exclusivity assurance, so
+         *     filtering it by publication mode would be a category error.
+         *
+         *     The table is a CURRENT-STATE PROJECTION — a pass that no longer re-derives a finding
+         *     deletes its row — so this is the outstanding queue, never a history. An empty queue
+         *     means nothing is outstanding; it does not mean no pass has ever found anything.
+         */
+        get: operations["list_findings_v1_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/officials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Officials
+         * @description Published officeholders: people with at least one published OCCUPIES fact.
+         *
+         *     Membership is the published fact, not the person's existence. Somebody named only by a
+         *     roster observation is NOT an officeholder here (SPEC §6.1: a roster "cannot establish
+         *     the legal appointment date or the beginning of the person's tenure") — they appear
+         *     under the seat they were reported for, labelled as an observation.
+         *
+         *     A holding whose `supports_current_tenure` is false is still listed. Dropping it would
+         *     answer "who holds office today" with silence about people whose service is published
+         *     but whose end date was never recorded, and silence is the one thing this surface may
+         *     not offer in place of a fact.
+         */
+        get: operations["list_officials_v1_officials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projection-status": {
         parameters: {
             query?: never;
@@ -101,10 +164,289 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Seats
+         * @description The offices, paginated, each with its occupancy decided from published facts.
+         *
+         *     An empty `items` list with a non-null `authoritative_revision` means the dataset
+         *     genuinely holds no seats. An empty list with a NULL revision means no `dataset_state`
+         *     row was read at all — the database is migrated but never seeded, or not migrated. The
+         *     two are different and the provenance block is what tells them apart; neither is an
+         *     error and neither is a vacancy.
+         */
+        get: operations["list_seats_v1_seats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/seats/{seat_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seat
+         * @description One office in detail: every published fact about it, and the evidence behind each.
+         *
+         *     `{seat_id:path}` because a seat id is a gov-os URN
+         *     (`urn:catalyst:gov-os:seat:<scope>:<slug>`) and a colon-separated path parameter is
+         *     matched correctly only by the `path` converter. Without it the route silently fails to
+         *     match every real identifier the system mints.
+         *
+         *     404 means NO SUCH SEAT. It is never used for "a seat with nothing published", which is
+         *     a 200 carrying `occupancy.status = unknown` — conflating the two would make an
+         *     unresearched office indistinguishable from one that does not exist.
+         */
+        get: operations["get_seat_v1_seats__seat_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * CanonicalProvenance
+         * @description Where an authoritative read came from, and as of when.
+         *
+         *     DELIBERATELY CARRIES NO PROJECTION FIELDS. A canonical read's freshness is not a
+         *     function of graph lag, and a `projection_revision` here would invite exactly the
+         *     merge SPEC §13.1 prohibits: "Never silently mix old graph edges with current
+         *     PostgreSQL leadership fields into a supposedly single-revision result." Graph lag is
+         *     answered at `/v1/projection-status`, separately, by the shell.
+         *
+         *     `authoritative_revision` and `dataset_epoch` are NULLABLE because an uninitialised
+         *     database has neither. A null revision means "no `dataset_state` row was read", which
+         *     is a different statement from "revision 0" and must not render as one.
+         */
+        CanonicalProvenance: {
+            /**
+             * Authoritative Revision
+             * @description PostgreSQL's committed revision. Null when no dataset_state row exists.
+             */
+            authoritative_revision: number | null;
+            /**
+             * Dataset Epoch
+             * @description UUID identifying this dataset incarnation. Null when uninitialised.
+             */
+            dataset_epoch: string | null;
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Effective On
+             * Format: date
+             * @description The SERVER-CAPTURED date every temporal filter in this response was evaluated against. SPEC §6.3 requires this rather than a stored `is_current` bit, 'which becomes wrong when a date boundary passes'.
+             */
+            effective_on: string;
+            /**
+             * Store
+             * @description Always 'canonical'. PostgreSQL answered this read (ADR-0001).
+             * @constant
+             */
+            store: "canonical";
+        };
+        /**
+         * Capacity
+         * @description In what capacity a person occupies a seat.
+         *
+         *     SPEC §3.3: "Acting service, substantive service, and delegated performance are
+         *     not silently collapsed." This enum is why they cannot be. An acting official is
+         *     not the officeholder, and `DELEGATED_PERFORMANCE` — someone performing the
+         *     duties without holding the office at all — is a third thing again, common in
+         *     the executive branch and routinely rendered as the second.
+         *
+         *     Occupancy exclusivity (ADR-0016 §3) applies to `SUBSTANTIVE` occupancy. A
+         *     substantive occupant and an acting one overlapping is not a conflict; two
+         *     substantive occupants of a cardinality-1 seat is.
+         * @enum {string}
+         */
+        Capacity: "substantive" | "acting" | "delegated_performance" | "unknown";
+        /**
+         * Containment
+         * @description Whether an extent covers a day: THREE-valued, and that is the whole point.
+         *
+         *     A boolean `contains()` was the first version of this and it was wrong in exactly
+         *     the way ADR-0009 warns about. For an interval whose end is `END_UNKNOWN`, a day
+         *     after the start is not covered and not uncovered — it is UNDETERMINED, and a
+         *     boolean has to pick one. Picking `True` publishes a tenure nobody established;
+         *     picking `False` erases one that may be real.
+         *
+         *     So the collapse the openness discriminators prevent in STORAGE was being
+         *     reintroduced by the query. Found while writing the intersection property test:
+         *     `intersect` can produce an `ENDED_DATE_UNRECORDED` result that a boolean
+         *     `contains()` reported as covering days NEITHER input covered.
+         *
+         *     Only `YES` may support a published fact. `UNKNOWN` belongs in a review queue.
+         * @enum {string}
+         */
+        Containment: "yes" | "no" | "unknown";
+        /**
+         * EndOpenness
+         * @description ADR-0009: why `valid_to` is null, when it is.
+         *
+         *     The general principle, stated once in ADR-0009 and instantiated three times:
+         *     **when a value can be absent, the absence carries its own discriminator saying
+         *     why.** A bare nullable `valid_to` collapses three epistemic states that a rule
+         *     must treat differently, so the rule would have to guess.
+         *
+         *     Only `CONTINUES` may support a current tenure. `END_UNKNOWN` supporting one is
+         *     "unknown is not vacancy" inverted — it would publish a current officeholder on
+         *     the strength of not having looked.
+         * @enum {string}
+         */
+        EndOpenness: "continues" | "end_unknown" | "ended_date_unrecorded";
+        /**
+         * EvidenceSummary
+         * @description Compact provenance for one evidence record. SPEC §5.1.
+         *
+         *     `source_url` is an UPSTREAM locator and is allowed here; ADR-0005's prohibition is on
+         *     persisting a URL derived from our own URN. No credential, connection string or
+         *     settings value is ever included — `artifact_ref` is a content address
+         *     (`eco://sha256/<hex>`) and is NOT resolved, which is what keeps the spine runnable
+         *     with no object store (ADR-0013 §5b).
+         */
+        EvidenceSummary: {
+            /** Artifact Ref */
+            artifact_ref: string | null;
+            /**
+             * Artifact Resolved
+             * @description Always false. The spine stores an artifact ref and does not resolve it; a true value here would claim a verification that did not happen.
+             * @default false
+             * @constant
+             */
+            artifact_resolved: false;
+            /** Content Sha256 */
+            content_sha256: string | null;
+            /** Evidence Id */
+            evidence_id: string;
+            /** Excerpt */
+            excerpt: string | null;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Source Kind */
+            source_kind: string;
+            /** Source System Id */
+            source_system_id: string;
+            /** Source Url */
+            source_url: string | null;
+        };
+        /**
+         * ExclusivityEnforcedByApplication
+         * @description Checked by the application under the dataset lock, because the database cannot.
+         */
+        ExclusivityEnforcedByApplication: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "enforced_by_application";
+        };
+        /**
+         * ExclusivityEnforcedByDatabase
+         * @description A `published_tenures` row exists and the partial exclusion constraint covers it.
+         *
+         *     The strongest state, and the only one PostgreSQL itself guarantees.
+         */
+        ExclusivityEnforcedByDatabase: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "enforced_by_database";
+        };
+        /**
+         * ExclusivityNotEvaluated
+         * @description NOBODY LOOKED. Not an error and not a conflict — an absent assurance.
+         *
+         *     `note` is REQUIRED, mirroring the database's own
+         *     `an_unevaluated_exclusivity_states_why` biconditional: `not_evaluated` with no reason
+         *     is the state a reader cannot act on. A consumer that renders this the same as
+         *     `enforced_by_database` has made the exact mistake the three-valued enum exists to
+         *     prevent.
+         */
+        ExclusivityNotEvaluated: {
+            /**
+             * Note
+             * @description Why nobody could check. Required in this state.
+             */
+            note: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "not_evaluated";
+        };
+        /**
+         * FindingItem
+         * @description One outstanding publication finding. SPEC §11.2's inspectable-and-unpublished.
+         *
+         *     `age_in_revisions` is why `first_seen_revision` exists: "a finding that has been
+         *     outstanding for two hundred revisions is a different problem from one raised by the
+         *     command you just ran, and without the distinction a queue of a hundred items offers
+         *     no way in" (`models/meaning.py::PublicationFinding`). It is NULL rather than 0 when
+         *     the authoritative revision is unknown — an uncomputable age must not render as "new".
+         */
+        FindingItem: {
+            /** Age In Revisions */
+            age_in_revisions: number | null;
+            /** Assertion Id */
+            assertion_id: string;
+            /** Detail */
+            detail: string;
+            /** Finding Id */
+            finding_id: string;
+            /** First Seen Revision */
+            first_seen_revision: number;
+            /**
+             * Kind
+             * @description The finding vocabulary (`domain/publication.py::FindingKind`). Typed as a string, not an enum, because `publication_findings.kind` carries no CHECK constraint — so a value outside the vocabulary is storable and must be reportable rather than crash the queue.
+             */
+            kind: string;
+            /** Last Seen Revision */
+            last_seen_revision: number;
+        };
+        /** FindingPage */
+        FindingPage: {
+            /** Items */
+            items: components["schemas"]["FindingItem"][];
+            /** Limit */
+            limit: number;
+            /**
+             * Next Cursor
+             * @description Opaque. Null means this is the last page. Binds the dataset epoch.
+             */
+            next_cursor: string | null;
+            /** Returned */
+            returned: number;
+        };
+        /**
+         * Freshness
+         * @description SPEC §6.2. "Stale data does not prove removal" — this is reported alongside
+         *     occupancy and never folded into it.
+         * @enum {string}
+         */
+        Freshness: "fresh" | "stale" | "not_checked";
         /**
          * GraphProbe
          * @description Neo4j reachability.
@@ -135,6 +477,23 @@ export interface components {
         GraphResponse: {
             graph: components["schemas"]["GraphProbe"];
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LifecycleStatus
+         * @description Whether the institution itself exists, independent of who occupies it.
+         *
+         *     `UNRESOLVED` is load-bearing and not a synonym for "draft": ADR-0016 §2 leaves
+         *     24 referenced Seats unresolved because the organic statute establishing each
+         *     office was never retrieved. An unresolved entity is inspectable and is NOT
+         *     published — SPEC §11.2 requires exactly that, and it is why a chart drawing a
+         *     box is not sufficient to mint a Seat.
+         * @enum {string}
+         */
+        LifecycleStatus: "active" | "inactive" | "abolished" | "superseded" | "proposed" | "unresolved";
         /**
          * LiveResponse
          * @description `/health/live` — process liveness. Makes no dependency calls, by contract.
@@ -147,6 +506,151 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /**
+         * OccupancyDisputed
+         * @description Published facts contradict each other at `effective_on`.
+         *
+         *     Kept as its own status rather than resolved, because SPEC §5.5 forbids an undocumented
+         *     conflict-resolution rule: "Do not select the last-fetched webpage, a model's preferred
+         *     answer, or an arbitrary score."
+         */
+        OccupancyDisputed: {
+            /** Detail */
+            detail: string;
+            /** Occupants */
+            occupants: components["schemas"]["TenureFact"][];
+            /** Sourced Vacancies */
+            sourced_vacancies: components["schemas"]["SourcedVacancy"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "disputed";
+        };
+        /**
+         * OccupancyExplicitlyVacant
+         * @description Vacant, AND SOURCED AS SUCH.
+         *
+         *     `sourced_by` is required and non-empty. There is no route to this state that does not
+         *     name the published vacancy statement establishing it, which is what makes "absence of
+         *     an occupant" structurally unable to produce it.
+         */
+        OccupancyExplicitlyVacant: {
+            /** Sourced By */
+            sourced_by: components["schemas"]["SourcedVacancy"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "explicitly_vacant";
+        };
+        /**
+         * OccupancyInactive
+         * @description The office itself does not currently exist, per a sourced lifecycle status.
+         */
+        OccupancyInactive: {
+            /** Detail */
+            detail: string;
+            lifecycle_status: components["schemas"]["LifecycleStatus"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "inactive";
+        };
+        /**
+         * OccupancyOccupied
+         * @description A published tenure supports a current occupant at `effective_on`.
+         */
+        OccupancyOccupied: {
+            /** Occupants */
+            occupants: components["schemas"]["TenureFact"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "occupied";
+        };
+        /**
+         * OccupancyReportedOccupied
+         * @description A dated observation names an occupant; no tenure is established.
+         *
+         *     Rendered as an observation with its date, never as a tenure interval (ADR-0007's
+         *     honesty constraints).
+         */
+        OccupancyReportedOccupied: {
+            /** Observations */
+            observations: components["schemas"]["ReportedOccupantFact"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "reported_occupied";
+        };
+        /**
+         * OccupancyStatus
+         * @description SPEC §6.2, returned as a field separate from freshness.
+         *
+         *     "No occupant record means `unknown`, not `explicitly_vacant`." The two values
+         *     exist precisely so that absence of evidence cannot render as evidence of
+         *     vacancy — and `EXPLICITLY_VACANT` requires a supported vacancy statement or
+         *     interval, not the expiry of the last known term.
+         * @enum {string}
+         */
+        OccupancyStatus: "occupied" | "reported_occupied" | "explicitly_vacant" | "unknown" | "disputed" | "inactive";
+        /**
+         * OccupancyUnknown
+         * @description Nothing is known about who holds this office at `effective_on`.
+         *
+         *     **THERE IS NO OCCUPANT FIELD ON THIS MODEL, AND THAT IS THE POINT.** A nullable
+         *     `occupant` shared with `explicitly_vacant` would make silence and a sourced vacancy
+         *     the same wire value, and a reader would take the silence for a finding.
+         */
+        OccupancyUnknown: {
+            /**
+             * Detail
+             * @description Human-readable. Parse `reason`, not this.
+             */
+            detail: string;
+            /** Prior Tenures */
+            prior_tenures: components["schemas"]["TenureFact"][];
+            reason: components["schemas"]["UnknownOccupancyReason"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "unknown";
+        };
+        /**
+         * Official
+         * @description A person with at least one published OCCUPIES fact.
+         *
+         *     "Published officeholder" is the whole membership rule. A person named only by a roster
+         *     observation is NOT here, because an observation cannot establish a tenure (SPEC §6.1)
+         *     — they appear under the seat they were reported for, labelled as an observation.
+         */
+        Official: {
+            /** Holdings */
+            holdings: components["schemas"]["TenureFact"][];
+            /** Person Id */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+        };
+        /** OfficialPage */
+        OfficialPage: {
+            /** Items */
+            items: components["schemas"]["Official"][];
+            /** Limit */
+            limit: number;
+            /**
+             * Next Cursor
+             * @description Opaque. Null means this is the last page. Binds the dataset epoch.
+             */
+            next_cursor: string | null;
+            /** Returned */
+            returned: number;
         };
         /**
          * PostgresProbe
@@ -216,6 +720,33 @@ export interface components {
             projection_state: components["schemas"]["ProjectionState"];
         };
         /**
+         * PublicationMode
+         * @description WHERE it may be shown. Determined by POLICY, not by the submitting agent.
+         *
+         *     SPEC §5.2: "Accepting a hypothesis for exploratory display does not make it
+         *     institutional fact." P0 ships only the institutional view; the other three
+         *     exist now so the isolation rule is designed before there is anything to
+         *     isolate — adding the field later would mean backfilling a mode onto facts
+         *     published without one.
+         * @enum {string}
+         */
+        PublicationMode: "institutional" | "exploratory" | "forecast" | "review_only";
+        /**
+         * ReadError
+         * @description A refused canonical read, in FastAPI's `{"detail": ...}` shape.
+         *
+         *     Declared as a response model so the generated TypeScript client types the error
+         *     branch instead of leaving it `unknown`. Credentials are redacted before the text ever
+         *     reaches here (`api/main.py::_redact`).
+         *
+         *     An unavailable PostgreSQL is a 503 and NEVER an empty page: an empty result claims
+         *     "we looked and there is nothing", which is a finding the spine did not make.
+         */
+        ReadError: {
+            /** Detail */
+            detail: string;
+        };
+        /**
          * ReadyResponse
          * @description `/health/ready` — readiness for canonical reads and commands.
          *
@@ -231,6 +762,375 @@ export interface components {
              * @description 'ready' | 'not_ready'
              */
             status: string;
+        };
+        /**
+         * ReportedOccupantFact
+         * @description One published REPORTED_OCCUPANT fact: a DATED OBSERVATION, not a tenure.
+         *
+         *     SPEC §6.1: a roster "cannot establish the legal appointment date or the beginning of
+         *     the person's tenure". So this model has an `observed_on` and no interval at all, and
+         *     `supports_current_tenure` is absent rather than false-by-convention — there is no
+         *     interval here for the question to be asked of.
+         */
+        ReportedOccupantFact: {
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceSummary"][];
+            /** Fact Id */
+            fact_id: string;
+            /**
+             * Observed On
+             * Format: date
+             */
+            observed_on: string;
+            /** Person Id */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+            /** Publication Id */
+            publication_id: string;
+            publication_mode: components["schemas"]["PublicationMode"];
+            /** Seat Id */
+            seat_id: string;
+        };
+        /**
+         * SeatCardinalityBasisUnretrieved
+         * @description N is fixed, but the authority fixing it has not been retrieved.
+         *
+         *     "Eight, per a statute we have not retrieved" is a real state and not the same as
+         *     "we have no idea how many" — the first supports eight published occupants with a
+         *     recorded gap in the citation (ADR-0016 §3).
+         */
+        SeatCardinalityBasisUnretrieved: {
+            /** Count */
+            count: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            openness: "fixed_basis_unretrieved";
+        };
+        /**
+         * SeatCardinalityFixed
+         * @description N is fixed AND the instrument fixing it has been retrieved.
+         */
+        SeatCardinalityFixed: {
+            /**
+             * Basis
+             * @description The retrieved instrument. Required in this state.
+             */
+            basis: string;
+            /** Count */
+            count: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            openness: "fixed";
+        };
+        /**
+         * SeatCardinalityUnknown
+         * @description Nobody has sourced how many people this seat holds.
+         *
+         *     **NO `count` FIELD.** `seats.cardinality` is NOT NULL with a server default of 1, so
+         *     a row in this state carries a 1 that means nothing. Serving it would be ADR-0016 §3's
+         *     named failure: "defaulting to 1 and silently throwing conflicts on its second
+         *     occupant". The field is absent so a consumer cannot read a number that was never
+         *     established.
+         */
+        SeatCardinalityUnknown: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            openness: "unknown";
+        };
+        /**
+         * SeatDetail
+         * @description One office in full: its occupancy, every published fact about it, and the evidence.
+         */
+        SeatDetail: {
+            /** Aliases */
+            aliases: string[];
+            /** Canonical Name */
+            canonical_name: string;
+            /** Cardinality */
+            cardinality: components["schemas"]["SeatCardinalityFixed"] | components["schemas"]["SeatCardinalityBasisUnretrieved"] | components["schemas"]["SeatCardinalityUnknown"];
+            freshness: components["schemas"]["Freshness"];
+            /** Freshness Note */
+            freshness_note: string;
+            lifecycle_status: components["schemas"]["LifecycleStatus"];
+            /** Occupancy */
+            occupancy: components["schemas"]["OccupancyOccupied"] | components["schemas"]["OccupancyReportedOccupied"] | components["schemas"]["OccupancyExplicitlyVacant"] | components["schemas"]["OccupancyUnknown"] | components["schemas"]["OccupancyDisputed"] | components["schemas"]["OccupancyInactive"];
+            /** Published Tenures */
+            published_tenures: components["schemas"]["TenureFact"][];
+            /** Reported Observations */
+            reported_observations: components["schemas"]["ReportedOccupantFact"][];
+            /** Seat Id */
+            seat_id: string;
+            selection_method: components["schemas"]["SelectionMethod"];
+            /** Sourced Vacancies */
+            sourced_vacancies: components["schemas"]["SourcedVacancy"][];
+        };
+        /** SeatPage */
+        SeatPage: {
+            /** Items */
+            items: components["schemas"]["SeatSummary"][];
+            /** Limit */
+            limit: number;
+            /**
+             * Next Cursor
+             * @description Opaque. Null means this is the last page. Binds the dataset epoch.
+             */
+            next_cursor: string | null;
+            /** Returned */
+            returned: number;
+        };
+        /**
+         * SeatSummary
+         * @description One office, as the list view sees it.
+         */
+        SeatSummary: {
+            /** Canonical Name */
+            canonical_name: string;
+            /** Cardinality */
+            cardinality: components["schemas"]["SeatCardinalityFixed"] | components["schemas"]["SeatCardinalityBasisUnretrieved"] | components["schemas"]["SeatCardinalityUnknown"];
+            /** @description SPEC §6.2 returns freshness as a field SEPARATE from occupancy: 'stale data does not prove removal'. No staleness policy is configured in P0, so the honest answer is `not_checked` — see `freshness_note`. */
+            freshness: components["schemas"]["Freshness"];
+            /** Freshness Note */
+            freshness_note: string;
+            lifecycle_status: components["schemas"]["LifecycleStatus"];
+            /** Occupancy */
+            occupancy: components["schemas"]["OccupancyOccupied"] | components["schemas"]["OccupancyReportedOccupied"] | components["schemas"]["OccupancyExplicitlyVacant"] | components["schemas"]["OccupancyUnknown"] | components["schemas"]["OccupancyDisputed"] | components["schemas"]["OccupancyInactive"];
+            /** Seat Id */
+            seat_id: string;
+            selection_method: components["schemas"]["SelectionMethod"];
+        };
+        /**
+         * SelectionMethod
+         * @description How a seat is filled. DESCRIPTIVE METADATA, and sourced when it drives behaviour.
+         *
+         *     SPEC §3.2: "Do not assume every seat uses presidential nomination and Senate
+         *     consent." Most federal positions do not — the 18,051 PLUM positions are
+         *     overwhelmingly career and Schedule C appointments, not PAS.
+         *
+         *     `UNKNOWN` is a real value, not a default to avoid. A seat whose selection
+         *     method has not been sourced must be able to say so rather than inheriting
+         *     `PRESIDENTIAL_NOMINATION_SENATE_CONSENT` by convenience.
+         * @enum {string}
+         */
+        SelectionMethod: "presidential_nomination_senate_consent" | "presidential_appointment" | "agency_head_appointment" | "popular_election" | "chamber_election" | "career_appointment" | "ex_officio" | "designation" | "unknown";
+        /**
+         * SourcedFindingPage
+         * @description `GET /v1/findings`.
+         */
+        SourcedFindingPage: {
+            data: components["schemas"]["FindingPage"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+        };
+        /**
+         * SourcedOfficialPage
+         * @description `GET /v1/officials`.
+         */
+        SourcedOfficialPage: {
+            data: components["schemas"]["OfficialPage"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+        };
+        /**
+         * SourcedSeatDetail
+         * @description `GET /v1/seats/{seat_id}`.
+         */
+        SourcedSeatDetail: {
+            data: components["schemas"]["SeatDetail"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+        };
+        /**
+         * SourcedSeatPage
+         * @description `GET /v1/seats`. ADR-0015 §7's `Sourced<T, P>`, server side.
+         *
+         *     Every served value arrives with the provenance of the store that produced it, so a
+         *     renderer cannot display data without having been handed where it came from.
+         */
+        SourcedSeatPage: {
+            data: components["schemas"]["SeatPage"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+        };
+        /**
+         * SourcedVacancy
+         * @description A published VACANCY_STATUS fact asserting this office is vacant.
+         *
+         *     SPEC §6.2: "Vacancy requires a supported vacancy statement or interval. Known
+         *     departure of the last recorded occupant alone does not establish an indefinitely
+         *     vacant current office." This model is the only thing that can put a seat into
+         *     `explicitly_vacant`, and it carries its own evidence.
+         */
+        SourcedVacancy: {
+            covers_effective_on: components["schemas"]["Containment"];
+            /** End */
+            end: (components["schemas"]["TenureEndDated"] | components["schemas"]["TenureEndOpen"]) | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceSummary"][];
+            /** Fact Id */
+            fact_id: string;
+            /** Observed On */
+            observed_on: string | null;
+            /** Publication Id */
+            publication_id: string;
+            publication_mode: components["schemas"]["PublicationMode"];
+            /** Start */
+            start: (components["schemas"]["TenureStartDated"] | components["schemas"]["TenureStartOpen"]) | null;
+            status_asserted: components["schemas"]["OccupancyStatus"];
+        };
+        /**
+         * StartOpenness
+         * @description Why `valid_from` is null, when it is. ADR-0009's third instance.
+         *
+         *     The two values are not the same claim. A statute with a contingent effective
+         *     date ("upon confirmation of the first Director") has a start that is *defined
+         *     and not yet determined*; a roster observation has a start that was simply
+         *     *never observed*. A derivation that needs an interval start must be able to
+         *     refuse the second without refusing the first.
+         * @enum {string}
+         */
+        StartOpenness: "started_date_unrecorded" | "start_contingent" | "start_unknown";
+        /**
+         * TenureEndDated
+         * @description A known end. Half-open: `on` is the first day NOT covered.
+         */
+        TenureEndDated: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "dated";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+        };
+        /**
+         * TenureEndOpen
+         * @description No recorded end, and WHY. Never a far-future sentinel date.
+         *
+         *     Only `continues` may support a current tenure. `end_unknown` supporting one would be
+         *     "unknown is not vacancy" inverted — publishing a current officeholder on the strength
+         *     of not having looked. A sentinel date would make every containment query silently
+         *     answer "current" (ADR-0009).
+         */
+        TenureEndOpen: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "open";
+            openness: components["schemas"]["EndOpenness"];
+        };
+        /**
+         * TenureFact
+         * @description One published OCCUPIES fact: a supported service interval.
+         *
+         *     `covers_effective_on` is THREE-VALUED on purpose and there is deliberately no
+         *     `is_current` boolean. For an interval whose end is `end_unknown`, a day after the
+         *     start is neither covered nor uncovered — it is undetermined, and a boolean has to
+         *     pick one. Picking true publishes a tenure nobody established; picking false erases
+         *     one that may be real (`domain/temporal.py::Containment`).
+         *
+         *     `supports_current_tenure` is the stricter question — only `continues` with an
+         *     established start can answer yes — and it is reported separately rather than merged,
+         *     because the two answers differ for exactly the intervals that matter.
+         */
+        TenureFact: {
+            /** @description Acting, substantive and delegated performance are never collapsed (SPEC §3.3). Null only if a stored fact is missing the qualifier the predicate registry requires — reported rather than defaulted to 'substantive'. */
+            capacity: components["schemas"]["Capacity"] | null;
+            covers_effective_on: components["schemas"]["Containment"];
+            /** End */
+            end: components["schemas"]["TenureEndDated"] | components["schemas"]["TenureEndOpen"];
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceSummary"][];
+            /** Exclusivity */
+            exclusivity: components["schemas"]["ExclusivityEnforcedByDatabase"] | components["schemas"]["ExclusivityEnforcedByApplication"] | components["schemas"]["ExclusivityNotEvaluated"];
+            /** Fact Id */
+            fact_id: string;
+            /** Person Id */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+            /** Publication Id */
+            publication_id: string;
+            publication_mode: components["schemas"]["PublicationMode"];
+            /** Revision */
+            revision: number;
+            /** Seat Id */
+            seat_id: string;
+            /** Seat Name */
+            seat_name: string;
+            /** Start */
+            start: components["schemas"]["TenureStartDated"] | components["schemas"]["TenureStartOpen"];
+            /**
+             * Supports Current Tenure
+             * @description Whether this interval can support a CURRENT published tenure at `effective_on`. False for `end_unknown` and `ended_date_unrecorded` whatever the dates say, and for an unestablished start (ADR-0009).
+             */
+            supports_current_tenure: boolean;
+        };
+        /**
+         * TenureStartDated
+         * @description An established beginning.
+         */
+        TenureStartDated: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "dated";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+        };
+        /**
+         * TenureStartOpen
+         * @description No established beginning, and the reason it is absent.
+         *
+         *     The two reasons are not the same claim: a statute with a contingent effective date
+         *     has a start that is *defined and not yet determined*; a roster observation has a
+         *     start that was simply *never observed* (`domain/enums.py::StartOpenness`).
+         */
+        TenureStartOpen: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "open";
+            openness: components["schemas"]["StartOpenness"];
+        };
+        /**
+         * UnknownOccupancyReason
+         * @description WHY occupancy is unknown. Closed, because each member names a different remedy.
+         *
+         *     An API-local vocabulary, following the precedent `ProjectionState` sets in this file:
+         *     `domain/enums.py` is the source of truth for every discriminator that reaches a CHECK
+         *     constraint, and nothing here is stored.
+         *
+         *     The members exist so that `unknown` is never bare. A reader who cannot tell "nobody
+         *     has researched this office" from "the last recorded term expired" will reach for the
+         *     convenient reading, and the convenient reading of an expired term is "vacant" — which
+         *     SPEC §6.2 forbids in those words.
+         * @enum {string}
+         */
+        UnknownOccupancyReason: "no_published_occupancy_fact" | "last_known_tenure_ended" | "coverage_undetermined" | "no_fact_covers_the_effective_date" | "seat_not_established";
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -301,6 +1201,125 @@ export interface operations {
             };
         };
     };
+    list_findings_v1_findings_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcedFindingPage"];
+                };
+            };
+            /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description The cursor does not belong to this snapshot; restart paging. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description PostgreSQL unavailable. NEVER an empty page — see the module docstring. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+        };
+    };
+    list_officials_v1_officials_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                mode?: components["schemas"]["PublicationMode"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcedOfficialPage"];
+                };
+            };
+            /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description The cursor does not belong to this snapshot; restart paging. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description PostgreSQL unavailable. NEVER an empty page — see the module docstring. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+        };
+    };
     projection_status_v1_projection_status_get: {
         parameters: {
             query?: never;
@@ -317,6 +1336,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectionStatus"];
+                };
+            };
+        };
+    };
+    list_seats_v1_seats_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                mode?: components["schemas"]["PublicationMode"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcedSeatPage"];
+                };
+            };
+            /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description The cursor does not belong to this snapshot; restart paging. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description PostgreSQL unavailable. NEVER an empty page — see the module docstring. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+        };
+    };
+    get_seat_v1_seats__seat_id__get: {
+        parameters: {
+            query?: {
+                mode?: components["schemas"]["PublicationMode"];
+            };
+            header?: never;
+            path: {
+                seat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcedSeatDetail"];
+                };
+            };
+            /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description No such seat in this dataset. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description The cursor does not belong to this snapshot; restart paging. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description PostgreSQL unavailable. NEVER an empty page — see the module docstring. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
                 };
             };
         };

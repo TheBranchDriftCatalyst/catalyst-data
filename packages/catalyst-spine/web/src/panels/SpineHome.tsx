@@ -1,95 +1,601 @@
 /**
- * The spine module's only route today.
- *
- * It states what the spine can and cannot answer, and it is deliberately NOT a mocked graph.
- * SPEC §13.3's acceptance gate does not accept a placeholder, and ADR-0007's honesty
- * constraints are explicit: an unresearched seat shows `unknown`, never vacant, and never an
- * invented name; counts and statuses are actual, with "no invented agent activity, no
- * synthetic research metrics".
- *
- * So this panel reports the real state of the surface — which endpoints exist, which do not —
- * rather than rendering an empty graph that reads as "nothing to see". Those are different
- * claims and the second one would be false.
+ * The institutional map — real rows from PostgreSQL, or an honest statement of why there are
+ * none.
  *
  * `src/panels/` may read `data/canonical/` only, never `data/graph/` (ADR-0015 §7's directory
- * table, enforced by dependency-cruiser R4). It currently reads neither, because the spine
- * serves no domain endpoint yet.
+ * table). It reads the canonical layer and nothing else, which is also why nothing here knows
+ * about projection lag: the state panel reads authoritative PostgreSQL and the shell reports
+ * the graph separately, so the two revisions are never merged into one apparently-single
+ * answer (SPEC §13.1).
+ *
+ * # THE THREE THINGS THIS COMPONENT MUST NOT DO, AND HOW EACH IS PREVENTED
+ *
+ * 1. **Render `unknown` as vacant.** `occupancyView` is an EXHAUSTIVE switch over the six
+ *    members of the `SeatOccupancy` union with a `never` fallthrough, so a seventh status is a
+ *    compile error rather than a silent default. There is no `default:` branch that could
+ *    absorb one, and `unknown` has no occupant field to render as empty.
+ *
+ * 2. **Render an unevaluated exclusivity check as verified.** `exclusivityView` gives
+ *    `not_evaluated` its own word — "not checked" — plus the server's reason as a tooltip and
+ *    inline note. An evidence-backed claim shows its method and support, "not a misleading
+ *    generic 'verified' badge" (ADR-0007).
+ *
+ * 3. **Turn a failed read into an empty table.** The data layer returns a discriminated
+ *    `ReadResult`, and the three states — not yet read, read failed, read succeeded and is
+ *    empty — are three different renders. Collapsing them tells an operator the government has
+ *    no offices when the database is down.
+ *
+ * Status is never conveyed by colour alone (SPEC §13.3): every status carries a glyph and a
+ * word, and the table is a real `<table>` with header cells and a caption so the non-graph
+ * accessible view §13.3 requires exists from the start.
+ *
+ * NOTHING HERE INVENTS A ROW. There is no placeholder officeholder, no sample seat and no
+ * demo count anywhere in this file. If the dataset is empty the panel says so and says which
+ * kind of empty it is.
  */
+
+import { useCallback, useEffect, useState } from "react";
 
 import type { ModuleHost } from "@gov-os/web-contract";
 
-import { OWNED_PATHS, type SpineClient } from "../api/client";
+import {
+  OWNED_PATHS,
+  type Exclusivity,
+  type FindingItem,
+  type Official,
+  type SeatCardinality,
+  type SeatOccupancy,
+  type SeatSummary,
+  type SpineClient,
+  type TenureEnd,
+  type TenureFact,
+  type TenureStart,
+} from "../api/client";
+import {
+  readFindings,
+  readOfficials,
+  readSeats,
+  type Page,
+  type ReadResult,
+} from "../data/canonical/reads";
+import type { CanonicalProvenance } from "../provenance";
 
-/** SPEC §13.1's seventeen routes, and which of them the spine actually serves. */
-const SPEC_ROUTES: readonly { path: string; owner: "shell" | "module"; served: boolean }[] = [
-  { path: "/health/live", owner: "shell", served: true },
-  { path: "/health/ready", owner: "shell", served: true },
-  { path: "/health/graph", owner: "shell", served: true },
-  { path: "/v1/projection-status", owner: "shell", served: true },
-  { path: "/v1/views", owner: "module", served: false },
-  { path: "/v1/graph", owner: "module", served: false },
-  { path: "/v1/entities", owner: "module", served: false },
-  { path: "/v1/entities/{id}", owner: "module", served: false },
-  { path: "/v1/facts/{id}", owner: "module", served: false },
-  { path: "/v1/seats/{id}/occupancy", owner: "module", served: false },
-  { path: "/v1/source-bindings", owner: "module", served: false },
-  { path: "/v1/asset-bindings", owner: "module", served: false },
-  { path: "/v1/configuration-snapshot", owner: "module", served: false },
-  { path: "/v1/research-targets", owner: "module", served: false },
-  { path: "/v1/changes", owner: "module", served: false },
-  { path: "/v1/commands/preview", owner: "module", served: false },
-  { path: "/v1/commands", owner: "module", served: false },
-];
+/** Rows per table. Bounded because an unbounded first render is how a page becomes an outage. */
+const PAGE_LIMIT = 25;
 
-export function SpineHome({
-  client: _client,
-  host,
-}: {
-  client: SpineClient;
-  host: ModuleHost;
-}) {
-  // `_client` is constructed and threaded but unused, and that is honest rather than dead:
-  // the module owns no endpoint yet (`OWNED_PATHS` is empty), so there is nothing to call.
-  // Keeping the wiring real means the first endpoint is a one-line change rather than a
-  // retrofit of the whole seam.
-  const pending = SPEC_ROUTES.filter((r) => r.owner === "module" && !r.served);
-  const served = SPEC_ROUTES.filter((r) => r.served);
+/**
+ * Proof that a switch covered every member of a union.
+ *
+ * The parameter is `never`, so adding a status to the backend's discriminated union and
+ * regenerating the client makes every call site below fail to compile. That is ADR-0015 §7's
+ * requirement — "adding a status without handling it is a compile error" — and it is the only
+ * mechanism that stops an unhandled status falling through to whatever the default branch
+ * happened to say.
+ */
+function unhandled(value: never): never {
+  throw new Error(`unhandled union member: ${JSON.stringify(value)}`);
+}
+
+// ── status presentation ───────────────────────────────────────────────────────
+
+type StatusView = {
+  glyph: string;
+  word: string;
+  /** What the status MEANS, in the words of the rule that produced it. */
+  meaning: string;
+};
+
+function occupancyView(occupancy: SeatOccupancy): StatusView {
+  switch (occupancy.status) {
+    case "occupied":
+      return {
+        glyph: "●",
+        word: "occupied",
+        meaning: "A published tenure supports a current occupant on the effective date.",
+      };
+    case "reported_occupied":
+      return {
+        glyph: "◍",
+        word: "reported occupied",
+        meaning:
+          "A dated observation names an occupant. An observation is not a tenure: it cannot establish when service began (SPEC §6.1).",
+      };
+    case "explicitly_vacant":
+      return {
+        glyph: "○",
+        word: "vacant — sourced",
+        meaning:
+          "A published vacancy statement covers the effective date. Vacancy requires a supported statement, never the absence of an occupant (SPEC §6.2).",
+      };
+    case "unknown":
+      return {
+        glyph: "?",
+        word: "unknown",
+        meaning: occupancy.detail,
+      };
+    case "disputed":
+      return {
+        glyph: "⚠",
+        word: "disputed",
+        meaning: occupancy.detail,
+      };
+    case "inactive":
+      return {
+        glyph: "⊘",
+        word: "inactive",
+        meaning: occupancy.detail,
+      };
+    default:
+      return unhandled(occupancy);
+  }
+}
+
+function cardinalityView(cardinality: SeatCardinality): string {
+  switch (cardinality.openness) {
+    case "fixed":
+      return `${cardinality.count} (fixed: ${cardinality.basis})`;
+    case "fixed_basis_unretrieved":
+      return `${cardinality.count} (instrument not retrieved)`;
+    case "unknown":
+      // No count is shown because none is served. The stored column defaults to 1 and that 1
+      // means nothing (ADR-0016 §3).
+      return "unknown — not sourced";
+    default:
+      return unhandled(cardinality);
+  }
+}
+
+function startView(start: TenureStart): string {
+  switch (start.kind) {
+    case "dated":
+      return start.on;
+    case "open":
+      return `— (${start.openness.replaceAll("_", " ")})`;
+    default:
+      return unhandled(start);
+  }
+}
+
+function endView(end: TenureEnd): string {
+  switch (end.kind) {
+    case "dated":
+      return end.on;
+    case "open":
+      // The reason is shown rather than hidden behind an em dash. "continues" and
+      // "end_unknown" are different claims and only the first supports a current tenure.
+      return `— (${end.openness.replaceAll("_", " ")})`;
+    default:
+      return unhandled(end);
+  }
+}
+
+function exclusivityView(exclusivity: Exclusivity): StatusView {
+  switch (exclusivity.state) {
+    case "enforced_by_database":
+      return {
+        glyph: "◆",
+        word: "exclusivity enforced by database",
+        meaning: "A published tenure row exists and the exclusion constraint covers it.",
+      };
+    case "enforced_by_application":
+      return {
+        glyph: "◇",
+        word: "exclusivity checked by application",
+        meaning: "Checked under the dataset lock, because the database constraint cannot cover it.",
+      };
+    case "not_evaluated":
+      return {
+        glyph: "!",
+        word: "exclusivity NOT CHECKED",
+        meaning: exclusivity.note,
+      };
+    default:
+      return unhandled(exclusivity);
+  }
+}
+
+function coverageWord(coverage: TenureFact["covers_effective_on"]): string {
+  switch (coverage) {
+    case "yes":
+      return "covers today";
+    case "no":
+      return "does not cover today";
+    case "unknown":
+      return "coverage undetermined";
+    default:
+      return unhandled(coverage);
+  }
+}
+
+// ── the panel ─────────────────────────────────────────────────────────────────
+
+type Loaded<T> = ReadResult<T> | null;
+
+export function SpineHome({ client, host }: { client: SpineClient; host: ModuleHost }) {
+  const [seats, setSeats] = useState<Loaded<Page<SeatSummary>>>(null);
+  const [officials, setOfficials] = useState<Loaded<Page<Official>>>(null);
+  const [findings, setFindings] = useState<Loaded<Page<FindingItem>>>(null);
+
+  const load = useCallback(() => {
+    let cancelled = false;
+    void readSeats(client, { limit: PAGE_LIMIT }).then((r) => !cancelled && setSeats(r));
+    void readOfficials(client, { limit: PAGE_LIMIT }).then((r) => !cancelled && setOfficials(r));
+    void readFindings(client, { limit: PAGE_LIMIT }).then((r) => !cancelled && setFindings(r));
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
+
+  useEffect(load, [load]);
 
   return (
     <section>
       <h2 style={S.h2}>Institutional map</h2>
       <p style={S.lead}>
-        The spine serves <strong>{served.length}</strong> of SPEC §13.1&apos;s{" "}
-        {SPEC_ROUTES.length} routes. The institutional map needs{" "}
-        <strong>{pending.length}</strong> that do not exist yet, so there is nothing to draw —
-        and an empty canvas would read as &ldquo;nothing to see&rdquo;, which is a different
-        and false claim.
+        Offices and published officeholders, read from <strong>PostgreSQL</strong> — the
+        authoritative store. Neo4j is a disposable projection and is not consulted here, so
+        nothing below waits on graph lag (ADR-0001, ADR-0015 §7).
       </p>
 
-      <h3 style={S.h3}>This module owns no endpoint yet</h3>
-      <p style={S.muted}>
-        {OWNED_PATHS.length === 0
-          ? "All four served routes are the shell's platform surface (ADR-0015 §7's carve-out). Every /v1/ domain path belongs to this module and none is implemented."
-          : `Owned: ${OWNED_PATHS.join(", ")}`}
-      </p>
+      <Provenance result={seats} host={host} />
 
-      <h3 style={S.h3}>Awaiting a backend endpoint</h3>
-      <ul style={S.ul}>
-        {pending.map((r) => (
-          <li key={r.path}>
-            <code>{r.path}</code>
-          </li>
-        ))}
-      </ul>
+      <h3 style={S.h3}>Offices</h3>
+      <Resulting
+        result={seats}
+        empty="This dataset contains no seat rows. That is an absence of data, not a finding that the government has no offices."
+      >
+        {(page) => <SeatTable page={page} />}
+      </Resulting>
+
+      <h3 style={S.h3}>Published officeholders</h3>
+      <Resulting
+        result={officials}
+        empty="No person has a published OCCUPIES fact in this dataset. People named only by a roster observation are deliberately absent: an observation cannot establish a tenure (SPEC §6.1)."
+      >
+        {(page) => <OfficialTable page={page} />}
+      </Resulting>
+
+      <h3 style={S.h3}>Review queue — oldest outstanding first</h3>
+      <Resulting
+        result={findings}
+        empty="Nothing is outstanding. The findings table is a current-state projection, so an empty queue means no finding is being re-derived — not that no pass has ever found one."
+      >
+        {(page) => <FindingTable page={page} />}
+      </Resulting>
 
       <p style={S.note}>
-        Dataset <code>{host.datasetId}</code>
-        {host.isDemoDataset ? " — synthetic demo data" : ""}. This panel reports the actual
-        surface rather than a projected one: SPEC §13.3 requires P0 metrics to be &ldquo;actual
-        counts/statuses, not invented agent activity&rdquo;, and the same rule applies to
-        reporting our own readiness.
+        {/* One `<code>` per path. A `join` of markup would render the tags as TEXT — JSX
+            escapes strings, which is the correct default and was caught in the browser. */}
+        This module owns{" "}
+        {OWNED_PATHS.map((path, index) => (
+          <span key={path}>
+            {index > 0 ? ", " : ""}
+            <code>{path}</code>
+          </span>
+        ))}
+        . The graph slice, the fact inspector and the command routes are not implemented, so
+        they are absent rather than stubbed — an empty canvas would read as &ldquo;nothing to
+        see&rdquo;, which is a different and false claim.
       </p>
     </section>
+  );
+}
+
+/**
+ * THREE STATES, NEVER TWO. `null` is "not yet read", a failure is "we could not look", and a
+ * successful read with no rows is "we looked and there is nothing". Collapsing the first two
+ * into the third is how a database outage renders as a government with no offices.
+ */
+function Resulting<T extends { items: readonly unknown[] }>({
+  result,
+  empty,
+  children,
+}: {
+  result: Loaded<T>;
+  empty: string;
+  children: (value: T) => React.ReactNode;
+}) {
+  if (result === null) return <p style={S.muted}>Reading…</p>;
+  if (!result.ok) {
+    return (
+      <p style={S.error} role="alert">
+        <span aria-hidden>⊘ </span>
+        Canonical read failed
+        {result.status === null ? " (no response)" : ` (HTTP ${result.status})`}:{" "}
+        {result.reason}. Nothing is displayed, because an empty table would claim this dataset
+        holds no rows.
+      </p>
+    );
+  }
+  if (result.value.data.items.length === 0) return <p style={S.muted}>{empty}</p>;
+  return <>{children(result.value.data)}</>;
+}
+
+/**
+ * The labelled revision ADR-0007 requires of every canonical read.
+ *
+ * A NULL `authoritative_revision` is shown as `—` with its own sentence, because "no dataset
+ * row was read" and "revision 0" are different states and the second would make an
+ * uninitialised deployment look like a freshly seeded one.
+ */
+function Provenance({
+  result,
+  host,
+}: {
+  result: Loaded<{ items: readonly unknown[] }>;
+  host: ModuleHost;
+}) {
+  const provenance: CanonicalProvenance | null = result && result.ok ? result.value.provenance : null;
+  return (
+    <div style={S.provenance}>
+      <dl style={S.dl}>
+        <dt style={S.dt}>store</dt>
+        <dd style={S.dd}>{provenance ? provenance.store : "—"}</dd>
+        <dt style={S.dt}>dataset</dt>
+        <dd style={S.dd}>{provenance?.dataset_id ?? (host.datasetId || "—")}</dd>
+        <dt style={S.dt}>dataset_epoch</dt>
+        <dd style={S.dd}>{provenance?.dataset_epoch ?? "—"}</dd>
+        <dt style={S.dt}>authoritative_revision</dt>
+        <dd style={S.dd}>{provenance?.authoritative_revision ?? "—"}</dd>
+        <dt style={S.dt}>effective_on</dt>
+        <dd style={S.dd}>{provenance?.effective_on ?? "—"}</dd>
+      </dl>
+      {provenance && provenance.authoritative_revision === null ? (
+        <p style={S.muted}>
+          No <code>dataset_state</code> row was read, so there is no authoritative revision.
+          That is <strong>unknown</strong>, not revision 0 — this deployment may be migrated
+          but never seeded.
+        </p>
+      ) : null}
+      {host.isDemoDataset ? (
+        <p style={S.muted}>
+          This is the synthetic demo dataset. Every row below is demo data (SPEC §13.3).
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function SeatTable({ page }: { page: Page<SeatSummary> }) {
+  return (
+    <>
+      <table style={S.table}>
+        <caption style={S.caption}>
+          {page.returned} office{page.returned === 1 ? "" : "s"}, each with the occupancy status
+          its published facts support.
+        </caption>
+        <thead>
+          <tr>
+            <th style={S.th} scope="col">
+              Office
+            </th>
+            <th style={S.th} scope="col">
+              Lifecycle
+            </th>
+            <th style={S.th} scope="col">
+              Seats
+            </th>
+            <th style={S.th} scope="col">
+              Occupancy
+            </th>
+            <th style={S.th} scope="col">
+              Freshness
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {page.items.map((seat) => {
+            const status = occupancyView(seat.occupancy);
+            return (
+              <tr key={seat.seat_id}>
+                <td style={S.td}>
+                  {seat.canonical_name}
+                  <div style={S.sub}>
+                    <code>{seat.seat_id}</code>
+                  </div>
+                  <div style={S.sub}>selection: {seat.selection_method}</div>
+                </td>
+                <td style={S.td}>{seat.lifecycle_status}</td>
+                <td style={S.td}>{cardinalityView(seat.cardinality)}</td>
+                <td style={S.td}>
+                  <span aria-hidden>{status.glyph} </span>
+                  <strong>{status.word}</strong>
+                  <div style={S.sub}>{status.meaning}</div>
+                  <Occupancy occupancy={seat.occupancy} />
+                </td>
+                <td style={S.td}>
+                  {seat.freshness}
+                  <div style={S.sub}>{seat.freshness_note}</div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {page.next_cursor ? (
+        <p style={S.muted}>
+          More offices exist beyond this page of {page.limit}. Paging is cursor-bound to the
+          dataset epoch; a snapshot change restarts it rather than merging pages.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The per-status detail. An EXHAUSTIVE switch, so a new status cannot fall through into a
+ * branch that renders an occupant list that is not there.
+ */
+function Occupancy({ occupancy }: { occupancy: SeatOccupancy }) {
+  switch (occupancy.status) {
+    case "occupied":
+      return <Tenures tenures={occupancy.occupants} />;
+    case "disputed":
+      return (
+        <>
+          <Tenures tenures={occupancy.occupants} />
+          {occupancy.sourced_vacancies.length > 0 ? (
+            <div style={S.sub}>
+              {occupancy.sourced_vacancies.length} published vacancy statement(s) cover the same
+              date and are kept with their evidence rather than resolved (SPEC §5.5).
+            </div>
+          ) : null}
+        </>
+      );
+    case "reported_occupied":
+      return (
+        <ul style={S.ul}>
+          {occupancy.observations.map((observation) => (
+            <li key={observation.fact_id}>
+              {observation.person_name} — <strong>observed on {observation.observed_on}</strong>,
+              not a tenure
+            </li>
+          ))}
+        </ul>
+      );
+    case "explicitly_vacant":
+      return (
+        <ul style={S.ul}>
+          {occupancy.sourced_by.map((statement) => (
+            <li key={statement.fact_id}>
+              sourced by <code>{statement.fact_id}</code> — {coverageWord(statement.covers_effective_on)},{" "}
+              {statement.evidence.length} evidence record(s)
+            </li>
+          ))}
+        </ul>
+      );
+    case "unknown":
+      // Prior tenures are shown WITHOUT the status claiming anything about today. An empty
+      // list here is the honest render of "nothing has ever been published about this office".
+      return occupancy.prior_tenures && occupancy.prior_tenures.length > 0 ? (
+        <>
+          <div style={S.sub}>Prior published tenures, none establishing a current occupant:</div>
+          <Tenures tenures={occupancy.prior_tenures} />
+        </>
+      ) : null;
+    case "inactive":
+      return null;
+    default:
+      return unhandled(occupancy);
+  }
+}
+
+function Tenures({ tenures }: { tenures: readonly TenureFact[] }) {
+  return (
+    <ul style={S.ul}>
+      {tenures.map((tenure) => {
+        const exclusivity = exclusivityView(tenure.exclusivity);
+        return (
+          <li key={tenure.publication_id}>
+            {tenure.person_name} — capacity{" "}
+            <strong>{tenure.capacity ?? "not recorded"}</strong>, {startView(tenure.start)} →{" "}
+            {endView(tenure.end)}, {coverageWord(tenure.covers_effective_on)}
+            <div style={S.sub} title={exclusivity.meaning}>
+              <span aria-hidden>{exclusivity.glyph} </span>
+              {exclusivity.word} — {exclusivity.meaning}
+            </div>
+            <div style={S.sub}>
+              {tenure.evidence.length} evidence record(s) · <code>{tenure.fact_id}</code>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function OfficialTable({ page }: { page: Page<Official> }) {
+  return (
+    <table style={S.table}>
+      <caption style={S.caption}>
+        {page.returned} person/people with at least one published OCCUPIES fact.
+      </caption>
+      <thead>
+        <tr>
+          <th style={S.th} scope="col">
+            Person
+          </th>
+          <th style={S.th} scope="col">
+            Published holdings
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {page.items.map((official) => (
+          <tr key={official.person_id}>
+            <td style={S.td}>
+              {official.person_name}
+              <div style={S.sub}>
+                <code>{official.person_id}</code>
+              </div>
+            </td>
+            <td style={S.td}>
+              <ul style={S.ul}>
+                {official.holdings.map((holding) => {
+                  const exclusivity = exclusivityView(holding.exclusivity);
+                  return (
+                    <li key={holding.publication_id}>
+                      {holding.seat_name} — {holding.capacity ?? "capacity not recorded"},{" "}
+                      {startView(holding.start)} → {endView(holding.end)},{" "}
+                      {coverageWord(holding.covers_effective_on)}
+                      <div style={S.sub}>
+                        <span aria-hidden>{exclusivity.glyph} </span>
+                        {exclusivity.word}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function FindingTable({ page }: { page: Page<FindingItem> }) {
+  return (
+    <table style={S.table}>
+      <caption style={S.caption}>
+        {page.returned} outstanding finding(s), ordered by the revision each was first seen at.
+      </caption>
+      <thead>
+        <tr>
+          <th style={S.th} scope="col">
+            Kind
+          </th>
+          <th style={S.th} scope="col">
+            Age
+          </th>
+          <th style={S.th} scope="col">
+            Assertion
+          </th>
+          <th style={S.th} scope="col">
+            Detail
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {page.items.map((finding) => (
+          <tr key={finding.finding_id}>
+            <td style={S.td}>{finding.kind}</td>
+            <td style={S.td}>
+              {/* NULL, not 0, when the authoritative revision is unknown: an uncomputable age
+                  must not read as "raised by the command you just ran". */}
+              {finding.age_in_revisions === null || finding.age_in_revisions === undefined
+                ? "unknown"
+                : `${finding.age_in_revisions} revision${finding.age_in_revisions === 1 ? "" : "s"}`}
+              <div style={S.sub}>first seen at revision {finding.first_seen_revision}</div>
+            </td>
+            <td style={S.td}>
+              <code>{finding.assertion_id}</code>
+            </td>
+            <td style={S.td}>{finding.detail}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -97,22 +603,59 @@ const S: Record<string, React.CSSProperties> = {
   h2: { fontSize: "1.1rem", margin: "0 0 .6rem" },
   h3: {
     fontSize: ".82rem",
-    margin: "1.4rem 0 .5rem",
+    margin: "1.6rem 0 .5rem",
     textTransform: "uppercase",
     letterSpacing: ".06em",
     color: "#6b6b73",
   },
   lead: { margin: 0, fontSize: ".92rem", color: "#3c3c43" },
-  muted: { margin: 0, color: "#6b6b73", fontSize: ".85rem" },
-  ul: {
+  muted: { margin: ".2rem 0 0", color: "#6b6b73", fontSize: ".85rem" },
+  error: { margin: ".2rem 0 0", color: "#8a3d2b", fontSize: ".85rem" },
+  sub: { color: "#6b6b73", fontSize: ".76rem", marginTop: ".15rem" },
+  ul: { margin: ".35rem 0 0", paddingLeft: "1.1rem", fontSize: ".8rem" },
+  provenance: {
+    background: "#f4f4f6",
+    borderRadius: 6,
+    padding: ".8rem 1rem",
+    marginTop: "1rem",
+    fontSize: ".82rem",
+  },
+  dl: {
+    display: "grid",
+    gridTemplateColumns: "auto 1fr",
+    gap: ".25rem .9rem",
     margin: 0,
-    paddingLeft: "1.1rem",
-    fontSize: ".85rem",
-    color: "#3c3c43",
-    columns: 2,
+  },
+  dt: { color: "#6b6b73", fontFamily: "ui-monospace, monospace" },
+  dd: { margin: 0, fontFamily: "ui-monospace, monospace" },
+  table: {
+    width: "100%",
+    borderCollapse: "collapse",
+    fontSize: ".84rem",
+    textAlign: "left",
+  },
+  caption: {
+    captionSide: "bottom",
+    textAlign: "left",
+    color: "#6b6b73",
+    fontSize: ".76rem",
+    paddingTop: ".45rem",
+  },
+  th: {
+    borderBottom: "1px solid #d6d6da",
+    padding: ".35rem .5rem",
+    fontSize: ".74rem",
+    textTransform: "uppercase",
+    letterSpacing: ".05em",
+    color: "#6b6b73",
+  },
+  td: {
+    borderBottom: "1px solid #e8e8ea",
+    padding: ".45rem .5rem",
+    verticalAlign: "top",
   },
   note: {
-    marginTop: "1.4rem",
+    marginTop: "1.6rem",
     marginBottom: 0,
     fontSize: ".8rem",
     color: "#6b6b73",

@@ -34,10 +34,43 @@ import createClient from "openapi-fetch";
 
 import type { ModuleHost } from "@gov-os/web-contract";
 
-import type { paths } from "./schema";
+import type { components, paths } from "./schema";
 
 /** The spine's API, typed from the committed schema. */
 export type SpineClient = ReturnType<typeof createClient<paths>>;
+
+/**
+ * The response shapes, RE-EXPORTED from the generated schema.
+ *
+ * ADR-0015 §7 makes `src/api/` the only directory permitted to read `schema.d.ts` (rule R5).
+ * `src/data/canonical/` still needs the types, so this is the seam: one hop through this
+ * file, and the rest of the module never names the generated artifact. Every alias below is a
+ * lookup into `components["schemas"]`, so none of them can drift — a renamed or removed
+ * backend model is a compile error here rather than a wrong render downstream.
+ *
+ * The discriminated unions are the point of the whole exercise. `SeatOccupancy` is a union of
+ * six members keyed on `status`, so a `switch` over it is exhaustive and `unknown` CANNOT
+ * fall through a default branch into "vacant" — which is ADR-0015 §7's stated requirement and
+ * the reason the backend serves six shapes rather than one nullable occupant.
+ */
+export type SourcedSeatPage = components["schemas"]["SourcedSeatPage"];
+export type SourcedSeatDetail = components["schemas"]["SourcedSeatDetail"];
+export type SourcedOfficialPage = components["schemas"]["SourcedOfficialPage"];
+export type SourcedFindingPage = components["schemas"]["SourcedFindingPage"];
+export type SeatSummary = components["schemas"]["SeatSummary"];
+export type SeatDetail = components["schemas"]["SeatDetail"];
+export type SeatOccupancy = SeatSummary["occupancy"];
+export type SeatCardinality = SeatSummary["cardinality"];
+export type TenureFact = components["schemas"]["TenureFact"];
+export type ReportedOccupantFact = components["schemas"]["ReportedOccupantFact"];
+export type SourcedVacancy = components["schemas"]["SourcedVacancy"];
+export type Exclusivity = TenureFact["exclusivity"];
+export type TenureStart = TenureFact["start"];
+export type TenureEnd = TenureFact["end"];
+export type FindingItem = components["schemas"]["FindingItem"];
+export type Official = components["schemas"]["Official"];
+export type EvidenceSummary = components["schemas"]["EvidenceSummary"];
+export type WireCanonicalProvenance = components["schemas"]["CanonicalProvenance"];
 
 /**
  * Build the client over the host's fetch.
@@ -59,11 +92,15 @@ export function spineClient(host: ModuleHost): SpineClient {
  * row here when this module starts owning an endpoint, and the compiler refuses if the
  * backend has not shipped it.
  *
- * The list is EMPTY, and that is the honest state. ADR-0015 §7's shell carve-out gives the
- * shell `/health/*` and `/v1/projection-status`; **every other `/v1/` path belongs to a
- * module**, and the spine serves none of them yet (SPEC §13.1 lists seventeen routes; four
- * exist, and all four are the shell's). So this module currently owns no endpoint — stated
- * as an empty list rather than left unsaid, because a reader needs to be able to tell
- * "nothing yet" from "nobody wrote it down".
+ * ADR-0015 §7's shell carve-out keeps `/health/*` and `/v1/projection-status` with the shell;
+ * **every other `/v1/` path belongs to a module**, and these four are the canonical read
+ * surface this module owns. The graph slice, the fact inspector and the command routes are
+ * still absent from the backend, so they are absent here — listing a path the spine does not
+ * serve would not compile, which is exactly the drift guard this clause exists for.
  */
-export const OWNED_PATHS = [] as const satisfies readonly (keyof paths)[];
+export const OWNED_PATHS = [
+  "/v1/seats",
+  "/v1/seats/{seat_id}",
+  "/v1/officials",
+  "/v1/findings",
+] as const satisfies readonly (keyof paths)[];

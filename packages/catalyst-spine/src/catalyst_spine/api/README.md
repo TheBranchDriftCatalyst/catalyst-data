@@ -1,9 +1,9 @@
 # api
 
 The HTTP surface: `main.py` holds the routes and the two probe helpers, `schemas.py` the
-response models.
+response models, `reads.py` the canonical SQL plus the pure mapping into those models.
 
-Four routes exist; two are the deployment's own status surface:
+Eight routes exist. Two are the deployment's own status surface:
 `k8s/base/spine-api/deployment.yaml` points `livenessProbe` at `/health/live` and
 `readinessProbe` at `/health/ready`.
 
@@ -13,6 +13,68 @@ Four routes exist; two are the deployment's own status surface:
 | `GET /health/ready` | PostgreSQL readiness for commands and canonical reads. 503 when the probe fails. |
 | `GET /health/graph` | Neo4j reachability, reported **separately**. Carries `projection_state`, but the scaffold hardcodes `not_initialised` rather than reading one. |
 | `GET /v1/projection-status` | The two-revision shape; the handler is still a scaffold. |
+| `GET /v1/seats` | The offices, paginated, each with the occupancy its published facts support. |
+| `GET /v1/seats/{seat_id}` | One office: its occupancy, every published fact about it, and the evidence behind each. |
+| `GET /v1/officials` | People with a published `OCCUPIES` fact, paginated. |
+| `GET /v1/findings` | The review queue from `publication_findings`, oldest outstanding first. |
+
+## The canonical reads answer from PostgreSQL, and say so
+
+ADR-0001 makes PostgreSQL authoritative and Neo4j a disposable projection, so the four `/v1/`
+domain routes read PostgreSQL only — a seat's occupancy must not depend on projector lag. Each
+response is `{"data": …, "provenance": …}` where the provenance carries `store: "canonical"`,
+the dataset id and epoch, the authoritative revision, and the **server-captured**
+`effective_on` date every temporal filter was evaluated against (SPEC §6.3 forbids a stored
+`is_current` bit, "which becomes wrong when a date boundary passes"). `CanonicalProvenance`
+deliberately has no projection fields: SPEC §13.1 forbids mixing a graph revision and a
+canonical revision into one apparently-single-revision result.
+
+A fact is served iff a `published_facts` pointer names its `fact_versions` row, the row is not
+withdrawn, and its `publication_mode` is `institutional`. All three conditions matter and the
+first is the subtle one — withdrawal DELETES the pointer rather than repointing it, so a query
+reading `fact_versions` alone would still draw a retracted edge. A `mode` other than
+`institutional` is refused with 400 rather than answered with institutional results
+(SPEC §13.3).
+
+**An unavailable database is a 503, never an empty page.** An empty result is the claim "we
+looked and there is nothing"; the spine must not make it on the strength of a failed
+connection. An empty page with a non-null `authoritative_revision` means the dataset genuinely
+holds no rows; an empty page with a NULL revision means no `dataset_state` row was read at all.
+
+## Three distinctions the response models make structural
+
+Each is a discriminated union rather than a nullable field, so collapsing one is a type error
+rather than a rendering accident.
+
+1. **Sourced-vacant versus unknown.** `occupancy` is one of six shapes keyed on `status`.
+   `explicitly_vacant` requires a non-empty `sourced_by` — the published `VACANCY_STATUS` facts
+   covering the effective date — so there is no value of the model that asserts a vacancy with
+   nothing behind it. `unknown` carries a `reason` and **has no occupant field at all**, so a
+   reader cannot take silence for a finding. SPEC §6.2: "No occupant record means `unknown`,
+   not `explicitly_vacant`", and "expiration of the last known term does not prove nobody
+   subsequently filled the seat" — an expired tenure is `unknown` with
+   `reason = last_known_tenure_ended`, with the ended tenures still served under
+   `prior_tenures`.
+2. **Openness is a discriminator, not a nullable date.** `start` and `end` are
+   `{"kind": "dated", "on": …}` or `{"kind": "open", "openness": …}`; an open end is the
+   absence of a date PLUS a stated reason, never a far-future sentinel (ADR-0009). There is no
+   `is_current` boolean: currency is reported as the domain's three-valued `Containment`
+   (`yes`/`no`/`unknown`) alongside `supports_current_tenure`, because for an interval ending
+   `end_unknown` a boolean has to pick a side and both picks are wrong. `cardinality` is the
+   same shape: the `unknown` member serves **no `count`**, since `seats.cardinality` is NOT
+   NULL with a server default of 1 and emitting that 1 is ADR-0016 §3's named failure.
+3. **`exclusivity_state = not_evaluated` is visible and explains itself.** Its model requires
+   a `note`, mirroring the database's `an_unevaluated_exclusivity_states_why` biconditional.
+   "Published and silently unchecked" must not be byte-indistinguishable from "published and
+   verified". The fact is still served — suppressing a known occupant because one field is
+   unknown manufactures a false vacancy.
+
+`packages/catalyst-spine/tests/test_canonical_reads.py` asserts all three offline against a stub store, including by
+comparing the serialised `unknown` and `explicitly_vacant` payloads directly and requiring
+that neither is reachable from the other by nulling a field.
+`packages/catalyst-spine/tests/test_canonical_reads_integration.py` asserts the other half — that the SQL selects
+exactly the published set — against a real PostgreSQL, with non-vacuity guards so a query
+returning nothing cannot look like correct withholding.
 
 `ProjectionStatus` declares `authoritative_revision`, `projection_revision`, `dataset_epoch` and
 `lag` as separate, separately-nullable fields, and that separation is the point. The handler
@@ -21,10 +83,14 @@ not_initialised`, and the detail "Scaffold: no migrations applied and no seed im
 *contract* is in place; the reporting is not, so a caller cannot yet learn a real lag here.
 
 The rest of SPEC §13.1's required surface — views, the bounded graph slice, entity search and
-details, fact explanation, seat occupancy, source and asset bindings, the configuration
-snapshot, research targets, the changes feed, and the two command routes, thirteen rows
+details, fact explanation, source and asset bindings, the configuration snapshot, research
+targets, the changes feed, and the two command routes
 (`catalyst-spine-handoff/SPEC.md` §13.1) — does not exist yet. None of it is stubbed: a stub
-that answers is worse than a route that is absent.
+that answers is worse than a route that is absent. Note that the four canonical reads above
+are NOT the spec's own route names: `/v1/seats`, `/v1/officials` and `/v1/findings` are
+additions, and `/v1/seats/{seat_id}` is adjacent to but not the same as the spec's
+`/v1/seats/{id}/occupancy`. The spec's names remain unserved and the reconciliation is open
+work rather than a completed row.
 
 ## The health split is normative, not decorative
 

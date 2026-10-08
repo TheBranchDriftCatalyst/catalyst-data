@@ -98,9 +98,9 @@ flowchart LR
     schema["src/api/schema.d.ts (generated, types only)"]
     panels["src/panels/"]
     prov["src/provenance.ts"]
+    dc["src/data/canonical/reads.ts"]
   end
   subgraph Spec["Named by ADR-0015, not written here"]
-    dc["src/data/canonical/ (not implemented)"]
     dg["src/data/graph/ (not implemented)"]
     canvas["src/canvas/ (not implemented)"]
   end
@@ -116,12 +116,11 @@ file in this module that imports `./schema`. The dashed edges are permissions no
 Separately, the generated `src/api/schema.d.ts` carries no runtime export — it is a `.d.ts`,
 types only, which is a property of the generator.
 
-Two corrections to how this section used to read. The provenance entry previously said it "is
+A correction to how this section used to read. The provenance entry previously said it "is
 where a divergence notice is rendered"; that is ADR-0015 §7's intention, but
 `src/provenance.ts` contains three type aliases, one state union and two pure predicates, and
-renders nothing. And the ADR's version of these rules names per-store data directories and a
-canvas directory that do not exist in this module yet; neither directory of fetchers has been
-written.
+renders nothing. Of the directories the ADR names, only `src/data/canonical/` exists — the
+graph-reading layer and the canvas are unwritten because no graph endpoint exists to read.
 
 ## The client is generated, and the generation is offline
 
@@ -152,17 +151,19 @@ enforces that: it regenerates the schema and both TS clients into a temp directo
 them against the committed files, so a drifted contract surfaces as a failing gate rather than
 a runtime surprise.
 
-One thing this module does **not** own yet: `OWNED_PATHS` in `src/api/client.ts` is an empty
-`satisfies` list. All four routes the spine serves are the shell's platform surface
-(`/health/live`, `/health/ready`, `/health/graph`, `/v1/projection-status`); every `/v1/`
-domain path belongs to a module and none is implemented.
+What this module owns: `OWNED_PATHS` in `src/api/client.ts` lists `/v1/seats`,
+`/v1/seats/{seat_id}`, `/v1/officials` and `/v1/findings`. The shell keeps `/health/*` and
+`/v1/projection-status` under ADR-0015 §7's carve-out. The graph slice, the fact inspector and
+the command routes are not implemented in the backend, so they are absent from this list —
+naming one would not compile, which is what the `satisfies` clause is for.
 
 ## Honesty constraints this module must keep
 
 Inherited verbatim from ADR-0007's "Honesty constraints on the display"
-(`docs/adr/0007-spine-as-view-layer.md`). They are obligations on code not yet written: this
-module renders one informational route and no domain data, so none is currently exercised, and
-no gate in the `Makefile` checks any of them.
+(`docs/adr/0007-spine-as-view-layer.md`). The first three are now exercised by
+`src/panels/SpineHome.tsx` and the shapes it renders; none is checked by a gate in the
+`Makefile`, and the backend tests in `packages/catalyst-spine/tests/test_canonical_reads.py`
+are what actually hold the line on the first one.
 
 - An unresearched seat renders **unknown**, never vacant, and never an invented name.
 - A roster observation is labelled a dated observation, not a tenure interval.

@@ -61,6 +61,20 @@ export type CanonicalProvenance = {
   readonly store: "canonical";
   authoritative_revision: number | null;
   dataset_epoch: string | null;
+  /**
+   * Which dataset answered, and the SERVER-CAPTURED date every temporal filter in the
+   * response was evaluated against.
+   *
+   * Both are additions to ADR-0015 §7's literal type, and both are canonical-only facts — the
+   * property §7 actually protects is that this type carries NO PROJECTION FIELDS, so that one
+   * response object cannot be passed around until a graph revision and a canonical revision
+   * have merged. `effective_on` is load-bearing rather than decorative: SPEC §6.3 requires
+   * filtering "against a server-captured `effective_on` date at read time" instead of a
+   * stored `is_current` bit, "which becomes wrong when a date boundary passes" — so a reader
+   * shown an occupancy must be able to see WHICH DAY it is an occupancy on.
+   */
+  dataset_id: string | null;
+  effective_on: string | null;
 };
 
 /** Data that cannot be rendered without saying where it came from. */

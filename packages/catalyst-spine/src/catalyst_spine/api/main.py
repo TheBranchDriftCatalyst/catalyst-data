@@ -1,9 +1,10 @@
 """The spine's HTTP surface.
 
-SCAFFOLD STATE: health and projection-status only. The eight views, the entity and
-fact endpoints, and the command boundary are Milestones B-D. What is here is
-deliberately the part that encodes the ADR-0001 contract, because it is the part
-every later endpoint has to be consistent with.
+Four platform routes plus the CANONICAL READ SURFACE. The graph slice, the fact
+inspector and the command boundary are still absent, and absent rather than stubbed:
+a route that answers without reading anything is worse than one that 404s, because a
+consumer cannot tell the difference between "nothing is published" and "nothing is
+implemented".
 
 The health split is normative, not decorative (SPEC §13.1):
 
@@ -15,24 +16,58 @@ That separation exists so a Neo4j outage cannot make the spine look unready. The
 graph is disposable (ADR-0001); losing it degrades the product, it does not break
 it. A single /health that ANDed both together would take the whole service down
 for a projection outage, which is exactly backwards.
+
+THE CANONICAL READS — `/v1/seats`, `/v1/seats/{seat_id}`, `/v1/officials`,
+`/v1/findings` — all read PostgreSQL and never Neo4j, because ADR-0001 makes
+PostgreSQL authoritative and the projection disposable. Three properties of this
+surface are load-bearing and each is enforced below rather than documented:
+
+1. **An unavailable database is a 503, NEVER an empty page.** An empty result is the
+   claim "we looked and there is nothing", and the spine must not make that claim on
+   the strength of a failed connection. `_unavailable` turns every storage failure
+   into a 503 with the reason redacted.
+
+2. **Absence may only withhold, never grant.** A seat with no published occupant is
+   `unknown` with a reason, or `explicitly_vacant` with the vacancy statement that
+   sourced it — and the two are different wire shapes, not one nullable field. The
+   decision is `reads.occupancy_of`; see its docstring for the ordered rule.
+
+3. **An unsupported publication mode is refused, not silently answered.** SPEC §13.3:
+   "make unavailable modes return an explicit unsupported-mode error rather than
+   defaulting to institutional results."
 """
 
 from __future__ import annotations
 
-from typing import Literal
+from collections.abc import Iterator
+from datetime import UTC, date, datetime
+from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
+from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from catalyst_spine import __version__
+from catalyst_spine.api import reads
 from catalyst_spine.api.schemas import (
+    FindingPage,
     GraphProbe,
     GraphResponse,
     LiveResponse,
+    Official,
+    OfficialPage,
     PostgresProbe,
     ProjectionState,
     ProjectionStatus,
+    ReadError,
     ReadyResponse,
+    SeatPage,
+    SourcedFindingPage,
+    SourcedOfficialPage,
+    SourcedSeatDetail,
+    SourcedSeatPage,
 )
+from catalyst_spine.domain.enums import PublicationMode
 from catalyst_spine.settings import settings
 
 app = FastAPI(
@@ -99,6 +134,397 @@ async def projection_status() -> ProjectionStatus:
         dataset_id=settings.dataset_id,
         projection_state=ProjectionState.NOT_INITIALISED,
         detail="Scaffold: no migrations applied and no seed imported yet.",
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The canonical read surface — PostgreSQL only (ADR-0001)
+# ──────────────────────────────────────────────────────────────────────────────
+
+#: Built once, lazily. `create_engine` opens no connection, so constructing it at import
+#: time would also be harmless — but the offline test suite imports this module with no
+#: database anywhere, and a module-level engine makes "did importing the app touch
+#: configuration?" a question somebody has to re-answer. Lazy keeps the import inert.
+_READ_ENGINE: Engine | None = None
+
+
+def _read_engine() -> Engine:
+    global _READ_ENGINE  # noqa: PLW0603 — one process-wide pool, built on first use
+    if _READ_ENGINE is None:
+        from catalyst_spine.infrastructure.db.engine import EnginePurpose, create_spine_engine
+
+        _READ_ENGINE = create_spine_engine(EnginePurpose.APPLICATION)
+    return _READ_ENGINE
+
+
+def canonical_reads() -> Iterator[reads.SpineReads]:
+    """One PostgreSQL connection per request, scoped to the configured dataset.
+
+    A FastAPI dependency rather than a module-level helper so tests can override it with
+    a stub via `app.dependency_overrides`. The distinctions these endpoints exist to
+    preserve are properties of the mapping layer, and a test that needs a container to
+    assert one of them is a test that gets skipped.
+    """
+    try:
+        connection = _read_engine().connect()
+    except Exception as exc:  # noqa: BLE001 — every connect failure is the same 503
+        raise _unavailable(exc) from exc
+    try:
+        yield reads.PostgresReads(connection, settings.dataset_id)
+    finally:
+        connection.close()
+
+
+ReadStore = Annotated[reads.SpineReads, Depends(canonical_reads)]
+
+#: The non-2xx shapes, declared so the generated TypeScript client types its error branch
+#: instead of leaving it `unknown`.
+_READ_RESPONSES: dict[int | str, dict[str, Any]] = {
+    400: {
+        "model": ReadError,
+        "description": "An unsupported publication mode. Not silently answered (SPEC §13.3).",
+    },
+    409: {
+        "model": ReadError,
+        "description": "The cursor does not belong to this snapshot; restart paging.",
+    },
+    503: {
+        "model": ReadError,
+        "description": "PostgreSQL unavailable. NEVER an empty page — see the module docstring.",
+    },
+}
+
+
+def _unavailable(exc: Exception) -> HTTPException:
+    """A storage failure, as a 503 with the credentials stripped.
+
+    503 AND NOT AN EMPTY RESULT. An empty page asserts "we looked and there is nothing",
+    which is a finding the spine has not made when the connection failed. The reverse
+    error — reporting unavailable when the dataset is genuinely empty — is recoverable;
+    reporting emptiness for an outage is the one that gets believed.
+    """
+    return HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail=f"PostgreSQL unavailable for a canonical read: {_redact(exc)}",
+    )
+
+
+def _effective_on() -> date:
+    """The SERVER-CAPTURED read date, per SPEC §6.3.
+
+    Not a client parameter and not a stored `is_current` bit — the latter "becomes wrong
+    when a date boundary passes". A client-supplied date would also let a caller ask the
+    containment question against a far-future date, which is exactly how the open-interval
+    trap reads as "current" (ADR-0009).
+    """
+    return datetime.now(UTC).date()
+
+
+def _require_institutional(mode: PublicationMode) -> None:
+    """Refuse any mode but institutional, explicitly.
+
+    SPEC §13.3: "expose their contracts and make unavailable modes return an explicit
+    unsupported-mode error rather than defaulting to institutional results." Answering an
+    `exploratory` request with institutional facts would make a hypothesis view and the
+    institutional map indistinguishable, which is the confusion `PublicationMode` exists
+    to prevent.
+    """
+    if mode is not PublicationMode.INSTITUTIONAL:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"publication mode '{mode.value}' is not implemented in P0. This read is "
+                f"refused rather than answered with institutional results (SPEC §13.3)."
+            ),
+        )
+
+
+def _cursor_key(cursor: str | None, epoch: str | None, width: int) -> list[Any] | None:
+    """Decode a cursor, or 409. `None` when no cursor was supplied."""
+    if cursor is None:
+        return None
+    try:
+        key = reads.decode_cursor(cursor, epoch)
+    except reads.CursorError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    if len(key) != width:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"malformed cursor: expected {width} key component(s), got {len(key)}",
+        )
+    return key
+
+
+def _next_cursor(epoch: str | None, key: list[Any], returned: int, limit: int) -> str | None:
+    """A cursor only when the page was FULL.
+
+    A full page is the only situation in which more rows may exist. Issuing one on a short
+    page would make a consumer fetch an empty page to discover the end, and — worse — make
+    "the list ended" look like "the list was truncated".
+    """
+    if returned < limit:
+        return None
+    return reads.encode_cursor(epoch, key)
+
+
+@app.get(
+    "/v1/seats",
+    tags=["canonical"],
+    response_model=SourcedSeatPage,
+    responses=_READ_RESPONSES,
+)
+async def list_seats(
+    store: ReadStore,
+    limit: Annotated[int, Query(ge=1, le=reads.MAX_LIMIT)] = reads.DEFAULT_LIMIT,
+    cursor: Annotated[str | None, Query()] = None,
+    mode: Annotated[PublicationMode, Query()] = PublicationMode.INSTITUTIONAL,
+) -> SourcedSeatPage:
+    """The offices, paginated, each with its occupancy decided from published facts.
+
+    An empty `items` list with a non-null `authoritative_revision` means the dataset
+    genuinely holds no seats. An empty list with a NULL revision means no `dataset_state`
+    row was read at all — the database is migrated but never seeded, or not migrated. The
+    two are different and the provenance block is what tells them apart; neither is an
+    error and neither is a vacancy.
+    """
+    _require_institutional(mode)
+    effective_on = _effective_on()
+    try:
+        header = store.dataset()
+        epoch = header.dataset_epoch if header else None
+        key = _cursor_key(cursor, epoch, 1)
+        rows = store.seats(after=str(key[0]) if key else None, limit=limit)
+        seat_ids = [row.seat_id for row in rows]
+        tenures = store.tenure_facts_for_seats(seat_ids)
+        observations = store.observation_facts_for_seats(seat_ids)
+        vacancies = store.vacancy_facts_for_seats(seat_ids)
+        evidence = reads.group_evidence(
+            store.evidence_for_facts(
+                sorted(
+                    {f.fact_id for f in tenures}
+                    | {f.fact_id for f in observations}
+                    | {f.fact_id for f in vacancies}
+                )
+            )
+        )
+    except SQLAlchemyError as exc:
+        raise _unavailable(exc) from exc
+
+    grouped = reads.group_seat_facts(
+        seat_ids, tenures, observations, vacancies, evidence, effective_on=effective_on
+    )
+    items = [
+        reads.seat_summary(row, grouped[row.seat_id], effective_on=effective_on) for row in rows
+    ]
+    return SourcedSeatPage(
+        data=SeatPage(
+            items=items,
+            returned=len(items),
+            limit=limit,
+            next_cursor=_next_cursor(epoch, [seat_ids[-1]] if seat_ids else [], len(items), limit),
+        ),
+        provenance=reads.provenance(settings.dataset_id, header, effective_on),
+    )
+
+
+@app.get(
+    "/v1/seats/{seat_id:path}",
+    tags=["canonical"],
+    response_model=SourcedSeatDetail,
+    responses={
+        **_READ_RESPONSES,
+        404: {"model": ReadError, "description": "No such seat in this dataset."},
+    },
+)
+async def get_seat(
+    seat_id: str,
+    store: ReadStore,
+    mode: Annotated[PublicationMode, Query()] = PublicationMode.INSTITUTIONAL,
+) -> SourcedSeatDetail:
+    """One office in detail: every published fact about it, and the evidence behind each.
+
+    `{seat_id:path}` because a seat id is a gov-os URN
+    (`urn:catalyst:gov-os:seat:<scope>:<slug>`) and a colon-separated path parameter is
+    matched correctly only by the `path` converter. Without it the route silently fails to
+    match every real identifier the system mints.
+
+    404 means NO SUCH SEAT. It is never used for "a seat with nothing published", which is
+    a 200 carrying `occupancy.status = unknown` — conflating the two would make an
+    unresearched office indistinguishable from one that does not exist.
+    """
+    _require_institutional(mode)
+    effective_on = _effective_on()
+    try:
+        header = store.dataset()
+        row = store.seat(seat_id)
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=(
+                    f"no seat {seat_id!r} in dataset {settings.dataset_id!r}. This is the "
+                    f"absence of the ENTITY; a seat with nothing published answers 200 with "
+                    f"occupancy status 'unknown'."
+                ),
+            )
+        aliases = store.aliases(seat_id)
+        tenures = store.tenure_facts_for_seats([seat_id])
+        observations = store.observation_facts_for_seats([seat_id])
+        vacancies = store.vacancy_facts_for_seats([seat_id])
+        evidence = reads.group_evidence(
+            store.evidence_for_facts(
+                sorted(
+                    {f.fact_id for f in tenures}
+                    | {f.fact_id for f in observations}
+                    | {f.fact_id for f in vacancies}
+                )
+            )
+        )
+    except SQLAlchemyError as exc:
+        raise _unavailable(exc) from exc
+
+    grouped = reads.group_seat_facts(
+        [seat_id], tenures, observations, vacancies, evidence, effective_on=effective_on
+    )
+    return SourcedSeatDetail(
+        data=reads.seat_detail(row, grouped[seat_id], aliases, effective_on=effective_on),
+        provenance=reads.provenance(settings.dataset_id, header, effective_on),
+    )
+
+
+@app.get(
+    "/v1/officials",
+    tags=["canonical"],
+    response_model=SourcedOfficialPage,
+    responses=_READ_RESPONSES,
+)
+async def list_officials(
+    store: ReadStore,
+    limit: Annotated[int, Query(ge=1, le=reads.MAX_LIMIT)] = reads.DEFAULT_LIMIT,
+    cursor: Annotated[str | None, Query()] = None,
+    mode: Annotated[PublicationMode, Query()] = PublicationMode.INSTITUTIONAL,
+) -> SourcedOfficialPage:
+    """Published officeholders: people with at least one published OCCUPIES fact.
+
+    Membership is the published fact, not the person's existence. Somebody named only by a
+    roster observation is NOT an officeholder here (SPEC §6.1: a roster "cannot establish
+    the legal appointment date or the beginning of the person's tenure") — they appear
+    under the seat they were reported for, labelled as an observation.
+
+    A holding whose `supports_current_tenure` is false is still listed. Dropping it would
+    answer "who holds office today" with silence about people whose service is published
+    but whose end date was never recorded, and silence is the one thing this surface may
+    not offer in place of a fact.
+    """
+    _require_institutional(mode)
+    effective_on = _effective_on()
+    try:
+        header = store.dataset()
+        epoch = header.dataset_epoch if header else None
+        key = _cursor_key(cursor, epoch, 1)
+        people = store.published_officeholders(after=str(key[0]) if key else None, limit=limit)
+        person_ids = [person.person_id for person in people]
+        tenures = store.tenure_facts_for_people(person_ids)
+        evidence = reads.group_evidence(
+            store.evidence_for_facts(sorted({f.fact_id for f in tenures}))
+        )
+    except SQLAlchemyError as exc:
+        raise _unavailable(exc) from exc
+
+    by_person: dict[str, list[Any]] = {person_id: [] for person_id in person_ids}
+    for tenure_row in tenures:
+        holdings = by_person.get(tenure_row.person_id)
+        if holdings is not None:
+            holdings.append(
+                reads.tenure_fact(
+                    tenure_row,
+                    effective_on=effective_on,
+                    evidence=evidence.get(tenure_row.fact_id, []),
+                )
+            )
+
+    # A person with no holding is dropped rather than served with an empty list: the query
+    # selected them BECAUSE a published OCCUPIES fact names them, so an empty bundle can
+    # only mean the two reads disagreed, and `Official.holdings` is min_length=1 precisely
+    # so that disagreement cannot be serialised as an officeholder of nothing.
+    items = [
+        Official(
+            person_id=person.person_id,
+            person_name=person.person_name,
+            holdings=by_person[person.person_id],
+        )
+        for person in people
+        if by_person[person.person_id]
+    ]
+    return SourcedOfficialPage(
+        data=OfficialPage(
+            items=items,
+            returned=len(items),
+            limit=limit,
+            next_cursor=_next_cursor(
+                epoch, [person_ids[-1]] if person_ids else [], len(people), limit
+            ),
+        ),
+        provenance=reads.provenance(settings.dataset_id, header, effective_on),
+    )
+
+
+@app.get(
+    "/v1/findings",
+    tags=["canonical"],
+    response_model=SourcedFindingPage,
+    responses=_READ_RESPONSES,
+)
+async def list_findings(
+    store: ReadStore,
+    limit: Annotated[int, Query(ge=1, le=reads.MAX_LIMIT)] = reads.DEFAULT_LIMIT,
+    cursor: Annotated[str | None, Query()] = None,
+) -> SourcedFindingPage:
+    """The review queue, OLDEST OUTSTANDING FIRST.
+
+    Ordered by `first_seen_revision` ascending, which is what that column exists for: "a
+    finding that has been outstanding for two hundred revisions is a different problem
+    from one raised by the command you just ran, and without the distinction a queue of a
+    hundred items offers no way in" (`models/meaning.py::PublicationFinding`).
+
+    No `mode` parameter: a finding is not published in any mode. It is a record ABOUT an
+    assertion that did not publish, or that published with no exclusivity assurance, so
+    filtering it by publication mode would be a category error.
+
+    The table is a CURRENT-STATE PROJECTION — a pass that no longer re-derives a finding
+    deletes its row — so this is the outstanding queue, never a history. An empty queue
+    means nothing is outstanding; it does not mean no pass has ever found anything.
+    """
+    effective_on = _effective_on()
+    try:
+        header = store.dataset()
+        epoch = header.dataset_epoch if header else None
+        key = _cursor_key(cursor, epoch, 2)
+        after = (int(key[0]), str(key[1])) if key else None
+        rows = store.findings(after=after, limit=limit)
+    except SQLAlchemyError as exc:
+        raise _unavailable(exc) from exc
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"malformed cursor: {type(exc).__name__}",
+        ) from exc
+
+    revision = header.authoritative_revision if header else None
+    items = [reads.finding_item(row, revision) for row in rows]
+    last = rows[-1] if rows else None
+    return SourcedFindingPage(
+        data=FindingPage(
+            items=items,
+            returned=len(items),
+            limit=limit,
+            next_cursor=_next_cursor(
+                epoch,
+                [last.first_seen_revision, last.finding_id] if last else [],
+                len(items),
+                limit,
+            ),
+        ),
+        provenance=reads.provenance(settings.dataset_id, header, effective_on),
     )
 
 

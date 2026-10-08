@@ -12,6 +12,7 @@ the architecture accommodates more and does not pre-build them.
 | `src/api/client.ts` | The typed client over `host.fetch`. The only file that reads the generated schema. |
 | `src/api/schema.d.ts` | Generated. Do not edit; run `make openapi`. |
 | `src/provenance.ts` | `Sourced<T, P>` and the two provenance kinds. |
+| `src/data/canonical/reads.ts` | The PostgreSQL-backed reads. Returns `Sourced<T, CanonicalProvenance>`; `src/panels/` may read this and never a projection layer (ADR-0015 §7). |
 | `src/panels/` | Route components — one today, `src/panels/SpineHome.tsx`. |
 
 Both "only" rows are true in the tree today, not enforced by a tool — see *What is not
@@ -19,17 +20,28 @@ checked* below.
 
 ## What it honestly contains today
 
-The structure, the typed client, the provenance types, and one route that reports which API
-routes exist and which do not. That route lists SPEC §13.1's seventeen routes and marks the
-four that are served — all four the shell's platform surface, and the committed schema
-contains exactly those four paths. **This module owns no endpoint yet**: `OWNED_PATHS` is
-empty, stated explicitly so a reader can tell "nothing yet" from "nobody wrote it down".
+The structure, the typed client, the provenance types, the canonical read layer, and one route
+that renders real rows: offices with their occupancy, published officeholders, and the review
+queue. `OWNED_PATHS` names the four endpoints this module reads — `/v1/seats`,
+`/v1/seats/{seat_id}`, `/v1/officials`, `/v1/findings` — and the `satisfies` clause over
+`keyof paths` means a path the committed schema does not contain is a compile error.
 
-The domain surface — ADR-0015 §2's eight named views, the entity/seat/fact inspectors, the
-per-institution state panel and the manual occupant editor — needs backend endpoints that do
-not exist, and is deliberately **not mocked**. An empty canvas would read as "nothing to
-see", a different and false claim, and an unresearched seat must read *unknown*, never vacant
-(SPEC §6.2).
+Three renders that look like one are deliberately three: **not yet read**, **the read
+failed**, and **the read succeeded and there is nothing**. `ReadResult` is a discriminated
+union and there is no `?? []` anywhere in this module, because `?? []` is the construct that
+turns "we could not look" into "there is nothing" — which would tell an operator the
+government has no offices while the database is down.
+
+The occupancy renderer is an exhaustive `switch` with a `never` fallthrough, so a status added
+to the backend union is a compile error rather than a value that falls into a default branch.
+`unknown` has no occupant field to render as empty, `explicitly_vacant` always names the
+published statement that sourced it, and an `exclusivity_state` of `not_evaluated` renders as
+"exclusivity NOT CHECKED" with the server's reason — never as a verified badge.
+
+The rest of the domain surface — ADR-0015 §2's eight named views, the graph canvas, the fact
+inspector and the manual occupant editor — needs backend endpoints that do not exist, and is
+deliberately **not mocked**. An empty canvas would read as "nothing to see", a different and
+false claim.
 
 ## Adding an endpoint
 
@@ -41,8 +53,10 @@ see", a different and false claim, and an unresearched seat must read *unknown*,
    committed schema: `TS2322: Type '"/v1/entities"' is not assignable to type 'keyof paths'`.
 3. Read it from a data module and return a `Sourced<…>` carrying the right provenance.
    ADR-0015 §7 splits that layer into a graph-reading directory and a canonical-reading one,
-   and permits `src/panels/` to use only the canonical one. Neither directory exists yet; the
-   first endpoint creates the one it needs.
+   and permits `src/panels/` to use only the canonical one. `src/data/canonical/reads.ts`
+   exists; the graph-reading directory does not, and the first graph endpoint creates it.
+   A canonical read must also re-export its response types through `src/api/client.ts`, since
+   §7 makes `src/api/` the only directory permitted to read the generated schema.
 
 ## What it deliberately does not do
 

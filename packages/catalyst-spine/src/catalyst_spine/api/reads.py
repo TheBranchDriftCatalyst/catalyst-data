@@ -1,0 +1,1310 @@
+"""Canonical reads: the SQL against PostgreSQL, and the pure mapping into the schemas.
+
+**POSTGRESQL ONLY, NEVER NEO4J.** ADR-0001 makes PostgreSQL authoritative and the graph a
+disposable projection, so everything the institutional map asserts is read here. The graph
+slice is a separate endpoint that does not exist yet, and reading it for these answers would
+make a seat's occupancy depend on projector lag.
+
+# THE FILE IS SPLIT IN TWO, AND THE SPLIT IS THE POINT
+
+    ROWS + PORT (below)      what the database holds, as frozen value types
+    MAPPING   (further down) the pure functions that turn rows into responses
+
+The mapping functions take no connection, no clock and no settings. That is what makes the
+load-bearing distinction — *sourced-vacant versus unknown* — testable with no database at
+all, which is where a test for it will actually be written and kept. `PostgresReads` is the
+only thing that needs a container, and it is deliberately thin: every `SELECT` here is a
+projection of columns with a `WHERE`, so a bug in it shows up as a missing row rather than as
+a wrong institutional claim.
+
+# WHAT "PUBLISHED" MEANS IN EVERY QUERY BELOW
+
+A fact is published iff a `published_facts` pointer row names a `fact_versions` row. That is
+not a convenience: withdrawal DELETES the pointer rather than repointing it, precisely so a
+reader that forgets a filter WITHHOLDS instead of asserting a withdrawn institutional fact
+(`models/meaning.py::FactVersion.withdrawn`). `NOT withdrawn` is nonetheless written out in
+each query as defence in depth, because the cost of the redundant predicate is nothing and
+the cost of relying on the pointer alone is a drawn edge that was retracted.
+
+Only `publication_mode = 'institutional'` is served. P0 ships the institutional view only
+(SPEC §5.2: "Accepting a hypothesis for exploratory display does not make it institutional
+fact"), and an exploratory or review-only fact rendered on the institutional map would be the
+exact confusion `PublicationMode` exists to prevent. The other modes are REFUSED with an
+explicit unsupported-mode error rather than silently answered with institutional results,
+which is what SPEC §13.3 requires.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import json
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from typing import Any, Protocol
+
+from sqlalchemy import Connection, Select, func, select
+from sqlalchemy.sql.elements import ColumnElement
+
+from catalyst_spine.api import schemas
+from catalyst_spine.domain.enums import (
+    Capacity,
+    CardinalityOpenness,
+    EndOpenness,
+    ExclusivityState,
+    Freshness,
+    LifecycleStatus,
+    OccupancyStatus,
+    Predicate,
+    PublicationMode,
+    SelectionMethod,
+    StartOpenness,
+    TemporalKind,
+)
+from catalyst_spine.domain.temporal import (
+    Containment,
+    DatedInterval,
+    Observation,
+    TemporalError,
+    UnknownTime,
+)
+from catalyst_spine.infrastructure.db.models import (
+    Assertion,
+    AssertionEvidence,
+    DatasetState,
+    Derivation,
+    DerivationPremise,
+    Entity,
+    EntityAlias,
+    EvidenceRecord,
+    FactVersion,
+    PublicationFinding,
+    PublishedFact,
+    Seat,
+)
+
+#: The default and the ceiling for `limit`. A ceiling exists because an unbounded page is how
+#: a read becomes an outage on a dataset nobody has sized yet (SPEC §17.3 caps the graph
+#: slice for the same reason).
+DEFAULT_LIMIT = 50
+MAX_LIMIT = 200
+
+#: No staleness policy is configured in P0, so the only honest `Freshness` is `not_checked`.
+#: SPEC §6.2 returns freshness SEPARATELY from occupancy — "stale data does not prove
+#: removal" — and reporting `fresh` because nothing has been checked would be the inversion
+#: of that sentence. Stated once, here, so no handler invents a different answer.
+FRESHNESS = Freshness.NOT_CHECKED
+FRESHNESS_NOTE = (
+    "not_checked: no staleness policy is configured in P0, so no evidence record has been "
+    "assessed for age. This is the absence of a check, not a finding of freshness "
+    "(SPEC §6.2)."
+)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Rows — what the database holds
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True, slots=True)
+class DatasetHeader:
+    """The `dataset_state` row. Absent when the database has never been seeded."""
+
+    dataset_id: str
+    dataset_epoch: str
+    authoritative_revision: int
+
+
+@dataclass(frozen=True, slots=True)
+class SeatRow:
+    """`entities` joined to its constrained `seats` extension."""
+
+    seat_id: str
+    canonical_name: str
+    lifecycle_status: str
+    cardinality: int
+    cardinality_basis: str | None
+    cardinality_openness: str
+    selection_method: str
+
+
+@dataclass(frozen=True, slots=True)
+class TenureFactRow:
+    """One published `OCCUPIES` fact: person → seat, over an interval."""
+
+    fact_id: str
+    publication_id: str
+    publication_mode: str
+    revision: int
+    seat_id: str
+    seat_name: str
+    person_id: str
+    person_name: str
+    capacity: str | None
+    temporal_kind: str
+    valid_from: date | None
+    valid_to: date | None
+    end_openness: str | None
+    start_openness: str | None
+    exclusivity_state: str
+    exclusivity_note: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ObservationFactRow:
+    """One published `REPORTED_OCCUPANT` fact: a dated snapshot, never a tenure."""
+
+    fact_id: str
+    publication_id: str
+    publication_mode: str
+    seat_id: str
+    person_id: str
+    person_name: str
+    observed_on: date | None
+
+
+@dataclass(frozen=True, slots=True)
+class VacancyFactRow:
+    """One published `VACANCY_STATUS` fact: a literal occupancy status for a seat."""
+
+    fact_id: str
+    publication_id: str
+    publication_mode: str
+    seat_id: str
+    literal_value: str
+    temporal_kind: str
+    valid_from: date | None
+    valid_to: date | None
+    end_openness: str | None
+    start_openness: str | None
+    observed_on: date | None
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceRow:
+    """One `evidence_records` row, already associated with the fact it supports."""
+
+    fact_id: str
+    evidence_id: str
+    source_system_id: str
+    source_kind: str
+    source_url: str | None
+    retrieved_at: datetime
+    excerpt: str | None
+    content_sha256: str | None
+    artifact_ref: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class PersonRow:
+    person_id: str
+    person_name: str
+
+
+@dataclass(frozen=True, slots=True)
+class FindingRow:
+    finding_id: str
+    kind: str
+    assertion_id: str
+    detail: str
+    first_seen_revision: int
+    last_seen_revision: int
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The port
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+class SpineReads(Protocol):
+    """What a canonical read needs from storage.
+
+    A Protocol rather than a concrete class so the handlers can be exercised offline
+    against a stub. That is not test convenience for its own sake: the distinctions these
+    endpoints exist to preserve — sourced-vacant versus unknown, evaluated versus
+    unevaluated exclusivity — are properties of the MAPPING, and a test that needs a
+    container to assert one of them is a test that gets skipped.
+    """
+
+    def dataset(self) -> DatasetHeader | None: ...
+
+    def seats(self, *, after: str | None, limit: int) -> list[SeatRow]: ...
+
+    def seat(self, seat_id: str) -> SeatRow | None: ...
+
+    def aliases(self, entity_id: str) -> list[str]: ...
+
+    def tenure_facts_for_seats(self, seat_ids: Sequence[str]) -> list[TenureFactRow]: ...
+
+    def tenure_facts_for_people(self, person_ids: Sequence[str]) -> list[TenureFactRow]: ...
+
+    def observation_facts_for_seats(self, seat_ids: Sequence[str]) -> list[ObservationFactRow]: ...
+
+    def vacancy_facts_for_seats(self, seat_ids: Sequence[str]) -> list[VacancyFactRow]: ...
+
+    def evidence_for_facts(self, fact_ids: Sequence[str]) -> list[EvidenceRow]: ...
+
+    def published_officeholders(self, *, after: str | None, limit: int) -> list[PersonRow]: ...
+
+    def findings(self, *, after: tuple[int, str] | None, limit: int) -> list[FindingRow]: ...
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The PostgreSQL implementation
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def _capacity_column() -> ColumnElement[str | None]:
+    """`fact_versions.qualifiers->>'capacity'`.
+
+    A real column read rather than a Python-side dict lookup, so the value arrives already
+    typed as text-or-null and a missing qualifier is `None` instead of a `KeyError` on the
+    first fact somebody stored without it.
+    """
+    return func.jsonb_extract_path_text(FactVersion.qualifiers, "capacity")
+
+
+#: A `select()` whose column list is not worth spelling in a type. `Select` is variadic, so
+#: `Select[Any]` means "exactly one column of Any" and rejects a seven-column select; this
+#: says "any number of columns", which is what these private helpers actually return.
+type AnySelect = Select[*tuple[Any, ...]]
+
+
+#: The `fact_versions` columns every published-fact query selects, EXPLICITLY.
+#:
+#: `select(FactVersion)` would be shorter and it is WRONG HERE. This class holds a Core
+#: `Connection`, not an ORM `Session`, and Core execution expands a mapped class into its
+#: columns — so `row[0]` is the first COLUMN rather than the entity, and every attribute read
+#: off it fails or, worse, silently reads a neighbouring column. Measured: `row[0]` came back
+#: as the `publication_id` string. Naming the columns makes the row shape the query's own
+#: statement instead of a property of how it happens to be executed.
+_FACT_COLUMNS = (
+    FactVersion.fact_id,
+    FactVersion.publication_id,
+    FactVersion.publication_mode,
+    FactVersion.revision,
+    FactVersion.subject_id,
+    FactVersion.object_id,
+    FactVersion.literal_value,
+    FactVersion.temporal_kind,
+    FactVersion.valid_from,
+    FactVersion.valid_to,
+    FactVersion.end_openness,
+    FactVersion.start_openness,
+    FactVersion.observed_on,
+    FactVersion.exclusivity_state,
+    FactVersion.exclusivity_note,
+)
+
+
+class PostgresReads:
+    """`SpineReads` over one PostgreSQL connection. Reads only; opens no transaction of its own.
+
+    Every query is scoped by `dataset_id`. SPEC §17.3's isolation row requires that
+    "Demo/federal PG and graph data cannot mix", and a query that forgot the scope would
+    read a demo seat into a federal answer without failing anything.
+    """
+
+    def __init__(self, connection: Connection, dataset_id: str) -> None:
+        self._connection = connection
+        self._dataset_id = dataset_id
+
+    # ── published-fact plumbing ───────────────────────────────────────────────
+
+    def _published(self, predicate: Predicate) -> AnySelect:
+        """The published, live, institutional versions of one predicate's facts.
+
+        The three conditions are not interchangeable and all three are deliberate:
+        the pointer join (published at all), `NOT withdrawn` (defence in depth — see the
+        module docstring), and the institutional mode (P0 serves one view).
+        """
+        return (
+            select(*_FACT_COLUMNS)
+            .join(
+                PublishedFact,
+                (PublishedFact.publication_id == FactVersion.publication_id)
+                & (PublishedFact.dataset_id == FactVersion.dataset_id)
+                & (PublishedFact.fact_id == FactVersion.fact_id),
+            )
+            .where(
+                FactVersion.dataset_id == self._dataset_id,
+                FactVersion.predicate == predicate.value,
+                FactVersion.withdrawn.is_(False),
+                FactVersion.publication_mode == PublicationMode.INSTITUTIONAL.value,
+            )
+        )
+
+    # ── dataset ───────────────────────────────────────────────────────────────
+
+    def dataset(self) -> DatasetHeader | None:
+        row = self._connection.execute(
+            select(
+                DatasetState.dataset_id,
+                DatasetState.dataset_epoch,
+                DatasetState.revision,
+            ).where(DatasetState.dataset_id == self._dataset_id)
+        ).first()
+        if row is None:
+            return None
+        return DatasetHeader(
+            dataset_id=row.dataset_id,
+            dataset_epoch=row.dataset_epoch,
+            authoritative_revision=row.revision,
+        )
+
+    # ── seats ─────────────────────────────────────────────────────────────────
+
+    def _seat_select(self) -> AnySelect:
+        return (
+            select(
+                Entity.id.label("seat_id"),
+                Entity.canonical_name,
+                Entity.lifecycle_status,
+                Seat.cardinality,
+                Seat.cardinality_basis,
+                Seat.cardinality_openness,
+                Seat.selection_method,
+            )
+            .join(Seat, (Seat.id == Entity.id) & (Seat.dataset_id == Entity.dataset_id))
+            .where(Entity.dataset_id == self._dataset_id)
+        )
+
+    def seats(self, *, after: str | None, limit: int) -> list[SeatRow]:
+        statement = self._seat_select()
+        if after is not None:
+            statement = statement.where(Entity.id > after)
+        rows = self._connection.execute(statement.order_by(Entity.id).limit(limit)).all()
+        return [
+            SeatRow(
+                seat_id=r.seat_id,
+                canonical_name=r.canonical_name,
+                lifecycle_status=r.lifecycle_status,
+                cardinality=r.cardinality,
+                cardinality_basis=r.cardinality_basis,
+                cardinality_openness=r.cardinality_openness,
+                selection_method=r.selection_method,
+            )
+            for r in rows
+        ]
+
+    def seat(self, seat_id: str) -> SeatRow | None:
+        row = self._connection.execute(self._seat_select().where(Entity.id == seat_id)).first()
+        if row is None:
+            return None
+        return SeatRow(
+            seat_id=row.seat_id,
+            canonical_name=row.canonical_name,
+            lifecycle_status=row.lifecycle_status,
+            cardinality=row.cardinality,
+            cardinality_basis=row.cardinality_basis,
+            cardinality_openness=row.cardinality_openness,
+            selection_method=row.selection_method,
+        )
+
+    def aliases(self, entity_id: str) -> list[str]:
+        rows = self._connection.execute(
+            select(EntityAlias.alias)
+            .where(
+                EntityAlias.dataset_id == self._dataset_id,
+                EntityAlias.entity_id == entity_id,
+            )
+            .order_by(EntityAlias.alias)
+        ).all()
+        return [r.alias for r in rows]
+
+    # ── occupancy facts ───────────────────────────────────────────────────────
+
+    def _tenure_select(self) -> AnySelect:
+        person = Entity.__table__.alias("person")
+        seat = Entity.__table__.alias("seat_entity")
+        return (
+            self._published(Predicate.OCCUPIES)
+            .add_columns(
+                person.c.canonical_name.label("person_name"),
+                seat.c.canonical_name.label("seat_name"),
+                _capacity_column().label("capacity"),
+            )
+            .join(
+                person,
+                (person.c.id == FactVersion.subject_id)
+                & (person.c.dataset_id == FactVersion.dataset_id),
+            )
+            .join(
+                seat,
+                (seat.c.id == FactVersion.object_id)
+                & (seat.c.dataset_id == FactVersion.dataset_id),
+            )
+        )
+
+    def _tenure_rows(self, statement: AnySelect) -> list[TenureFactRow]:
+        rows = self._connection.execute(
+            statement.order_by(FactVersion.valid_from.desc().nullslast(), FactVersion.fact_id)
+        ).all()
+        out: list[TenureFactRow] = []
+        for row in rows:
+            # `object_id` is the seat: OCCUPIES is entity-valued per the predicate registry,
+            # and `exactly_one_of_object_or_literal` makes it non-null for this predicate. A
+            # row that somehow had neither is DROPPED rather than served with an empty seat
+            # id, because a tenure of no office is not a fact to publish.
+            if row.object_id is None:
+                continue
+            out.append(
+                TenureFactRow(
+                    fact_id=row.fact_id,
+                    publication_id=row.publication_id,
+                    publication_mode=row.publication_mode or "",
+                    revision=row.revision,
+                    seat_id=row.object_id,
+                    seat_name=row.seat_name,
+                    person_id=row.subject_id,
+                    person_name=row.person_name,
+                    capacity=row.capacity,
+                    temporal_kind=row.temporal_kind,
+                    valid_from=row.valid_from,
+                    valid_to=row.valid_to,
+                    end_openness=row.end_openness,
+                    start_openness=row.start_openness,
+                    exclusivity_state=row.exclusivity_state,
+                    exclusivity_note=row.exclusivity_note,
+                )
+            )
+        return out
+
+    def tenure_facts_for_seats(self, seat_ids: Sequence[str]) -> list[TenureFactRow]:
+        if not seat_ids:
+            return []
+        return self._tenure_rows(self._tenure_select().where(FactVersion.object_id.in_(seat_ids)))
+
+    def tenure_facts_for_people(self, person_ids: Sequence[str]) -> list[TenureFactRow]:
+        if not person_ids:
+            return []
+        return self._tenure_rows(
+            self._tenure_select().where(FactVersion.subject_id.in_(person_ids))
+        )
+
+    def observation_facts_for_seats(self, seat_ids: Sequence[str]) -> list[ObservationFactRow]:
+        if not seat_ids:
+            return []
+        person = Entity.__table__.alias("person")
+        statement = (
+            self._published(Predicate.REPORTED_OCCUPANT)
+            .add_columns(person.c.canonical_name.label("person_name"))
+            .join(
+                person,
+                (person.c.id == FactVersion.subject_id)
+                & (person.c.dataset_id == FactVersion.dataset_id),
+            )
+            .where(FactVersion.object_id.in_(seat_ids))
+            .order_by(FactVersion.observed_on.desc().nullslast(), FactVersion.fact_id)
+        )
+        rows = self._connection.execute(statement).all()
+        out: list[ObservationFactRow] = []
+        for row in rows:
+            if row.object_id is None:
+                continue
+            out.append(
+                ObservationFactRow(
+                    fact_id=row.fact_id,
+                    publication_id=row.publication_id,
+                    publication_mode=row.publication_mode or "",
+                    seat_id=row.object_id,
+                    person_id=row.subject_id,
+                    person_name=row.person_name,
+                    observed_on=row.observed_on,
+                )
+            )
+        return out
+
+    def vacancy_facts_for_seats(self, seat_ids: Sequence[str]) -> list[VacancyFactRow]:
+        if not seat_ids:
+            return []
+        statement = (
+            self._published(Predicate.VACANCY_STATUS)
+            .where(FactVersion.subject_id.in_(seat_ids))
+            .order_by(FactVersion.fact_id)
+        )
+        rows = self._connection.execute(statement).all()
+        return [
+            VacancyFactRow(
+                fact_id=row.fact_id,
+                publication_id=row.publication_id,
+                publication_mode=row.publication_mode or "",
+                seat_id=row.subject_id,
+                literal_value=row.literal_value or "",
+                temporal_kind=row.temporal_kind,
+                valid_from=row.valid_from,
+                valid_to=row.valid_to,
+                end_openness=row.end_openness,
+                start_openness=row.start_openness,
+                observed_on=row.observed_on,
+            )
+            for row in rows
+        ]
+
+    # ── evidence ──────────────────────────────────────────────────────────────
+
+    def evidence_for_facts(self, fact_ids: Sequence[str]) -> list[EvidenceRow]:
+        """The evidence behind each published fact, through its ELIGIBLE derivations.
+
+        The chain is `published fact → derivation → premise assertions → evidence`, and it
+        has to be the whole chain: `assertion_evidence` links evidence to ASSERTIONS, so a
+        shortcut from the fact to evidence does not exist in this schema. SPEC §5.5 is why
+        it is foreign keys rather than a JSONB list — "source lineage and assumptions
+        survive every propagation step", which a premise array could not guarantee.
+
+        `eligible` is filtered because a retracted support path is not support (SPEC §7.4).
+        `DISTINCT` because two eligible derivations may share a premise, and a reader
+        counting evidence must not see one record twice.
+        """
+        if not fact_ids:
+            return []
+        statement = (
+            select(
+                Derivation.fact_id.label("fact_id"),
+                EvidenceRecord.id.label("evidence_id"),
+                EvidenceRecord.source_system_id,
+                EvidenceRecord.source_kind,
+                EvidenceRecord.source_url,
+                EvidenceRecord.retrieved_at,
+                EvidenceRecord.excerpt,
+                EvidenceRecord.content_sha256,
+                EvidenceRecord.artifact_ref,
+            )
+            .join(DerivationPremise, DerivationPremise.derivation_id == Derivation.id)
+            .join(Assertion, Assertion.id == DerivationPremise.assertion_id)
+            .join(AssertionEvidence, AssertionEvidence.assertion_id == Assertion.id)
+            .join(EvidenceRecord, EvidenceRecord.id == AssertionEvidence.evidence_id)
+            .where(
+                Derivation.dataset_id == self._dataset_id,
+                Derivation.fact_id.in_(fact_ids),
+                Derivation.eligible.is_(True),
+            )
+            .distinct()
+            .order_by(Derivation.fact_id, EvidenceRecord.id)
+        )
+        rows = self._connection.execute(statement).all()
+        return [
+            EvidenceRow(
+                fact_id=r.fact_id,
+                evidence_id=r.evidence_id,
+                source_system_id=r.source_system_id,
+                source_kind=r.source_kind,
+                source_url=r.source_url,
+                retrieved_at=r.retrieved_at,
+                excerpt=r.excerpt,
+                content_sha256=r.content_sha256,
+                artifact_ref=r.artifact_ref,
+            )
+            for r in rows
+        ]
+
+    # ── officials ─────────────────────────────────────────────────────────────
+
+    def published_officeholders(self, *, after: str | None, limit: int) -> list[PersonRow]:
+        """People with at least one published `OCCUPIES` fact.
+
+        Membership is the published fact, not the entity type: a person row exists for
+        anyone named in any claim, and listing all of them as "officials" would present
+        unpublished and merely-observed people as officeholders.
+        """
+        occupied = self._published(Predicate.OCCUPIES).with_only_columns(FactVersion.subject_id)
+        statement = (
+            select(Entity.id.label("person_id"), Entity.canonical_name.label("person_name"))
+            .where(
+                Entity.dataset_id == self._dataset_id,
+                Entity.id.in_(occupied),
+            )
+            .order_by(Entity.id)
+            .limit(limit)
+        )
+        if after is not None:
+            statement = statement.where(Entity.id > after)
+        rows = self._connection.execute(statement).all()
+        return [PersonRow(person_id=r.person_id, person_name=r.person_name) for r in rows]
+
+    # ── findings ──────────────────────────────────────────────────────────────
+
+    def findings(self, *, after: tuple[int, str] | None, limit: int) -> list[FindingRow]:
+        """The review queue, OLDEST OUTSTANDING FIRST.
+
+        `first_seen_revision` ascending is the ordering the column exists for: "a finding
+        that has been outstanding for two hundred revisions is a different problem from one
+        raised by the command you just ran, and without the distinction a queue of a hundred
+        items offers no way in" (`models/meaning.py::PublicationFinding`).
+        """
+        statement = (
+            select(
+                PublicationFinding.finding_id,
+                PublicationFinding.kind,
+                PublicationFinding.assertion_id,
+                PublicationFinding.detail,
+                PublicationFinding.first_seen_revision,
+                PublicationFinding.last_seen_revision,
+            )
+            .where(PublicationFinding.dataset_id == self._dataset_id)
+            .order_by(PublicationFinding.first_seen_revision, PublicationFinding.finding_id)
+            .limit(limit)
+        )
+        if after is not None:
+            revision, finding_id = after
+            # Keyset on the composite sort key. A plain `>` on the revision alone would skip
+            # every remaining finding that shares the cursor's revision.
+            statement = statement.where(
+                (PublicationFinding.first_seen_revision > revision)
+                | (
+                    (PublicationFinding.first_seen_revision == revision)
+                    & (PublicationFinding.finding_id > finding_id)
+                )
+            )
+        rows = self._connection.execute(statement).all()
+        return [
+            FindingRow(
+                finding_id=r.finding_id,
+                kind=r.kind,
+                assertion_id=r.assertion_id,
+                detail=r.detail,
+                first_seen_revision=r.first_seen_revision,
+                last_seen_revision=r.last_seen_revision,
+            )
+            for r in rows
+        ]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Cursors
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+class CursorError(ValueError):
+    """A cursor that cannot be honoured. The caller turns this into a 409."""
+
+
+def encode_cursor(epoch: str | None, key: Sequence[object]) -> str:
+    """An opaque cursor that BINDS THE DATASET EPOCH.
+
+    SPEC §13.1: "Cursors bind dataset/epoch ... Reject/restart paging when the snapshot
+    changes." The epoch is inside the token rather than compared out of band, so a cursor
+    minted against a restored backup cannot be replayed against the live dataset and quietly
+    page across two incomparable histories.
+    """
+    payload = json.dumps({"e": epoch, "k": list(key)}, separators=(",", ":"), sort_keys=True)
+    return base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=")
+
+
+def decode_cursor(cursor: str, epoch: str | None) -> list[object]:
+    """The key inside a cursor, or `CursorError` if it does not belong to this snapshot."""
+    padded = cursor + "=" * (-len(cursor) % 4)
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode()).decode())
+    except (binascii.Error, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise CursorError(f"malformed cursor: {type(exc).__name__}") from exc
+    if not isinstance(payload, dict) or "k" not in payload or "e" not in payload:
+        raise CursorError("malformed cursor: not a cursor payload")
+    if payload["e"] != epoch:
+        raise CursorError(
+            "the dataset epoch changed since this cursor was issued; restart paging "
+            "(SPEC §13.1). Merging pages across epochs would compare revisions from "
+            "unrelated timelines."
+        )
+    key = payload["k"]
+    if not isinstance(key, list):
+        raise CursorError("malformed cursor: key is not a list")
+    return key
+
+
+def clamp_limit(limit: int) -> int:
+    return max(1, min(limit, MAX_LIMIT))
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Mapping — PURE. No connection, no clock, no settings.
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def provenance(
+    dataset_id: str, header: DatasetHeader | None, effective_on: date
+) -> schemas.CanonicalProvenance:
+    """ADR-0015 §7's canonical provenance.
+
+    `authoritative_revision` and `dataset_epoch` stay NULL when there is no `dataset_state`
+    row. "No revision was read" is not "revision 0", and collapsing them would make an
+    uninitialised database indistinguishable from a freshly migrated one.
+    """
+    return schemas.CanonicalProvenance(
+        store=schemas.StoreName.CANONICAL,
+        dataset_id=dataset_id,
+        dataset_epoch=header.dataset_epoch if header else None,
+        authoritative_revision=header.authoritative_revision if header else None,
+        effective_on=effective_on,
+    )
+
+
+def _enum_or_none[T: str](enum: type[T], value: str | None) -> T | None:
+    """Parse a stored value into its enum, or `None` if it is not a member.
+
+    `None` rather than a raise: these columns carry generated CHECK constraints, so a
+    non-member is unreachable through the schema — but a read endpoint that 500s on one bad
+    row hides every good row with it. Withholding one field is the recoverable failure.
+    """
+    if value is None:
+        return None
+    try:
+        return enum(value)
+    except ValueError:
+        return None
+
+
+def cardinality_of(row: SeatRow) -> schemas.SeatCardinality:
+    """ADR-0016 §3's three-valued cardinality, as a discriminated union.
+
+    THE `unknown` BRANCH SERVES NO COUNT. `seats.cardinality` is NOT NULL with a server
+    default of 1, so an unsourced seat carries a 1 that means nothing; emitting it is
+    ADR-0016 §3's named failure. The absence is structural, not a null.
+    """
+    openness = _enum_or_none(CardinalityOpenness, row.cardinality_openness)
+    if openness is CardinalityOpenness.FIXED and row.cardinality_basis is not None:
+        return schemas.SeatCardinalityFixed(
+            openness=CardinalityOpenness.FIXED,
+            count=row.cardinality,
+            basis=row.cardinality_basis,
+        )
+    if openness is CardinalityOpenness.FIXED_BASIS_UNRETRIEVED:
+        return schemas.SeatCardinalityBasisUnretrieved(
+            openness=CardinalityOpenness.FIXED_BASIS_UNRETRIEVED, count=row.cardinality
+        )
+    # `unknown`, and also the unreachable cases: a `fixed` row with no basis (refused by
+    # `fixed_cardinality_requires_a_retrieved_basis`) and an openness outside the enum
+    # (refused by its CHECK). Both degrade to "we cannot say how many", which withholds.
+    return schemas.SeatCardinalityUnknown(openness=CardinalityOpenness.UNKNOWN)
+
+
+def _known_count(cardinality: schemas.SeatCardinality) -> int | None:
+    """The count, when one was established. `None` for `unknown` — never 1 by default."""
+    if isinstance(cardinality, schemas.SeatCardinalityUnknown):
+        return None
+    return cardinality.count
+
+
+def _start_of(valid_from: date | None, start_openness: str | None) -> schemas.TenureStart:
+    """ADR-0009's start discriminator. An absent start always carries its reason."""
+    if valid_from is not None:
+        return schemas.TenureStartDated(kind="dated", on=valid_from)
+    openness = _enum_or_none(StartOpenness, start_openness) or StartOpenness.START_UNKNOWN
+    return schemas.TenureStartOpen(kind="open", openness=openness)
+
+
+def _end_of(valid_to: date | None, end_openness: str | None) -> schemas.TenureEnd:
+    """ADR-0009's end discriminator.
+
+    NEVER A SENTINEL. An open end is the absence of `valid_to` plus a stated reason; a
+    far-future date here would make every containment query downstream silently answer
+    "current", which is the trap the openness enum exists to close.
+
+    An unparseable openness degrades to `end_unknown`, the value that CANNOT support a
+    current tenure — so a corrupt discriminator withholds rather than granting currency.
+    """
+    if valid_to is not None:
+        return schemas.TenureEndDated(kind="dated", on=valid_to)
+    openness = _enum_or_none(EndOpenness, end_openness) or EndOpenness.END_UNKNOWN
+    return schemas.TenureEndOpen(kind="open", openness=openness)
+
+
+def exclusivity_of(state: str, note: str | None) -> schemas.Exclusivity:
+    """`ExclusivityState` as a discriminated union, with the note REQUIRED when unevaluated.
+
+    A missing note on a `not_evaluated` row is refused by the database
+    (`an_unevaluated_exclusivity_states_why`), so the fallback text here is unreachable
+    through the schema — but it exists rather than letting the model fail validation,
+    because the one thing that must not happen is this state being dropped or silently
+    rendered as an assurance.
+
+    An unparseable state degrades to `not_evaluated`: claiming an enforcement that was not
+    recorded is the one direction that cannot be allowed.
+    """
+    parsed = _enum_or_none(ExclusivityState, state)
+    if parsed is ExclusivityState.ENFORCED_BY_DATABASE:
+        return schemas.ExclusivityEnforcedByDatabase(state=ExclusivityState.ENFORCED_BY_DATABASE)
+    if parsed is ExclusivityState.ENFORCED_BY_APPLICATION:
+        return schemas.ExclusivityEnforcedByApplication(
+            state=ExclusivityState.ENFORCED_BY_APPLICATION
+        )
+    return schemas.ExclusivityNotEvaluated(
+        state=ExclusivityState.NOT_EVALUATED,
+        note=note
+        or (
+            "no reason was recorded alongside this unevaluated exclusivity check; treat it "
+            "as carrying no assurance"
+        ),
+    )
+
+
+def _extent(
+    temporal_kind: str,
+    valid_from: date | None,
+    valid_to: date | None,
+    end_openness: str | None,
+    start_openness: str | None,
+    observed_on: date | None,
+) -> DatedInterval | Observation | UnknownTime:
+    """Rebuild the domain temporal extent so the DOMAIN answers currency, not this module.
+
+    A `TemporalError` is caught and degraded to `UnknownTime`, whose `contains` is always
+    `UNKNOWN` and whose `supports_current_tenure` is always False. The database's temporal
+    CHECKs admit exactly the shapes these constructors accept, so this branch is unreachable
+    through the schema — and if it is ever reached, withholding is the only safe answer.
+    """
+    kind = _enum_or_none(TemporalKind, temporal_kind)
+    try:
+        if kind is TemporalKind.DATED_INTERVAL:
+            return DatedInterval(
+                valid_from=valid_from,
+                valid_to=valid_to,
+                end_openness=_enum_or_none(EndOpenness, end_openness),
+                start_openness=_enum_or_none(StartOpenness, start_openness),
+            )
+        if kind is TemporalKind.OBSERVED_ON and observed_on is not None:
+            return Observation(observed_on=observed_on)
+    except TemporalError:
+        return UnknownTime()
+    return UnknownTime()
+
+
+def tenure_fact(
+    row: TenureFactRow,
+    *,
+    effective_on: date,
+    evidence: Sequence[schemas.EvidenceSummary] = (),
+) -> schemas.TenureFact:
+    """One published tenure, with its coverage reported three-valued.
+
+    `covers_effective_on` and `supports_current_tenure` are BOTH served because they differ
+    exactly where it matters: an interval with `end_unknown` whose start has passed is
+    `UNKNOWN` for the first and False for the second. Serving only the boolean would lose
+    "we cannot say"; serving only the containment would lose "this cannot support a
+    published current tenure".
+    """
+    extent = _extent(
+        row.temporal_kind,
+        row.valid_from,
+        row.valid_to,
+        row.end_openness,
+        row.start_openness,
+        None,
+    )
+    return schemas.TenureFact(
+        fact_id=row.fact_id,
+        publication_id=row.publication_id,
+        publication_mode=_enum_or_none(PublicationMode, row.publication_mode)
+        or PublicationMode.INSTITUTIONAL,
+        revision=row.revision,
+        seat_id=row.seat_id,
+        seat_name=row.seat_name,
+        person_id=row.person_id,
+        person_name=row.person_name,
+        capacity=_enum_or_none(Capacity, row.capacity),
+        start=_start_of(row.valid_from, row.start_openness),
+        end=_end_of(row.valid_to, row.end_openness),
+        covers_effective_on=extent.contains(effective_on),
+        supports_current_tenure=extent.supports_current_tenure(effective_on),
+        exclusivity=exclusivity_of(row.exclusivity_state, row.exclusivity_note),
+        evidence=list(evidence),
+    )
+
+
+def observation_fact(
+    row: ObservationFactRow, *, evidence: Sequence[schemas.EvidenceSummary] = ()
+) -> schemas.ReportedOccupantFact | None:
+    """One published roster observation. `None` when the row carries no observation date.
+
+    A `REPORTED_OCCUPANT` fact without `observed_on` is refused by the predicate registry
+    (`OBSERVED_ON` only) and by the temporal CHECK, so this cannot happen — and if it did,
+    an observation with no date is not an observation and must not be served as one.
+    """
+    if row.observed_on is None:
+        return None
+    return schemas.ReportedOccupantFact(
+        fact_id=row.fact_id,
+        publication_id=row.publication_id,
+        publication_mode=_enum_or_none(PublicationMode, row.publication_mode)
+        or PublicationMode.INSTITUTIONAL,
+        seat_id=row.seat_id,
+        person_id=row.person_id,
+        person_name=row.person_name,
+        observed_on=row.observed_on,
+        evidence=list(evidence),
+    )
+
+
+def sourced_vacancy(
+    row: VacancyFactRow,
+    *,
+    effective_on: date,
+    evidence: Sequence[schemas.EvidenceSummary] = (),
+) -> schemas.SourcedVacancy:
+    extent = _extent(
+        row.temporal_kind,
+        row.valid_from,
+        row.valid_to,
+        row.end_openness,
+        row.start_openness,
+        row.observed_on,
+    )
+    dated = isinstance(extent, DatedInterval)
+    return schemas.SourcedVacancy(
+        fact_id=row.fact_id,
+        publication_id=row.publication_id,
+        publication_mode=_enum_or_none(PublicationMode, row.publication_mode)
+        or PublicationMode.INSTITUTIONAL,
+        status_asserted=_enum_or_none(OccupancyStatus, row.literal_value)
+        or OccupancyStatus.UNKNOWN,
+        start=_start_of(row.valid_from, row.start_openness) if dated else None,
+        end=_end_of(row.valid_to, row.end_openness) if dated else None,
+        observed_on=row.observed_on,
+        covers_effective_on=extent.contains(effective_on),
+        evidence=list(evidence),
+    )
+
+
+def evidence_summary(row: EvidenceRow) -> schemas.EvidenceSummary:
+    return schemas.EvidenceSummary(
+        evidence_id=row.evidence_id,
+        source_system_id=row.source_system_id,
+        source_kind=row.source_kind,
+        source_url=row.source_url,
+        retrieved_at=row.retrieved_at,
+        excerpt=row.excerpt,
+        content_sha256=row.content_sha256,
+        artifact_ref=row.artifact_ref,
+    )
+
+
+def group_evidence(rows: Iterable[EvidenceRow]) -> dict[str, list[schemas.EvidenceSummary]]:
+    grouped: dict[str, list[schemas.EvidenceSummary]] = {}
+    for row in rows:
+        grouped.setdefault(row.fact_id, []).append(evidence_summary(row))
+    return grouped
+
+
+@dataclass(frozen=True, slots=True)
+class SeatFacts:
+    """Everything published about one seat, already grouped. Input to the occupancy decision."""
+
+    tenures: list[schemas.TenureFact] = field(default_factory=list)
+    observations: list[schemas.ReportedOccupantFact] = field(default_factory=list)
+    vacancies: list[schemas.SourcedVacancy] = field(default_factory=list)
+
+
+#: Lifecycle statuses that say the OFFICE does not currently exist. A seat in one of these,
+#: with no published occupancy, is `inactive` rather than `unknown`: the absence is explained
+#: by a sourced lifecycle status, which is a different statement from "nobody has looked".
+_OFFICE_GONE = frozenset(
+    {LifecycleStatus.ABOLISHED, LifecycleStatus.INACTIVE, LifecycleStatus.SUPERSEDED}
+)
+
+#: Lifecycle statuses that say the office is not ESTABLISHED. ADR-0016 §2 leaves 24 referenced
+#: Seats `unresolved` because the organic statute was never retrieved, and SPEC §11.2 requires
+#: such an entity to be inspectable and NOT published. Occupancy of an unestablished office is
+#: not a question with an answer, so it reports `unknown` with that reason.
+_OFFICE_UNESTABLISHED = frozenset({LifecycleStatus.UNRESOLVED, LifecycleStatus.PROPOSED})
+
+
+def occupancy_of(row: SeatRow, facts: SeatFacts, *, effective_on: date) -> schemas.SeatOccupancy:
+    """SPEC §6.2's occupancy status. **THE LOAD-BEARING FUNCTION IN THIS MODULE.**
+
+    The rule it enforces, in SPEC §6.2's own words: *"No occupant record means `unknown`,
+    not `explicitly_vacant`. Expiration of the last known term does not prove nobody
+    subsequently filled the seat."* So there is exactly one route to `explicitly_vacant` —
+    a published `VACANCY_STATUS` fact whose extent COVERS `effective_on` — and the returned
+    model requires that fact to be attached. Every other way of having no occupant returns
+    `unknown` with a reason.
+
+    The order of the branches is the decision, so it is written out:
+
+    1. a current tenure AND a covering sourced vacancy → `disputed`. Two published facts
+       contradict; SPEC §5.5 forbids picking a winner by an undocumented rule.
+    2. more current SUBSTANTIVE occupants than an ESTABLISHED cardinality allows →
+       `disputed`. Against an `unknown` cardinality there is no derivable excess, so this
+       branch does not fire — ADR-0016 §3's "must be able to say so rather than defaulting
+       to 1 and silently throwing conflicts on its second occupant".
+    3. a current tenure → `occupied`.
+    4. a covering sourced vacancy → `explicitly_vacant`.
+    5. a dated observation at or before `effective_on` → `reported_occupied`, carrying the
+       observation and its date. Never promoted to a tenure (SPEC §6.1).
+    6. the office is gone per a sourced lifecycle status → `inactive`.
+    7. the office is not established → `unknown` / `seat_not_established`.
+    8. a published tenure neither covers nor excludes today → `unknown` /
+       `coverage_undetermined`.
+    9. published tenures exist and all definitively ended → `unknown` /
+       `last_known_tenure_ended`. **NOT vacant.**
+    10. nothing published at all → `unknown` / `no_published_occupancy_fact`.
+    """
+    lifecycle = _enum_or_none(LifecycleStatus, row.lifecycle_status)
+    cardinality = cardinality_of(row)
+
+    current = [t for t in facts.tenures if t.supports_current_tenure]
+    covering_vacancies = [
+        v
+        for v in facts.vacancies
+        if v.status_asserted is OccupancyStatus.EXPLICITLY_VACANT
+        and v.covers_effective_on is Containment.YES
+    ]
+
+    if current and covering_vacancies:
+        return schemas.OccupancyDisputed(
+            status=OccupancyStatus.DISPUTED,
+            detail=(
+                f"{len(current)} published tenure(s) support a current occupant while "
+                f"{len(covering_vacancies)} published vacancy statement(s) cover the same "
+                f"date. Both are kept with their evidence; resolution requires an explicit "
+                f"decision (SPEC §5.5)."
+            ),
+            occupants=current,
+            sourced_vacancies=covering_vacancies,
+        )
+
+    if current:
+        substantive = [t for t in current if t.capacity is Capacity.SUBSTANTIVE]
+        allowed = _known_count(cardinality)
+        if allowed is not None and len(substantive) > allowed:
+            return schemas.OccupancyDisputed(
+                status=OccupancyStatus.DISPUTED,
+                detail=(
+                    f"{len(substantive)} substantive occupants are published for a seat whose "
+                    f"established cardinality is {allowed}. Acting and delegated service are "
+                    f"excluded from this count (SPEC §3.3)."
+                ),
+                occupants=current,
+            )
+        return schemas.OccupancyOccupied(status=OccupancyStatus.OCCUPIED, occupants=current)
+
+    if covering_vacancies:
+        return schemas.OccupancyExplicitlyVacant(
+            status=OccupancyStatus.EXPLICITLY_VACANT, sourced_by=covering_vacancies
+        )
+
+    # Only observations made AT OR BEFORE the effective date. An observation dated later
+    # describes a day this read is not asking about, and admitting it would let a future-dated
+    # roster answer a question about today.
+    observed = [o for o in facts.observations if o.observed_on <= effective_on]
+    if observed:
+        return schemas.OccupancyReportedOccupied(
+            status=OccupancyStatus.REPORTED_OCCUPIED, observations=observed
+        )
+
+    if lifecycle in _OFFICE_GONE:
+        assert lifecycle is not None
+        return schemas.OccupancyInactive(
+            status=OccupancyStatus.INACTIVE,
+            lifecycle_status=lifecycle,
+            detail=(
+                f"The office itself is {lifecycle.value} per its recorded lifecycle status, "
+                f"so it has no current occupant to report."
+            ),
+        )
+
+    if lifecycle in _OFFICE_UNESTABLISHED:
+        assert lifecycle is not None
+        return schemas.OccupancyUnknown(
+            status=OccupancyStatus.UNKNOWN,
+            reason=schemas.UnknownOccupancyReason.SEAT_NOT_ESTABLISHED,
+            detail=(
+                f"The seat's lifecycle status is {lifecycle.value}: the office is referenced "
+                f"but its establishing instrument has not been retrieved (ADR-0016 §2), so "
+                f"occupancy is not yet a question with an answer. This is NOT a vacancy."
+            ),
+            prior_tenures=facts.tenures,
+        )
+
+    undetermined_tenures = [
+        t for t in facts.tenures if t.covers_effective_on is Containment.UNKNOWN
+    ]
+    undetermined_vacancies = [
+        v for v in facts.vacancies if v.covers_effective_on is Containment.UNKNOWN
+    ]
+    if undetermined_tenures or undetermined_vacancies:
+        return schemas.OccupancyUnknown(
+            status=OccupancyStatus.UNKNOWN,
+            reason=schemas.UnknownOccupancyReason.COVERAGE_UNDETERMINED,
+            detail=(
+                f"{len(undetermined_tenures)} published tenure(s) and "
+                f"{len(undetermined_vacancies)} vacancy statement(s) neither cover nor "
+                f"exclude the effective date — an open end recorded as end_unknown or "
+                f"ended_date_unrecorded, or a start that was never established. Undetermined "
+                f"is not vacant and not occupied."
+            ),
+            prior_tenures=facts.tenures,
+        )
+
+    if facts.tenures:
+        return schemas.OccupancyUnknown(
+            status=OccupancyStatus.UNKNOWN,
+            reason=schemas.UnknownOccupancyReason.LAST_KNOWN_TENURE_ENDED,
+            detail=(
+                f"{len(facts.tenures)} published tenure(s) all ended before the effective "
+                f"date. SPEC §6.2: expiration of the last known term does not prove nobody "
+                f"subsequently filled the seat, so this is unknown rather than vacant."
+            ),
+            prior_tenures=facts.tenures,
+        )
+
+    # Something IS published about this seat; none of it speaks to the effective date. Saying
+    # "nothing is published" here would be false about the record, and a reader who checked
+    # the record would stop trusting the status field.
+    if facts.vacancies or facts.observations:
+        return schemas.OccupancyUnknown(
+            status=OccupancyStatus.UNKNOWN,
+            reason=schemas.UnknownOccupancyReason.NO_FACT_COVERS_THE_EFFECTIVE_DATE,
+            detail=(
+                f"{len(facts.vacancies)} vacancy statement(s) and "
+                f"{len(facts.observations)} observation(s) are published for this seat, and "
+                f"none of them covers the effective date. The record is not silent; its "
+                f"coverage is."
+            ),
+        )
+
+    return schemas.OccupancyUnknown(
+        status=OccupancyStatus.UNKNOWN,
+        reason=schemas.UnknownOccupancyReason.NO_PUBLISHED_OCCUPANCY_FACT,
+        detail=(
+            "No published occupancy fact, roster observation or vacancy statement exists for "
+            "this seat. Nobody has established who holds it — which is not a finding that it "
+            "is empty."
+        ),
+    )
+
+
+def seat_summary(row: SeatRow, facts: SeatFacts, *, effective_on: date) -> schemas.SeatSummary:
+    return schemas.SeatSummary(
+        seat_id=row.seat_id,
+        canonical_name=row.canonical_name,
+        lifecycle_status=_enum_or_none(LifecycleStatus, row.lifecycle_status)
+        or LifecycleStatus.UNRESOLVED,
+        selection_method=_enum_or_none(SelectionMethod, row.selection_method)
+        or SelectionMethod.UNKNOWN,
+        cardinality=cardinality_of(row),
+        occupancy=occupancy_of(row, facts, effective_on=effective_on),
+        freshness=FRESHNESS,
+        freshness_note=FRESHNESS_NOTE,
+    )
+
+
+def seat_detail(
+    row: SeatRow, facts: SeatFacts, aliases: Sequence[str], *, effective_on: date
+) -> schemas.SeatDetail:
+    return schemas.SeatDetail(
+        seat_id=row.seat_id,
+        canonical_name=row.canonical_name,
+        aliases=list(aliases),
+        lifecycle_status=_enum_or_none(LifecycleStatus, row.lifecycle_status)
+        or LifecycleStatus.UNRESOLVED,
+        selection_method=_enum_or_none(SelectionMethod, row.selection_method)
+        or SelectionMethod.UNKNOWN,
+        cardinality=cardinality_of(row),
+        occupancy=occupancy_of(row, facts, effective_on=effective_on),
+        freshness=FRESHNESS,
+        freshness_note=FRESHNESS_NOTE,
+        published_tenures=facts.tenures,
+        reported_observations=facts.observations,
+        sourced_vacancies=facts.vacancies,
+    )
+
+
+def group_seat_facts(
+    seat_ids: Sequence[str],
+    tenures: Iterable[TenureFactRow],
+    observations: Iterable[ObservationFactRow],
+    vacancies: Iterable[VacancyFactRow],
+    evidence: Mapping[str, list[schemas.EvidenceSummary]],
+    *,
+    effective_on: date,
+) -> dict[str, SeatFacts]:
+    """Fold the per-seat facts into one bundle each, converting rows to models on the way."""
+    grouped: dict[str, SeatFacts] = {
+        seat_id: SeatFacts(tenures=[], observations=[], vacancies=[]) for seat_id in seat_ids
+    }
+    for row in tenures:
+        bundle = grouped.get(row.seat_id)
+        if bundle is not None:
+            bundle.tenures.append(
+                tenure_fact(row, effective_on=effective_on, evidence=evidence.get(row.fact_id, []))
+            )
+    for observation_row in observations:
+        bundle = grouped.get(observation_row.seat_id)
+        if bundle is None:
+            continue
+        model = observation_fact(
+            observation_row, evidence=evidence.get(observation_row.fact_id, [])
+        )
+        if model is not None:
+            bundle.observations.append(model)
+    for vacancy_row in vacancies:
+        bundle = grouped.get(vacancy_row.seat_id)
+        if bundle is not None:
+            bundle.vacancies.append(
+                sourced_vacancy(
+                    vacancy_row,
+                    effective_on=effective_on,
+                    evidence=evidence.get(vacancy_row.fact_id, []),
+                )
+            )
+    return grouped
+
+
+def finding_item(row: FindingRow, authoritative_revision: int | None) -> schemas.FindingItem:
+    """One queue entry, with its age in revisions.
+
+    `age_in_revisions` is NULL rather than 0 when the authoritative revision is unknown. An
+    uncomputable age must not render as "raised by the command you just ran", which is the
+    reading a 0 would get.
+    """
+    age = (
+        authoritative_revision - row.first_seen_revision
+        if authoritative_revision is not None
+        else None
+    )
+    return schemas.FindingItem(
+        finding_id=row.finding_id,
+        kind=row.kind,
+        assertion_id=row.assertion_id,
+        detail=row.detail,
+        first_seen_revision=row.first_seen_revision,
+        last_seen_revision=row.last_seen_revision,
+        age_in_revisions=age,
+    )
+
+
+__all__ = [
+    "DEFAULT_LIMIT",
+    "FRESHNESS",
+    "FRESHNESS_NOTE",
+    "MAX_LIMIT",
+    "CursorError",
+    "DatasetHeader",
+    "EvidenceRow",
+    "FindingRow",
+    "ObservationFactRow",
+    "PersonRow",
+    "PostgresReads",
+    "SeatFacts",
+    "SeatRow",
+    "SpineReads",
+    "TenureFactRow",
+    "VacancyFactRow",
+    "cardinality_of",
+    "clamp_limit",
+    "decode_cursor",
+    "encode_cursor",
+    "exclusivity_of",
+    "evidence_summary",
+    "finding_item",
+    "group_evidence",
+    "group_seat_facts",
+    "observation_fact",
+    "occupancy_of",
+    "provenance",
+    "seat_detail",
+    "seat_summary",
+    "sourced_vacancy",
+    "tenure_fact",
+]
