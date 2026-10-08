@@ -7,9 +7,17 @@ which is why there is no second task runner (ADR-0012).
 
 from __future__ import annotations
 
-from typing import NoReturn
+from typing import Annotated, NoReturn
 
 import typer
+
+# The closed vocabularies, imported at module scope because they are OPTION TYPES: Typer
+# builds each command's parameter list at decoration time, so a lazy import inside the
+# function body would be too late. `domain/enums.py` is pure — no driver, no I/O — so this
+# costs nothing at start-up, and it buys the one property a hand-rolled `--decision` string
+# could not have: an unknown value is refused by the CLI parser, before a connection is
+# opened, with the legal members listed.
+from catalyst_spine.domain.enums import ActorKind, DecisionKind, PublicationMode
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Catalyst Spine operations.")
 migrate_app = typer.Typer(no_args_is_help=True, help="Schema migrations.")
@@ -313,6 +321,202 @@ def intake(
         "§5.4: a submitter cannot assign itself acceptance — so none of this is published.",
         fg=typer.colors.YELLOW,
     )
+
+
+@app.command()
+def decide(
+    assertion_id: Annotated[str, typer.Argument(help="The assertion this decision is about.")],
+    decision: Annotated[
+        DecisionKind,
+        typer.Option("--decision", help="accept / reject / retract / supersede / defer."),
+    ],
+    reason: Annotated[
+        str, typer.Option("--reason", help="Why. Stored; a CHECK requires it to be non-empty.")
+    ],
+    actor: Annotated[
+        str, typer.Option("--actor", help="The principal deciding. SPEC §5.4 identifies it.")
+    ],
+    actor_kind: Annotated[
+        ActorKind, typer.Option("--actor-kind", help="human / policy_service / seed_import.")
+    ] = ActorKind.HUMAN,
+    mode: Annotated[
+        PublicationMode | None,
+        typer.Option("--mode", help="The mode an ACCEPT grants. Required for an accept."),
+    ] = None,
+    supersedes: Annotated[
+        str | None,
+        typer.Option("--supersedes", help="The decision id this one overrides, same assertion."),
+    ] = None,
+    policy_id: Annotated[
+        str | None, typer.Option("--policy-id", help="Required for --actor-kind policy_service.")
+    ] = None,
+    policy_version: Annotated[
+        str | None,
+        typer.Option("--policy-version", help="Required for --actor-kind policy_service."),
+    ] = None,
+    check: Annotated[
+        list[str] | None,
+        typer.Option("--check", help="`name=outcome`, repeatable. Only `pass` is a pass."),
+    ] = None,
+    expected_revision: Annotated[
+        int | None,
+        typer.Option("--expected-revision", help="Optimistic lock on the PostgreSQL revision."),
+    ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Validate the proposal and print its ids. No connection."),
+    ] = False,
+) -> None:
+    """Record a review decision — SPEC §5.4 — and publish what it makes publishable.
+
+    **THIS IS THE COMMAND THAT MAKES ANYTHING PUBLIC.** Intake lands every assertion
+    `pending` and says so; assessment is derived from decisions, publication publishes only
+    accepted facts, and the read API serves only published facts. Until a decision exists,
+    `published_facts` is empty by construction.
+
+    Publication is NOT a separate step to remember: `execute()` runs SPEC §9.2 step 4 between
+    the body and revision allocation, so an accept that makes a fact publishable publishes it
+    in the same transaction and the receipt carries the `publication_ids`.
+
+    APPEND-ONLY. There is no `spine decide --amend`. A changed mind is a NEW decision naming
+    the one it overrides: `--supersedes <decision-id>`. `review_decisions` is append-only by
+    trigger and the supersession DAG is the only reversal mechanism, because there is no total
+    order over decisions to resolve a contradiction by.
+
+    Re-running the SAME decision is a REPLAY: `command_id` is derived from the decision's own
+    content digest, so the original receipt comes back, no second row is written and no
+    revision is allocated.
+
+    `--check` records SPEC §5.4's policy checks and is NEVER supplied by default. A
+    `policy_service` accept needs `--check no_disqualifying_conflict=pass` to grant — the
+    reducer refuses to infer "no conflict" from an empty conflict table — and defaulting that
+    attestation would have this command assert a scan it never ran.
+    """
+    from catalyst_spine.application.review import (
+        DecisionProposal,
+        parse_checks,
+    )
+    from catalyst_spine.domain.commands import CommandRefused
+    from catalyst_spine.domain.publishability import PublishabilityRefused
+
+    try:
+        proposal = DecisionProposal(
+            assertion_id=assertion_id,
+            decision=decision,
+            decision_actor_id=actor,
+            actor_kind=actor_kind,
+            reason=reason,
+            publication_mode=mode,
+            supersedes_decision_id=supersedes,
+            policy_id=policy_id,
+            policy_version=policy_version,
+            checks=parse_checks(check or []),
+        )
+    except CommandRefused as exc:
+        typer.secho(f"✖ {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(1) from exc
+
+    typer.echo(f"assertion  {proposal.assertion_id}")
+    typer.echo(
+        f"decision   {proposal.decision.value}"
+        f"{'' if mode is None else f' at {mode.value}'}"
+        f" by {proposal.decision_actor_id} ({proposal.actor_kind.value})"
+    )
+    if proposal.supersedes_decision_id:
+        typer.echo(f"supersedes {proposal.supersedes_decision_id}")
+    for recorded in proposal.checks:
+        typer.echo(f"  check    {recorded.check} = {recorded.outcome}")
+
+    from catalyst_spine.settings import settings
+
+    typer.echo(f"decision id {proposal.identifier(dataset_id=settings.dataset_id)}")
+
+    if dry_run:
+        # Named for what it DID NOT do. The proposal's own refusals have run, but the two
+        # gates that need the database — the assertion must exist in this dataset, and SPEC
+        # §5.2's publishability gate on its stored `claim_kind` — have not, so this is not a
+        # prediction that the real run will succeed.
+        typer.echo("dry run    nothing written")
+        typer.secho(
+            "           the assertion's existence and its claim_kind's admissibility "
+            "(SPEC §5.2) are UNCHECKED here — both need the database.",
+            fg=typer.colors.YELLOW,
+        )
+        return
+
+    from sqlalchemy import text as sql_text
+
+    from catalyst_spine.application.command_boundary import execute_with_retry
+    from catalyst_spine.application.review import DecisionRun, envelope
+    from catalyst_spine.infrastructure.db.engine import EnginePurpose, create_spine_engine
+
+    engine = create_spine_engine(EnginePurpose.APPLICATION)
+    try:
+        with engine.connect() as probe:
+            row = probe.execute(
+                sql_text("SELECT dataset_epoch FROM dataset_state WHERE dataset_id = :d"),
+                {"d": settings.dataset_id},
+            ).one_or_none()
+        if row is None:
+            typer.secho(
+                f"✖ dataset {settings.dataset_id!r} is not initialised. Run "
+                f"`spine migrate postgres` first; minting an epoch is what makes a database "
+                f"a new lineage, so a command cannot do it.",
+                fg=typer.colors.RED,
+                err=True,
+            )
+            raise typer.Exit(1)
+
+        run = DecisionRun(proposal=proposal)
+        try:
+            outcome = execute_with_retry(
+                engine,
+                envelope(
+                    proposal,
+                    dataset_id=settings.dataset_id,
+                    dataset_epoch=str(row[0]),
+                    expected_revision=expected_revision,
+                ),
+                # SPEC §9.1: the actor comes from the authenticated context, never from a
+                # payload field. For a CLI invocation the authenticated context is the
+                # operator running it — `--actor` is how they name themselves to the
+                # operating system's session, and `DecisionRun.body` refuses to write unless
+                # this value and the one on the proposal agree.
+                actor_id=proposal.decision_actor_id,
+                body=run.body,
+            )
+        except (CommandRefused, PublishabilityRefused) as exc:
+            typer.secho(f"✖ {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(1) from exc
+    finally:
+        engine.dispose()
+
+    typer.echo(f"receipt    {outcome.receipt.commit_state.value} replayed={outcome.replayed}")
+    if outcome.receipt.committed_revision is not None:
+        typer.echo(f"revision   {outcome.receipt.committed_revision}")
+    if run.result is None:
+        typer.echo(
+            "written    nothing — this command had already been applied, so the body never "
+            "ran and the original receipt was returned verbatim"
+        )
+    elif not run.result.created:
+        typer.echo(
+            "written    nothing — this exact decision is already recorded under the same "
+            "content-derived id, so no second row and no revision"
+        )
+    else:
+        typer.echo("written    1 review decision")
+    typer.echo(f"published  {len(outcome.receipt.publication_ids)} fact version(s)")
+    for publication in outcome.receipt.publication_ids:
+        typer.echo(f"  {publication}")
+    if not outcome.receipt.publication_ids and outcome.receipt.commit_state.value != "no_op":
+        typer.secho(
+            "           the decision is recorded and NOTHING published. That is the "
+            "withholding default, not a failure: a non-accept publishes nothing by design, "
+            "and an accept withholds when a conflict is unresolved, when a recorded check "
+            "failed, or when a machine accept recorded no passing conflict scan.",
+            fg=typer.colors.YELLOW,
+        )
 
 
 @app.command()

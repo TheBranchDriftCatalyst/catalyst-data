@@ -214,7 +214,9 @@ from typing import Any, Final, assert_never
 
 from catalyst_spine.domain.commands import canonical_payload, payload_hash
 from catalyst_spine.domain.enums import (
+    ActorKind,
     ConflictKind,
+    DecisionKind,
     Predicate,
     PublicationMode,
     TemporalKind,
@@ -271,6 +273,13 @@ TENURE_SEGMENT: Final = "tenure"
 EVIDENCE_SEGMENT: Final = "evidence"
 ASSERTION_SEGMENT: Final = "assertion"
 
+#: `review_decisions.id`. The same argument as the two above, and the same table shape:
+#: append-only, no natural key. A random id makes recording one decision twice insert a
+#: second row that nothing reports — and because assessment is DERIVED from the standing
+#: set (SPEC §5.4), a duplicate accept is not harmless noise: it is a second standing
+#: decision that `assessment._candidate_accept` then has to choose a witness from.
+DECISION_SEGMENT: Final = "decision"
+
 #: Domain separation AND a version, in one field, hashed INSIDE every payload.
 #:
 #: Separation: without it, two identifier kinds whose payloads happened to coincide would
@@ -288,6 +297,7 @@ _CONFLICT_SCHEMA: Final = "conflict_id/1"
 _EVIDENCE_SCHEMA: Final = "evidence_id/1"
 _ASSERTION_SCHEMA: Final = "assertion_id/1"
 _TENURE_SCHEMA: Final = "tenure_id/1"
+_DECISION_SCHEMA: Final = "decision_id/1"
 
 
 class FactIdentityError(ValueError):
@@ -1156,6 +1166,132 @@ def assertion_id(
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# 8. decision_id — one review decision's identity
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def canonical_decision_payload(
+    *,
+    dataset_id: str,
+    assertion_id: str,
+    decision: str,
+    decision_actor_id: str,
+    actor_kind: str,
+    reason: str,
+    publication_mode: str | None,
+    supersedes_decision_id: str | None,
+    policy_id: str | None,
+    policy_version: str | None,
+    checks: Iterable[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """The payload a `review_decisions.id` is the digest of — everything the decision SAYS.
+
+    CONTENT-DERIVED FOR THE SAME REASON `assertion_id` IS, and the table is the same shape:
+    `review_decisions` is append-only with no natural key, so a random id makes recording
+    the same decision twice insert a second row that nothing reports. A content-derived id
+    turns "already decided" into a primary-key the writer already holds, so the second
+    attempt is a SELECT that finds the row rather than a judgement about whether two rows
+    mean the same thing.
+
+    `decision_actor_id` IS hashed, and it has to be. SPEC §5.4 recognises the principal as
+    part of the decision — "Human acceptance identifies the human principal" — so two
+    reviewers independently accepting one assertion are TWO decisions, not one recorded
+    twice. Omitting the actor would collapse them onto a single id and the second reviewer's
+    decision would silently never exist. (The actor still reaches this function from the
+    authenticated context rather than from a submitted field; `CommandEnvelope` has no actor
+    field at all, which is SPEC §9.1's rule, and `application/review.py` cross-checks the two
+    before it writes.)
+
+    `reason` IS hashed. A decision's stated reason is part of what it says — the schema
+    requires one (`a_decision_states_its_reason`) — and two accepts of one assertion for
+    different recorded reasons are two decisions. The alternative, hashing only the
+    disposition, would let a second recording silently keep the first reason while claiming
+    to be the new decision.
+
+    NOT HASHED, deliberately, and each omission is load-bearing:
+
+    - **`recorded_at`.** It is provenance — SPEC §7.2: "Run timestamps are provenance, not
+      semantic identity" — and hashing it would mint a new id on every re-record, which is
+      the exact duplication this function exists to prevent. It is also why the column's
+      value may be read from the clock: it can never move an id.
+    - **`revision`.** Same argument, and worse: the revision is allocated AFTER the body
+      runs (SPEC §9.2 step 5), so an id that depended on it could not be computed by the
+      writer that needs it.
+    - **`assessment`.** There is no such column and there must not be. SPEC §5.4: assessment
+      "is derived from append-only decisions plus explicit conflict handling", so a payload
+      field here would be a submitter grading its own claim — and the keyword-only signature
+      means a caller cannot smuggle one in positionally either.
+
+    `checks` arrives in the SHAPE IT IS STORED IN — `{"check": <name>, "outcome": <string>}`,
+    SPEC's own fixture shape from `examples/policy-assessment.json`, which
+    `application/publication.py::_checks` is the authoritative reader of. Hashing the stored
+    shape rather than a reduced one means the digest covers the bytes the column holds, so a
+    decision cannot be re-recorded with the same id and different recorded checks.
+    """
+    return {
+        "id_kind": _DECISION_SCHEMA,
+        "dataset_id": _required(dataset_id, "dataset_id"),
+        "assertion_id": _required(assertion_id, "assertion_id"),
+        "decision": _member(DecisionKind, decision, "decision"),
+        "decision_actor_id": _required(decision_actor_id, "decision_actor_id"),
+        "actor_kind": _member(ActorKind, actor_kind, "actor_kind"),
+        "reason": _required(reason, "reason"),
+        # `None` is written out rather than omitted. `canonical_payload` hashes an explicit
+        # JSON null differently from an absent key on purpose (POSTGRES_PROJECTION.md §2),
+        # and here the distinction is real: a decision that grants no publication mode is
+        # not a decision that forgot to state one.
+        "publication_mode": (
+            None
+            if publication_mode is None
+            else _member(PublicationMode, publication_mode, "publication_mode")
+        ),
+        "supersedes_decision_id": (
+            None
+            if supersedes_decision_id is None
+            else _required(supersedes_decision_id, "supersedes_decision_id")
+        ),
+        "policy_id": None if policy_id is None else _required(policy_id, "policy_id"),
+        "policy_version": (
+            None if policy_version is None else _required(policy_version, "policy_version")
+        ),
+        "checks": [_plain(entry) for entry in checks],
+    }
+
+
+def decision_id(
+    *,
+    dataset_id: str,
+    assertion_id: str,
+    decision: str,
+    decision_actor_id: str,
+    actor_kind: str,
+    reason: str,
+    publication_mode: str | None,
+    supersedes_decision_id: str | None,
+    policy_id: str | None,
+    policy_version: str | None,
+    checks: Iterable[Mapping[str, Any]],
+) -> str:
+    """One review decision's identity. See `canonical_decision_payload`."""
+    return _content_id(
+        DECISION_SEGMENT,
+        canonical_decision_payload(
+            dataset_id=dataset_id,
+            assertion_id=assertion_id,
+            decision=decision,
+            decision_actor_id=decision_actor_id,
+            actor_kind=actor_kind,
+            reason=reason,
+            publication_mode=publication_mode,
+            supersedes_decision_id=supersedes_decision_id,
+            policy_id=policy_id,
+            policy_version=policy_version,
+            checks=checks,
+        ),
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Verification helper
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -1178,6 +1314,7 @@ CONTENT_ID_SEGMENTS: Final = (
     TENURE_SEGMENT,
     EVIDENCE_SEGMENT,
     ASSERTION_SEGMENT,
+    DECISION_SEGMENT,
 )
 
 
