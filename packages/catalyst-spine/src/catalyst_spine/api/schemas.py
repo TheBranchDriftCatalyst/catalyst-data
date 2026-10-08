@@ -685,6 +685,105 @@ class Official(CanonicalModel):
     holdings: list[TenureFact] = Field(min_length=1)
 
 
+# ── Organizations and reported membership ─────────────────────────────────────
+
+
+class OrganizationEstablished(CanonicalModel):
+    """The organization's existence is backed by a retrieved establishing instrument."""
+
+    state: Literal["established"] = "established"
+    lifecycle_status: LifecycleStatus
+
+
+class OrganizationUnestablished(CanonicalModel):
+    """NO establishing instrument was retrieved for this organization.
+
+    The 49 committees ingested from `congress-legislators` are all in this state. A public
+    dataset naming a committee is not the instrument that created it, and `SEAT_OF`-class
+    predicates require constitution/statute/EO/regulation evidence a roster cannot supply —
+    so the spine knows the committee is REPORTED and does not know it is ESTABLISHED.
+
+    This is its own union member rather than a nullable field for the same reason
+    `ExclusivityNotEvaluated` is: **"reported and never checked" must not be
+    byte-indistinguishable from "checked and established"**. A reader who sees a populated
+    roster will otherwise take the committee's existence as settled, which is the absence
+    granting a fact that the whole schema exists to prevent.
+    """
+
+    state: Literal["unestablished"] = "unestablished"
+    lifecycle_status: LifecycleStatus
+    note: str = Field(
+        min_length=1,
+        description=(
+            "Why the organization is not established — mirrors the database's own "
+            "`an_unevaluated_exclusivity_states_why` discipline: an absence must say why."
+        ),
+    )
+
+
+OrganizationEstablishment = Annotated[
+    OrganizationEstablished | OrganizationUnestablished,
+    Field(discriminator="state"),
+]
+
+
+class ReportedMembership(CanonicalModel):
+    """One published REPORTED_MEMBER_OF fact: a DATED OBSERVATION, never a tenure.
+
+    The same shape and the same reason as `ReportedOccupantFact`. A roster states who was
+    listed on a date; it cannot establish when the person joined, and it carries no end at
+    all — so there is `observed_on` and no interval, and no `supports_current_tenure`,
+    because there is no interval for that question to be asked of.
+
+    **A person's ABSENCE from a later roster is not a departure.** It is a roster that does
+    not mention them, which has many causes — the member left, the committee was
+    reconstituted, the file was trimmed, our fetch failed. Nothing here may be read as an
+    ending, and the API serves no field that could be.
+    """
+
+    fact_id: str
+    publication_id: str
+    publication_mode: PublicationMode
+    organization_id: str
+    person_id: str
+    person_name: str
+    observed_on: date
+    evidence: list[EvidenceSummary] = Field(default_factory=list)
+
+
+class OrganizationSummary(CanonicalModel):
+    """One organization, as the list view sees it."""
+
+    organization_id: str
+    canonical_name: str
+    establishment: OrganizationEstablishment
+    observed_member_count: int = Field(
+        ge=0,
+        description=(
+            "How many membership observations THE SPINE HOLDS — not the organization's "
+            "size. Nothing retrieved so far states a committee's full roster, so this is a "
+            "count of what we have seen and never a claim of completeness. A reader must "
+            "not infer that a committee with 12 observations has 12 members."
+        ),
+    )
+    freshness: Freshness
+    freshness_note: str
+
+
+class OrganizationDetail(CanonicalModel):
+    """One organization in full: its establishment state and every membership observed."""
+
+    organization_id: str
+    canonical_name: str
+    aliases: list[str] = Field(default_factory=list)
+    establishment: OrganizationEstablishment
+    observed_member_count: int = Field(ge=0)
+    freshness: Freshness
+    freshness_note: str
+    #: EVERY published REPORTED_MEMBER_OF fact naming this organization, with its evidence.
+    reported_members: list[ReportedMembership] = Field(default_factory=list)
+
+
 # ── Findings — the review queue ───────────────────────────────────────────────
 
 
@@ -742,6 +841,10 @@ class OfficialPage(Page):
     items: list[Official] = Field(default_factory=list)
 
 
+class OrganizationPage(Page):
+    items: list[OrganizationSummary] = Field(default_factory=list)
+
+
 class FindingPage(Page):
     items: list[FindingItem] = Field(default_factory=list)
 
@@ -761,6 +864,20 @@ class SourcedSeatDetail(CanonicalModel):
     """`GET /v1/seats/{seat_id}`."""
 
     data: SeatDetail
+    provenance: CanonicalProvenance
+
+
+class SourcedOrganizationPage(CanonicalModel):
+    """`GET /v1/organizations`."""
+
+    data: OrganizationPage
+    provenance: CanonicalProvenance
+
+
+class SourcedOrganizationDetail(CanonicalModel):
+    """`GET /v1/organizations/{organization_id}`."""
+
+    data: OrganizationDetail
     provenance: CanonicalProvenance
 
 

@@ -52,6 +52,7 @@ from catalyst_spine.domain.enums import (
     Capacity,
     CardinalityOpenness,
     EndOpenness,
+    EntityType,
     ExclusivityState,
     Freshness,
     LifecycleStatus,
@@ -197,6 +198,34 @@ class EvidenceRow:
 
 
 @dataclass(frozen=True, slots=True)
+class OrganizationRow:
+    """One `entities` row of type `organization`.
+
+    `lifecycle_status` is carried rather than filtered on, because an organization the
+    spine has NOT established is still one it has heard of, and SPEC §11.2 requires such
+    an entity to be inspectable. Hiding it would make the absence of an establishing
+    instrument look like the absence of the committee.
+    """
+
+    organization_id: str
+    canonical_name: str
+    lifecycle_status: str
+
+
+@dataclass(frozen=True, slots=True)
+class MembershipFactRow:
+    """One published `REPORTED_MEMBER_OF` fact: a dated snapshot, never a tenure."""
+
+    fact_id: str
+    publication_id: str
+    publication_mode: str
+    organization_id: str
+    person_id: str
+    person_name: str
+    observed_on: date | None
+
+
+@dataclass(frozen=True, slots=True)
 class PersonRow:
     person_id: str
     person_name: str
@@ -246,6 +275,14 @@ class SpineReads(Protocol):
     def evidence_for_facts(self, fact_ids: Sequence[str]) -> list[EvidenceRow]: ...
 
     def published_officeholders(self, *, after: str | None, limit: int) -> list[PersonRow]: ...
+
+    def organizations(self, *, after: str | None, limit: int) -> list[OrganizationRow]: ...
+
+    def organization(self, organization_id: str) -> OrganizationRow | None: ...
+
+    def membership_facts_for_organizations(
+        self, organization_ids: Sequence[str]
+    ) -> list[MembershipFactRow]: ...
 
     def findings(self, *, after: tuple[int, str] | None, limit: int) -> list[FindingRow]: ...
 
@@ -401,6 +438,77 @@ class PostgresReads:
             cardinality_openness=row.cardinality_openness,
             selection_method=row.selection_method,
         )
+
+    def _organization_select(self) -> AnySelect:
+        return select(
+            Entity.id.label("organization_id"),
+            Entity.canonical_name,
+            Entity.lifecycle_status,
+        ).where(
+            (Entity.dataset_id == self._dataset_id)
+            & (Entity.entity_type == EntityType.ORGANIZATION.value)
+        )
+
+    def organizations(self, *, after: str | None, limit: int) -> list[OrganizationRow]:
+        statement = self._organization_select()
+        if after is not None:
+            statement = statement.where(Entity.id > after)
+        rows = self._connection.execute(statement.order_by(Entity.id).limit(limit)).all()
+        return [
+            OrganizationRow(
+                organization_id=r.organization_id,
+                canonical_name=r.canonical_name,
+                lifecycle_status=r.lifecycle_status,
+            )
+            for r in rows
+        ]
+
+    def organization(self, organization_id: str) -> OrganizationRow | None:
+        row = self._connection.execute(
+            self._organization_select().where(Entity.id == organization_id)
+        ).first()
+        if row is None:
+            return None
+        return OrganizationRow(
+            organization_id=row.organization_id,
+            canonical_name=row.canonical_name,
+            lifecycle_status=row.lifecycle_status,
+        )
+
+    def membership_facts_for_organizations(
+        self, organization_ids: Sequence[str]
+    ) -> list[MembershipFactRow]:
+        if not organization_ids:
+            return []
+        person = Entity.__table__.alias("person")
+        statement = (
+            self._published(Predicate.REPORTED_MEMBER_OF)
+            .add_columns(person.c.canonical_name.label("person_name"))
+            .join(
+                person,
+                (person.c.id == FactVersion.subject_id)
+                & (person.c.dataset_id == FactVersion.dataset_id),
+            )
+            .where(FactVersion.object_id.in_(organization_ids))
+            .order_by(FactVersion.observed_on.desc().nullslast(), FactVersion.fact_id)
+        )
+        rows = self._connection.execute(statement).all()
+        out: list[MembershipFactRow] = []
+        for row in rows:
+            if row.object_id is None:
+                continue
+            out.append(
+                MembershipFactRow(
+                    fact_id=row.fact_id,
+                    publication_id=row.publication_id,
+                    publication_mode=row.publication_mode or "",
+                    organization_id=row.object_id,
+                    person_id=row.subject_id,
+                    person_name=row.person_name,
+                    observed_on=row.observed_on,
+                )
+            )
+        return out
 
     def aliases(self, entity_id: str) -> list[str]:
         rows = self._connection.execute(
@@ -1172,6 +1280,113 @@ def occupancy_of(row: SeatRow, facts: SeatFacts, *, effective_on: date) -> schem
             "is empty."
         ),
     )
+
+
+def establishment_of(row: OrganizationRow) -> schemas.OrganizationEstablishment:
+    """Whether an establishing instrument was ever retrieved for this organization.
+
+    REPORTED AND ESTABLISHED ARE DIFFERENT FACTS, and this is the function that keeps them
+    apart. `congress-legislators` names 49 committees; a public dataset naming a committee
+    is not the instrument that created it, so every one of them lands `unresolved` and
+    this returns the unestablished member WITH A REASON.
+
+    The hazard it exists to prevent is specific: a reader looking at a committee with
+    twelve observed members will take its existence as settled unless the response says
+    otherwise, and a populated roster is exactly the kind of evidence that feels like
+    confirmation. The roster confirms that people were LISTED. It says nothing about
+    whether the committee was ever constituted, and the API must not let one stand in for
+    the other.
+    """
+    status = _enum_or_none(LifecycleStatus, row.lifecycle_status)
+    if status is None:
+        return schemas.OrganizationUnestablished(
+            lifecycle_status=LifecycleStatus.UNRESOLVED,
+            note=(
+                f"the stored lifecycle status {row.lifecycle_status!r} is not one this "
+                f"build recognises, so whether the organization is established is unknown"
+            ),
+        )
+    if status in _OFFICE_UNESTABLISHED:
+        return schemas.OrganizationUnestablished(
+            lifecycle_status=status,
+            note=(
+                "no establishing instrument has been retrieved for this organization. It "
+                "is REPORTED by a source, not established by one — a public dataset naming "
+                "a body is not the statute, order or rule that created it."
+            ),
+        )
+    return schemas.OrganizationEstablished(lifecycle_status=status)
+
+
+def reported_membership(
+    row: MembershipFactRow, evidence: Sequence[schemas.EvidenceSummary] = ()
+) -> schemas.ReportedMembership | None:
+    """One membership observation, or None when it has no date to be an observation ON.
+
+    Returns None rather than substituting a date. `REPORTED_MEMBER_OF` admits only
+    `observed_on`, so a published fact reaching here without one is a defect upstream, and
+    the one thing this must not do is invent the retrieval date to fill the hole — that
+    would silently re-date the claim, which is the SPEC §5.1 error the four separate date
+    fields exist to prevent.
+    """
+    if row.observed_on is None:
+        return None
+    mode = _enum_or_none(PublicationMode, row.publication_mode)
+    if mode is None:
+        return None
+    return schemas.ReportedMembership(
+        fact_id=row.fact_id,
+        publication_id=row.publication_id,
+        publication_mode=mode,
+        organization_id=row.organization_id,
+        person_id=row.person_id,
+        person_name=row.person_name,
+        observed_on=row.observed_on,
+        evidence=list(evidence),
+    )
+
+
+def organization_summary(
+    row: OrganizationRow, memberships: Sequence[schemas.ReportedMembership]
+) -> schemas.OrganizationSummary:
+    return schemas.OrganizationSummary(
+        organization_id=row.organization_id,
+        canonical_name=row.canonical_name,
+        establishment=establishment_of(row),
+        observed_member_count=len(memberships),
+        freshness=FRESHNESS,
+        freshness_note=FRESHNESS_NOTE,
+    )
+
+
+def organization_detail(
+    row: OrganizationRow,
+    memberships: Sequence[schemas.ReportedMembership],
+    aliases: Sequence[str],
+) -> schemas.OrganizationDetail:
+    return schemas.OrganizationDetail(
+        organization_id=row.organization_id,
+        canonical_name=row.canonical_name,
+        aliases=list(aliases),
+        establishment=establishment_of(row),
+        observed_member_count=len(memberships),
+        freshness=FRESHNESS,
+        freshness_note=FRESHNESS_NOTE,
+        reported_members=list(memberships),
+    )
+
+
+def group_memberships(
+    rows: Iterable[MembershipFactRow], evidence: Mapping[str, list[schemas.EvidenceSummary]]
+) -> dict[str, list[schemas.ReportedMembership]]:
+    """Membership observations by organization id, dropping any that cannot be dated."""
+    out: dict[str, list[schemas.ReportedMembership]] = {}
+    for row in rows:
+        mapped = reported_membership(row, evidence.get(row.fact_id, []))
+        if mapped is None:
+            continue
+        out.setdefault(row.organization_id, []).append(mapped)
+    return out
 
 
 def seat_summary(row: SeatRow, facts: SeatFacts, *, effective_on: date) -> schemas.SeatSummary:

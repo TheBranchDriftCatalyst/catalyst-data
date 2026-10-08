@@ -43,6 +43,8 @@ import {
   type Exclusivity,
   type FindingItem,
   type Official,
+  type OrganizationEstablishment,
+  type OrganizationSummary,
   type SeatCardinality,
   type SeatOccupancy,
   type SeatSummary,
@@ -53,6 +55,7 @@ import {
 } from "../api/client";
 import {
   readFindings,
+  readOrganizations,
   readOfficials,
   readSeats,
   type Page,
@@ -127,6 +130,25 @@ function occupancyView(occupancy: SeatOccupancy): StatusView {
       };
     default:
       return unhandled(occupancy);
+  }
+}
+
+function establishmentView(establishment: OrganizationEstablishment): StatusView {
+  switch (establishment.state) {
+    case "established":
+      return {
+        glyph: "\u25c6",
+        word: "established",
+        meaning: "an establishing instrument was retrieved for this organization.",
+      };
+    case "unestablished":
+      return {
+        glyph: "!",
+        word: "NOT established",
+        meaning: establishment.note,
+      };
+    default:
+      return unhandled(establishment);
   }
 }
 
@@ -214,12 +236,16 @@ type Loaded<T> = ReadResult<T> | null;
 export function SpineHome({ client, host }: { client: SpineClient; host: ModuleHost }) {
   const [seats, setSeats] = useState<Loaded<Page<SeatSummary>>>(null);
   const [officials, setOfficials] = useState<Loaded<Page<Official>>>(null);
+  const [organizations, setOrganizations] = useState<Loaded<Page<OrganizationSummary>>>(null);
   const [findings, setFindings] = useState<Loaded<Page<FindingItem>>>(null);
 
   const load = useCallback(() => {
     let cancelled = false;
     void readSeats(client, { limit: PAGE_LIMIT }).then((r) => !cancelled && setSeats(r));
     void readOfficials(client, { limit: PAGE_LIMIT }).then((r) => !cancelled && setOfficials(r));
+    void readOrganizations(client, { limit: PAGE_LIMIT }).then(
+      (r) => !cancelled && setOrganizations(r),
+    );
     void readFindings(client, { limit: PAGE_LIMIT }).then((r) => !cancelled && setFindings(r));
     return () => {
       cancelled = true;
@@ -253,6 +279,14 @@ export function SpineHome({ client, host }: { client: SpineClient; host: ModuleH
         empty="No person has a published OCCUPIES fact in this dataset. People named only by a roster observation are deliberately absent: an observation cannot establish a tenure (SPEC §6.1)."
       >
         {(page) => <OfficialTable page={page} />}
+      </Resulting>
+
+      <h3 style={S.h3}>Organizations</h3>
+      <Resulting
+        result={organizations}
+        empty="This dataset contains no organization rows. That is an absence of data, not a finding that no such bodies exist."
+      >
+        {(page) => <OrganizationTable page={page} />}
       </Resulting>
 
       <h3 style={S.h3}>Review queue — oldest outstanding first</h3>
@@ -549,6 +583,54 @@ function OfficialTable({ page }: { page: Page<Official> }) {
             </td>
           </tr>
         ))}
+      </tbody>
+    </table>
+  );
+}
+
+function OrganizationTable({ page }: { page: Page<OrganizationSummary> }) {
+  return (
+    <table style={S.table}>
+      <caption style={S.caption}>
+        {page.returned} organization(s). The count is of membership OBSERVATIONS held, not of
+        members — no source retrieved so far states a body&rsquo;s full roster.
+      </caption>
+      <thead>
+        <tr>
+          <th style={S.th} scope="col">
+            Organization
+          </th>
+          <th style={S.th} scope="col">
+            Establishment
+          </th>
+          <th style={S.th} scope="col">
+            Memberships observed
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {page.items.map((organization) => {
+          const establishment = establishmentView(organization.establishment);
+          return (
+            <tr key={organization.organization_id}>
+              <td style={S.td}>
+                {organization.canonical_name}
+                <div style={S.sub}>
+                  <code>{organization.organization_id}</code>
+                </div>
+              </td>
+              <td style={S.td}>
+                <span aria-hidden>{establishment.glyph} </span>
+                {establishment.word}
+                <div style={S.sub}>{establishment.meaning}</div>
+              </td>
+              <td style={S.td}>
+                {organization.observed_member_count}
+                <div style={S.sub}>observed, not the roster size</div>
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

@@ -56,6 +56,7 @@ from catalyst_spine.api.schemas import (
     LiveResponse,
     Official,
     OfficialPage,
+    OrganizationPage,
     PostgresProbe,
     ProjectionState,
     ProjectionStatus,
@@ -64,6 +65,8 @@ from catalyst_spine.api.schemas import (
     SeatPage,
     SourcedFindingPage,
     SourcedOfficialPage,
+    SourcedOrganizationDetail,
+    SourcedOrganizationPage,
     SourcedSeatDetail,
     SourcedSeatPage,
 )
@@ -464,6 +467,113 @@ async def list_officials(
                 epoch, [person_ids[-1]] if person_ids else [], len(people), limit
             ),
         ),
+        provenance=reads.provenance(settings.dataset_id, header, effective_on),
+    )
+
+
+@app.get(
+    "/v1/organizations",
+    tags=["canonical"],
+    response_model=SourcedOrganizationPage,
+    responses=_READ_RESPONSES,
+)
+async def list_organizations(
+    store: ReadStore,
+    limit: Annotated[int, Query(ge=1, le=reads.MAX_LIMIT)] = reads.DEFAULT_LIMIT,
+    cursor: Annotated[str | None, Query()] = None,
+    mode: Annotated[PublicationMode, Query()] = PublicationMode.INSTITUTIONAL,
+) -> SourcedOrganizationPage:
+    """Organizations the spine has heard of, with how many memberships it has observed.
+
+    EVERY organization is listed, including those with no establishing instrument. SPEC
+    §11.2 requires an unestablished entity to be inspectable rather than hidden, and
+    hiding one here would make "we never retrieved the statute" look like "the committee
+    does not exist" — an absence granting a fact, which is the thing this system refuses.
+
+    `observed_member_count` counts OBSERVATIONS THE SPINE HOLDS, never the organization's
+    size. No source retrieved so far states a committee's full roster, so a committee
+    showing twelve has twelve observations and an unknown number of members.
+    """
+    _require_institutional(mode)
+    effective_on = _effective_on()
+    try:
+        header = store.dataset()
+        epoch = header.dataset_epoch if header else None
+        key = _cursor_key(cursor, epoch, 1)
+        rows = store.organizations(after=str(key[0]) if key else None, limit=limit)
+        organization_ids = [row.organization_id for row in rows]
+        facts = store.membership_facts_for_organizations(organization_ids)
+        evidence = reads.group_evidence(
+            store.evidence_for_facts(sorted({f.fact_id for f in facts}))
+        )
+    except SQLAlchemyError as exc:
+        raise _unavailable(exc) from exc
+
+    by_organization = reads.group_memberships(facts, evidence)
+    items = [
+        reads.organization_summary(row, by_organization.get(row.organization_id, []))
+        for row in rows
+    ]
+    return SourcedOrganizationPage(
+        data=OrganizationPage(
+            items=items,
+            returned=len(items),
+            limit=limit,
+            next_cursor=_next_cursor(
+                epoch, [organization_ids[-1]] if organization_ids else [], len(rows), limit
+            ),
+        ),
+        provenance=reads.provenance(settings.dataset_id, header, effective_on),
+    )
+
+
+@app.get(
+    "/v1/organizations/{organization_id:path}",
+    tags=["canonical"],
+    response_model=SourcedOrganizationDetail,
+    responses={
+        **_READ_RESPONSES,
+        404: {"model": ReadError, "description": "No such organization in this dataset."},
+    },
+)
+async def get_organization(
+    organization_id: str,
+    store: ReadStore,
+    mode: Annotated[PublicationMode, Query()] = PublicationMode.INSTITUTIONAL,
+) -> SourcedOrganizationDetail:
+    """One organization: its establishment state, and every membership observed for it.
+
+    A member listed here was REPORTED on the date shown and nothing more. There is no end
+    date and no `is_current`, because a roster carries neither — and a person's ABSENCE
+    from a later roster is not a departure, so no field is served that could be read as
+    one. `:path` because an organization id is a six-segment URN containing slashes.
+    """
+    _require_institutional(mode)
+    effective_on = _effective_on()
+    try:
+        header = store.dataset()
+        row = store.organization(organization_id)
+        if row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=(
+                    f"no organization {organization_id!r} in dataset "
+                    f"{settings.dataset_id!r}. This is the absence of the ENTITY; an "
+                    f"organization with nothing published answers 200 with an empty "
+                    f"membership list and its establishment state."
+                ),
+            )
+        facts = store.membership_facts_for_organizations([row.organization_id])
+        evidence = reads.group_evidence(
+            store.evidence_for_facts(sorted({f.fact_id for f in facts}))
+        )
+        aliases = store.aliases(row.organization_id)
+    except SQLAlchemyError as exc:
+        raise _unavailable(exc) from exc
+
+    memberships = reads.group_memberships(facts, evidence).get(row.organization_id, [])
+    return SourcedOrganizationDetail(
+        data=reads.organization_detail(row, memberships, aliases),
         provenance=reads.provenance(settings.dataset_id, header, effective_on),
     )
 

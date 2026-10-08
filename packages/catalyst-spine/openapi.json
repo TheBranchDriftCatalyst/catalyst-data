@@ -669,6 +669,215 @@
         "title": "OfficialPage",
         "type": "object"
       },
+      "OrganizationDetail": {
+        "description": "One organization in full: its establishment state and every membership observed.",
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "establishment": {
+            "discriminator": {
+              "mapping": {
+                "established": "#/components/schemas/OrganizationEstablished",
+                "unestablished": "#/components/schemas/OrganizationUnestablished"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationEstablished"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationUnestablished"
+              }
+            ],
+            "title": "Establishment"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "freshness_note": {
+            "title": "Freshness Note",
+            "type": "string"
+          },
+          "observed_member_count": {
+            "minimum": 0.0,
+            "title": "Observed Member Count",
+            "type": "integer"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "reported_members": {
+            "items": {
+              "$ref": "#/components/schemas/ReportedMembership"
+            },
+            "title": "Reported Members",
+            "type": "array"
+          }
+        },
+        "required": [
+          "organization_id",
+          "canonical_name",
+          "aliases",
+          "establishment",
+          "observed_member_count",
+          "freshness",
+          "freshness_note",
+          "reported_members"
+        ],
+        "title": "OrganizationDetail",
+        "type": "object"
+      },
+      "OrganizationEstablished": {
+        "description": "The organization's existence is backed by a retrieved establishing instrument.",
+        "properties": {
+          "lifecycle_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "state": {
+            "const": "established",
+            "default": "established",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "lifecycle_status"
+        ],
+        "title": "OrganizationEstablished",
+        "type": "object"
+      },
+      "OrganizationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque. Null means this is the last page. Binds the dataset epoch.",
+            "title": "Next Cursor"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "returned",
+          "limit",
+          "next_cursor",
+          "items"
+        ],
+        "title": "OrganizationPage",
+        "type": "object"
+      },
+      "OrganizationSummary": {
+        "description": "One organization, as the list view sees it.",
+        "properties": {
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "establishment": {
+            "discriminator": {
+              "mapping": {
+                "established": "#/components/schemas/OrganizationEstablished",
+                "unestablished": "#/components/schemas/OrganizationUnestablished"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationEstablished"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationUnestablished"
+              }
+            ],
+            "title": "Establishment"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "freshness_note": {
+            "title": "Freshness Note",
+            "type": "string"
+          },
+          "observed_member_count": {
+            "description": "How many membership observations THE SPINE HOLDS \u2014 not the organization's size. Nothing retrieved so far states a committee's full roster, so this is a count of what we have seen and never a claim of completeness. A reader must not infer that a committee with 12 observations has 12 members.",
+            "minimum": 0.0,
+            "title": "Observed Member Count",
+            "type": "integer"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "organization_id",
+          "canonical_name",
+          "establishment",
+          "observed_member_count",
+          "freshness",
+          "freshness_note"
+        ],
+        "title": "OrganizationSummary",
+        "type": "object"
+      },
+      "OrganizationUnestablished": {
+        "description": "NO establishing instrument was retrieved for this organization.\n\nThe 49 committees ingested from `congress-legislators` are all in this state. A public\ndataset naming a committee is not the instrument that created it, and `SEAT_OF`-class\npredicates require constitution/statute/EO/regulation evidence a roster cannot supply \u2014\nso the spine knows the committee is REPORTED and does not know it is ESTABLISHED.\n\nThis is its own union member rather than a nullable field for the same reason\n`ExclusivityNotEvaluated` is: **\"reported and never checked\" must not be\nbyte-indistinguishable from \"checked and established\"**. A reader who sees a populated\nroster will otherwise take the committee's existence as settled, which is the absence\ngranting a fact that the whole schema exists to prevent.",
+        "properties": {
+          "lifecycle_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "note": {
+            "description": "Why the organization is not established \u2014 mirrors the database's own `an_unevaluated_exclusivity_states_why` discipline: an absence must say why.",
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "state": {
+            "const": "unestablished",
+            "default": "unestablished",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "lifecycle_status",
+          "note"
+        ],
+        "title": "OrganizationUnestablished",
+        "type": "object"
+      },
       "PostgresProbe": {
         "description": "PostgreSQL reachability. `ok` gates readiness.",
         "properties": {
@@ -849,6 +1058,58 @@
           "note"
         ],
         "title": "ReadyResponse",
+        "type": "object"
+      },
+      "ReportedMembership": {
+        "description": "One published REPORTED_MEMBER_OF fact: a DATED OBSERVATION, never a tenure.\n\nThe same shape and the same reason as `ReportedOccupantFact`. A roster states who was\nlisted on a date; it cannot establish when the person joined, and it carries no end at\nall \u2014 so there is `observed_on` and no interval, and no `supports_current_tenure`,\nbecause there is no interval for that question to be asked of.\n\n**A person's ABSENCE from a later roster is not a departure.** It is a roster that does\nnot mention them, which has many causes \u2014 the member left, the committee was\nreconstituted, the file was trimmed, our fetch failed. Nothing here may be read as an\nending, and the API serves no field that could be.",
+        "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceSummary"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "observed_on": {
+            "format": "date",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "string"
+          },
+          "publication_mode": {
+            "$ref": "#/components/schemas/PublicationMode"
+          }
+        },
+        "required": [
+          "fact_id",
+          "publication_id",
+          "publication_mode",
+          "organization_id",
+          "person_id",
+          "person_name",
+          "observed_on",
+          "evidence"
+        ],
+        "title": "ReportedMembership",
         "type": "object"
       },
       "ReportedOccupantFact": {
@@ -1272,6 +1533,40 @@
           "provenance"
         ],
         "title": "SourcedOfficialPage",
+        "type": "object"
+      },
+      "SourcedOrganizationDetail": {
+        "description": "`GET /v1/organizations/{organization_id}`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrganizationDetail"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedOrganizationDetail",
+        "type": "object"
+      },
+      "SourcedOrganizationPage": {
+        "description": "`GET /v1/organizations`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrganizationPage"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedOrganizationPage",
         "type": "object"
       },
       "SourcedSeatDetail": {
@@ -1957,6 +2252,199 @@
           }
         },
         "summary": "List Officials",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/organizations": {
+      "get": {
+        "description": "Organizations the spine has heard of, with how many memberships it has observed.\n\nEVERY organization is listed, including those with no establishing instrument. SPEC\n\u00a711.2 requires an unestablished entity to be inspectable rather than hidden, and\nhiding one here would make \"we never retrieved the statute\" look like \"the committee\ndoes not exist\" \u2014 an absence granting a fact, which is the thing this system refuses.\n\n`observed_member_count` counts OBSERVATIONS THE SPINE HOLDS, never the organization's\nsize. No source retrieved so far states a committee's full roster, so a committee\nshowing twelve has twelve observations and an unknown number of members.",
+        "operationId": "list_organizations_v1_organizations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PublicationMode",
+              "default": "institutional"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedOrganizationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "List Organizations",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}": {
+      "get": {
+        "description": "One organization: its establishment state, and every membership observed for it.\n\nA member listed here was REPORTED on the date shown and nothing more. There is no end\ndate and no `is_current`, because a roster carries neither \u2014 and a person's ABSENCE\nfrom a later roster is not a departure, so no field is served that could be read as\none. `:path` because an organization id is a six-segment URN containing slashes.",
+        "operationId": "get_organization_v1_organizations__organization_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PublicationMode",
+              "default": "institutional"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedOrganizationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "No such organization in this dataset."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "Get Organization",
         "tags": [
           "canonical"
         ]

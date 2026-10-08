@@ -139,6 +139,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Organizations
+         * @description Organizations the spine has heard of, with how many memberships it has observed.
+         *
+         *     EVERY organization is listed, including those with no establishing instrument. SPEC
+         *     §11.2 requires an unestablished entity to be inspectable rather than hidden, and
+         *     hiding one here would make "we never retrieved the statute" look like "the committee
+         *     does not exist" — an absence granting a fact, which is the thing this system refuses.
+         *
+         *     `observed_member_count` counts OBSERVATIONS THE SPINE HOLDS, never the organization's
+         *     size. No source retrieved so far states a committee's full roster, so a committee
+         *     showing twelve has twelve observations and an unknown number of members.
+         */
+        get: operations["list_organizations_v1_organizations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/organizations/{organization_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Organization
+         * @description One organization: its establishment state, and every membership observed for it.
+         *
+         *     A member listed here was REPORTED on the date shown and nothing more. There is no end
+         *     date and no `is_current`, because a roster carries neither — and a person's ABSENCE
+         *     from a later roster is not a departure, so no field is served that could be read as
+         *     one. `:path` because an organization id is a six-segment URN containing slashes.
+         */
+        get: operations["get_organization_v1_organizations__organization_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projection-status": {
         parameters: {
             query?: never;
@@ -653,6 +707,101 @@ export interface components {
             returned: number;
         };
         /**
+         * OrganizationDetail
+         * @description One organization in full: its establishment state and every membership observed.
+         */
+        OrganizationDetail: {
+            /** Aliases */
+            aliases: string[];
+            /** Canonical Name */
+            canonical_name: string;
+            /** Establishment */
+            establishment: components["schemas"]["OrganizationEstablished"] | components["schemas"]["OrganizationUnestablished"];
+            freshness: components["schemas"]["Freshness"];
+            /** Freshness Note */
+            freshness_note: string;
+            /** Observed Member Count */
+            observed_member_count: number;
+            /** Organization Id */
+            organization_id: string;
+            /** Reported Members */
+            reported_members: components["schemas"]["ReportedMembership"][];
+        };
+        /**
+         * OrganizationEstablished
+         * @description The organization's existence is backed by a retrieved establishing instrument.
+         */
+        OrganizationEstablished: {
+            lifecycle_status: components["schemas"]["LifecycleStatus"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "established";
+        };
+        /** OrganizationPage */
+        OrganizationPage: {
+            /** Items */
+            items: components["schemas"]["OrganizationSummary"][];
+            /** Limit */
+            limit: number;
+            /**
+             * Next Cursor
+             * @description Opaque. Null means this is the last page. Binds the dataset epoch.
+             */
+            next_cursor: string | null;
+            /** Returned */
+            returned: number;
+        };
+        /**
+         * OrganizationSummary
+         * @description One organization, as the list view sees it.
+         */
+        OrganizationSummary: {
+            /** Canonical Name */
+            canonical_name: string;
+            /** Establishment */
+            establishment: components["schemas"]["OrganizationEstablished"] | components["schemas"]["OrganizationUnestablished"];
+            freshness: components["schemas"]["Freshness"];
+            /** Freshness Note */
+            freshness_note: string;
+            /**
+             * Observed Member Count
+             * @description How many membership observations THE SPINE HOLDS — not the organization's size. Nothing retrieved so far states a committee's full roster, so this is a count of what we have seen and never a claim of completeness. A reader must not infer that a committee with 12 observations has 12 members.
+             */
+            observed_member_count: number;
+            /** Organization Id */
+            organization_id: string;
+        };
+        /**
+         * OrganizationUnestablished
+         * @description NO establishing instrument was retrieved for this organization.
+         *
+         *     The 49 committees ingested from `congress-legislators` are all in this state. A public
+         *     dataset naming a committee is not the instrument that created it, and `SEAT_OF`-class
+         *     predicates require constitution/statute/EO/regulation evidence a roster cannot supply —
+         *     so the spine knows the committee is REPORTED and does not know it is ESTABLISHED.
+         *
+         *     This is its own union member rather than a nullable field for the same reason
+         *     `ExclusivityNotEvaluated` is: **"reported and never checked" must not be
+         *     byte-indistinguishable from "checked and established"**. A reader who sees a populated
+         *     roster will otherwise take the committee's existence as settled, which is the absence
+         *     granting a fact that the whole schema exists to prevent.
+         */
+        OrganizationUnestablished: {
+            lifecycle_status: components["schemas"]["LifecycleStatus"];
+            /**
+             * Note
+             * @description Why the organization is not established — mirrors the database's own `an_unevaluated_exclusivity_states_why` discipline: an absence must say why.
+             */
+            note: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "unestablished";
+        };
+        /**
          * PostgresProbe
          * @description PostgreSQL reachability. `ok` gates readiness.
          */
@@ -762,6 +911,40 @@ export interface components {
              * @description 'ready' | 'not_ready'
              */
             status: string;
+        };
+        /**
+         * ReportedMembership
+         * @description One published REPORTED_MEMBER_OF fact: a DATED OBSERVATION, never a tenure.
+         *
+         *     The same shape and the same reason as `ReportedOccupantFact`. A roster states who was
+         *     listed on a date; it cannot establish when the person joined, and it carries no end at
+         *     all — so there is `observed_on` and no interval, and no `supports_current_tenure`,
+         *     because there is no interval for that question to be asked of.
+         *
+         *     **A person's ABSENCE from a later roster is not a departure.** It is a roster that does
+         *     not mention them, which has many causes — the member left, the committee was
+         *     reconstituted, the file was trimmed, our fetch failed. Nothing here may be read as an
+         *     ending, and the API serves no field that could be.
+         */
+        ReportedMembership: {
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceSummary"][];
+            /** Fact Id */
+            fact_id: string;
+            /**
+             * Observed On
+             * Format: date
+             */
+            observed_on: string;
+            /** Organization Id */
+            organization_id: string;
+            /** Person Id */
+            person_id: string;
+            /** Person Name */
+            person_name: string;
+            /** Publication Id */
+            publication_id: string;
+            publication_mode: components["schemas"]["PublicationMode"];
         };
         /**
          * ReportedOccupantFact
@@ -933,6 +1116,22 @@ export interface components {
          */
         SourcedOfficialPage: {
             data: components["schemas"]["OfficialPage"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+        };
+        /**
+         * SourcedOrganizationDetail
+         * @description `GET /v1/organizations/{organization_id}`.
+         */
+        SourcedOrganizationDetail: {
+            data: components["schemas"]["OrganizationDetail"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+        };
+        /**
+         * SourcedOrganizationPage
+         * @description `GET /v1/organizations`.
+         */
+        SourcedOrganizationPage: {
+            data: components["schemas"]["OrganizationPage"];
             provenance: components["schemas"]["CanonicalProvenance"];
         };
         /**
@@ -1284,6 +1483,135 @@ export interface operations {
             };
             /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description The cursor does not belong to this snapshot; restart paging. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description PostgreSQL unavailable. NEVER an empty page — see the module docstring. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+        };
+    };
+    list_organizations_v1_organizations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                mode?: components["schemas"]["PublicationMode"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcedOrganizationPage"];
+                };
+            };
+            /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description The cursor does not belong to this snapshot; restart paging. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description PostgreSQL unavailable. NEVER an empty page — see the module docstring. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+        };
+    };
+    get_organization_v1_organizations__organization_id__get: {
+        parameters: {
+            query?: {
+                mode?: components["schemas"]["PublicationMode"];
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcedOrganizationDetail"];
+                };
+            };
+            /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description No such organization in this dataset. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

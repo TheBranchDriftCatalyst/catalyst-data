@@ -27,6 +27,7 @@
 import type {
   FindingItem,
   Official,
+  OrganizationSummary,
   SeatDetail,
   SeatSummary,
   SpineClient,
@@ -114,6 +115,18 @@ export async function readSeats(
 ): Promise<ReadResult<Page<SeatSummary>>> {
   try {
     return settle(await client.GET("/v1/seats", { params: { query } }));
+  } catch (error) {
+    return thrown(error);
+  }
+}
+
+/** `GET /v1/organizations` — organizations heard of, and how many memberships are observed. */
+export async function readOrganizations(
+  client: SpineClient,
+  query: { limit?: number; cursor?: string } = {},
+): Promise<ReadResult<Page<OrganizationSummary>>> {
+  try {
+    return settle(await client.GET("/v1/organizations", { params: { query } }));
   } catch (error) {
     return thrown(error);
   }
