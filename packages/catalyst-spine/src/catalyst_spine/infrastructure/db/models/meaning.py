@@ -819,3 +819,66 @@ class PublishedTenure(Base):
         Index("ix_published_tenures_seat", "dataset_id", "seat_id"),
         Index("ix_published_tenures_person", "dataset_id", "person_id"),
     )
+
+
+class PublicationFinding(Base):
+    """What a publication pass concluded ABOUT AN ASSERTION THAT DID NOT PUBLISH, or published
+    without an exclusivity assurance. SPEC §11.2's inspectable-and-unpublished, as a table.
+
+    **This table exists because findings had nowhere to go, and the alternative was dropping
+    them** — which is the failure the planner was built to prevent. `conflicts` was considered and
+    does not fit: SPEC §5.5 scopes it to "incompatible claims kept with their evidence" and
+    `conflict_members` names ASSERTIONS, whereas an ambiguous decision set is an incompatibility
+    between DECISIONS, and an unevaluated exclusivity check is a gap rather than a conflict at all.
+    Widening `ConflictKind` to cover both would make "conflict" mean "anything a pass noticed".
+
+    MUTABLE, and a CURRENT-STATE PROJECTION. A pass recomputes the whole dataset, so a finding
+    that is no longer re-derived has been resolved and its row is removed. The append-only history
+    lives where it belongs — in the decision or assertion that fixed the cause — and keeping
+    resolved findings here would turn a work queue into an audit log that nobody can filter.
+
+    `finding_id` is CONTENT-DERIVED from `(dataset_id, kind, assertion_id, detail)`, which is what
+    makes re-detection idempotent. With a random id, every pass would insert a duplicate and the
+    queue would grow by its own length each time anything was written — the same oscillation
+    `conflict_id` exists to prevent, one table over.
+
+    `first_seen_revision` is the half that makes this actionable rather than merely present: a
+    finding that has been outstanding for two hundred revisions is a different problem from one
+    raised by the command you just ran, and without the distinction a queue of a hundred items
+    offers no way in.
+    """
+
+    __tablename__ = "publication_findings"
+
+    dataset_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    finding_id: Mapped[str] = mapped_column(Text, primary_key=True)
+
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    assertion_id: Mapped[str] = mapped_column(Text, nullable=False)
+    detail: Mapped[str] = mapped_column(Text, nullable=False)
+
+    first_seen_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    last_seen_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["dataset_id"], ["dataset_state.dataset_id"], name="fk_publication_findings_dataset"
+        ),
+        # COMPOSITE, so a finding cannot name an assertion in another dataset. The single-column
+        # form is a known leak class in this schema (`assertion_evidence`,
+        # `published_tenures.publication_id`) and there is no reason to add a third instance —
+        # SPEC §17.3 requires that demo and federal data cannot mix.
+        ForeignKeyConstraint(
+            ["dataset_id", "assertion_id"],
+            ["assertions.dataset_id", "assertions.id"],
+            name="fk_publication_findings_assertion",
+        ),
+        CheckConstraint("length(detail) > 0", name="a_finding_states_what_it_found"),
+        CheckConstraint("first_seen_revision >= 1", name="first_seen_is_a_real_revision"),
+        CheckConstraint(
+            "last_seen_revision >= first_seen_revision", name="last_seen_is_not_before_first_seen"
+        ),
+        # The queue is read by age and by kind, which is how a reviewer actually approaches it.
+        Index("ix_publication_findings_queue", "dataset_id", "kind", "first_seen_revision"),
+        Index("ix_publication_findings_assertion", "dataset_id", "assertion_id"),
+    )

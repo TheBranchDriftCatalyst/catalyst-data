@@ -339,6 +339,11 @@ class Assertion(Base):
             "supersedes_assertion_id IS NULL OR supersedes_assertion_id <> id",
             name="an_assertion_does_not_supersede_itself",
         ),
+        # The target of `publication_findings`' composite FK. `(dataset_id, id)` is trivially
+        # unique because `id` is the primary key, so this costs an index and buys the guarantee
+        # that a finding cannot name an assertion from another dataset — the same trick
+        # `uq_review_decisions_id_assertion` already uses one table over.
+        UniqueConstraint("dataset_id", "id", name="uq_assertions_dataset_id"),
         Index("ix_assertions_subject", "dataset_id", "subject_id", "predicate"),
         Index("ix_assertions_object", "dataset_id", "object_id", "predicate"),
     )

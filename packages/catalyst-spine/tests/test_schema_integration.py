@@ -2196,3 +2196,134 @@ def test_an_unknown_exclusivity_state_is_refused(db: Connection, refuses) -> Non
                 "vt": date(2025, 1, 20),
             },
         )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# publication_findings — the durable home for what a pass concluded
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def _assertion_for_finding(db: Connection, slug: str) -> str:
+    """A minimal stored assertion a finding can point at."""
+    subject = _entity(db, EntityType.PERSON, f"{slug}-person")
+    seat = _seat(db, f"{slug}-seat")
+    assertion_id = f"urn:assertion:{uuid.uuid4()}"
+    db.execute(
+        text(
+            "INSERT INTO assertions (id, dataset_id, subject_id, predicate, object_id,"
+            " temporal_kind, valid_from, valid_to, end_openness, asserted_by,"
+            " production_method, claim_kind, qualifiers)"
+            " VALUES (:i, :d, :s, 'OCCUPIES', :o, 'dated_interval', :vf, :vt, NULL,"
+            " 'test', 'human_entry', 'institutional_event', '{}')"
+        ),
+        {
+            "i": assertion_id,
+            "d": DATASET,
+            "s": subject,
+            "o": seat,
+            "vf": date(2021, 1, 20),
+            "vt": date(2025, 1, 20),
+        },
+    )
+    return assertion_id
+
+
+def _finding(db: Connection, assertion_id: str, **overrides: object) -> str:
+    finding_id = overrides.pop("finding_id", f"urn:finding:{uuid.uuid4()}")
+    params: dict[str, object] = {
+        "d": DATASET,
+        "f": finding_id,
+        "k": "ambiguous_decisions",
+        "a": assertion_id,
+        "detail": "a standing accept coexists with a reject",
+        "first": 1,
+        "last": 1,
+    }
+    params.update(overrides)
+    db.execute(
+        text(
+            "INSERT INTO publication_findings (dataset_id, finding_id, kind, assertion_id,"
+            " detail, first_seen_revision, last_seen_revision)"
+            " VALUES (:d, :f, :k, :a, :detail, :first, :last)"
+        ),
+        params,
+    )
+    return str(finding_id)
+
+
+def test_a_finding_stores_and_reads_back(db: Connection) -> None:
+    """THE CONTROL for the refusal tests below, and the baseline shape.
+
+    Without it, a constraint that refused every finding would satisfy all four refusals and the
+    queue would be permanently empty — which is the silent-finding failure one level up from the
+    one this table exists to prevent.
+    """
+    assertion_id = _assertion_for_finding(db, "finding-ok")
+    finding_id = _finding(db, assertion_id)
+    stored = db.execute(
+        text(
+            "SELECT kind, assertion_id, detail, first_seen_revision, last_seen_revision"
+            " FROM publication_findings WHERE dataset_id = :d AND finding_id = :f"
+        ),
+        {"d": DATASET, "f": finding_id},
+    ).one()
+    assert stored[0] == "ambiguous_decisions"
+    assert stored[1] == assertion_id
+    assert stored[2]
+
+
+def test_a_finding_cannot_name_an_assertion_from_another_dataset(db: Connection, refuses) -> None:
+    """The composite foreign key, and the reason it is composite.
+
+    A single-column FK on `assertion_id` would let a finding in `demo` point at an assertion in
+    `federal`. SPEC §17.3 requires that demo and federal data cannot mix, and this schema already
+    carries two known instances of that leak (`assertion_evidence`,
+    `published_tenures.publication_id`) — there was no reason to add a third.
+    """
+    assertion_id = _assertion_for_finding(db, "finding-xds")
+    db.execute(
+        text(
+            "INSERT INTO dataset_state (dataset_id, dataset_epoch, configuration_digest)"
+            " VALUES ('other-dataset', '00000000-0000-4000-8000-0000000000ff', 'test')"
+        )
+    )
+    with refuses("fk_publication_findings_assertion"):
+        _finding(db, assertion_id, d="other-dataset")
+
+
+def test_a_finding_with_no_detail_is_refused(db: Connection, refuses) -> None:
+    """A row saying something was found but not what.
+
+    The queue's entire value is that a reviewer can act on an entry without re-running the pass,
+    and an empty detail makes the row a notification that work exists somewhere.
+    """
+    assertion_id = _assertion_for_finding(db, "finding-empty")
+    with refuses("a_finding_states_what_it_found"):
+        _finding(db, assertion_id, detail="")
+
+
+def test_last_seen_cannot_precede_first_seen(db: Connection, refuses) -> None:
+    """Keeps "how long has this been outstanding" always answerable.
+
+    `first_seen_revision` is what makes the queue actionable rather than merely present — a
+    finding outstanding for two hundred revisions is a different problem from one raised by the
+    command just run — so an incoherent pair would silently destroy the only triage signal the
+    table has.
+    """
+    assertion_id = _assertion_for_finding(db, "finding-order")
+    with refuses("last_seen_is_not_before_first_seen"):
+        _finding(db, assertion_id, first=9, last=4)
+
+
+def test_the_same_finding_cannot_be_stored_twice(db: Connection, refuses) -> None:
+    """Content-derived ids make re-detection idempotent, and the PK is what enforces it.
+
+    A publication pass recomputes the WHOLE dataset, so the same finding is re-derived every
+    pass. With a random id each pass would insert a duplicate and the queue would grow by its own
+    length every time anything was written — the oscillation `conflict_id` exists to prevent, one
+    table over. The primary key is what turns a re-detection into a no-op.
+    """
+    assertion_id = _assertion_for_finding(db, "finding-dup")
+    finding_id = _finding(db, assertion_id)
+    with refuses("pk_publication_findings"):
+        _finding(db, assertion_id, finding_id=finding_id, last=2)

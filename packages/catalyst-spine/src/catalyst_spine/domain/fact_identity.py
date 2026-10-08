@@ -236,6 +236,7 @@ FACT_SEGMENT: Final = "fact"
 PUBLICATION_SEGMENT: Final = "publication"
 DERIVATION_SEGMENT: Final = "derivation"
 CONFLICT_SEGMENT: Final = "conflict"
+FINDING_SEGMENT: Final = "finding"
 
 #: Domain separation AND a version, in one field, hashed INSIDE every payload.
 #:
@@ -969,3 +970,52 @@ def is_content_id(text: str, *, segment: str | None = None) -> bool:
             digest = text[len(head) :]
             return len(digest) == DIGEST_LENGTH and all(c in "0123456789abcdef" for c in digest)
     return False
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 5. finding_id — a publication finding's identity
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def canonical_finding_payload(
+    *,
+    dataset_id: str,
+    kind: str,
+    assertion_id: str,
+    detail: str,
+) -> dict[str, Any]:
+    """The payload a `finding_id` is the digest of. `(dataset, kind, assertion, detail)`.
+
+    CONTENT-DERIVED FOR THE SAME REASON `conflict_id` IS: a publication pass recomputes the
+    whole dataset, so the SAME finding is re-derived on every pass. With a random id each
+    pass would insert a duplicate row, and a review queue that grows by its own length every
+    time anything is written is a queue nobody can use.
+
+    `detail` IS hashed, and that is a deliberate trade. It means a finding whose explanatory
+    text changes — because the reducer's refusal message was reworded, say — mints a new id
+    and the old row is removed as no longer re-detected. The alternative, hashing only
+    `(kind, assertion_id)`, would silently keep a stale detail forever while claiming it
+    described the current state. A changed explanation IS a changed finding.
+
+    Deliberately NOT hashed: the revisions a finding was first and last seen at. Those are
+    provenance — SPEC §7.2: "Run timestamps are provenance, not semantic identity" — and
+    hashing either would mint a new id on every pass, which is the exact duplication this
+    exists to prevent.
+    """
+    return {
+        "id_kind": "finding_id/1",
+        "dataset_id": _required(dataset_id, "dataset_id"),
+        "kind": _required(kind, "kind"),
+        "assertion_id": _required(assertion_id, "assertion_id"),
+        "detail": _required(detail, "detail"),
+    }
+
+
+def finding_id(*, dataset_id: str, kind: str, assertion_id: str, detail: str) -> str:
+    """One publication finding's identity. See `canonical_finding_payload`."""
+    return _content_id(
+        FINDING_SEGMENT,
+        canonical_finding_payload(
+            dataset_id=dataset_id, kind=kind, assertion_id=assertion_id, detail=detail
+        ),
+    )

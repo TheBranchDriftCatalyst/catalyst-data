@@ -29,6 +29,7 @@ from catalyst_spine.infrastructure.db.models.meaning import (
     Derivation,
     DerivationPremise,
     FactVersion,
+    PublicationFinding,
     PublishedFact,
     PublishedTenure,
     RuleRegistry,
@@ -98,6 +99,10 @@ MUTABLE_TABLES: tuple[str, ...] = (
     "configuration_versions",
     "published_facts",
     "published_tenures",
+    # A CURRENT-STATE work queue: a pass recomputes the whole dataset, so a finding that is
+    # no longer re-derived has been resolved and its row goes. The append-only history lives
+    # in the decision or assertion that fixed the cause.
+    "publication_findings",
     "projection_checkpoints",
 )
 
@@ -182,6 +187,7 @@ __all__ = [
     "FactVersion",
     "InterpretationRun",
     "ProjectionCheckpoint",
+    "PublicationFinding",
     "PublishedFact",
     "PublishedTenure",
     "ReviewDecision",
