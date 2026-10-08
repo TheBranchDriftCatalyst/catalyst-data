@@ -1,7 +1,19 @@
+---
+adr: 2
+title: "`gov-os` monorepo; strangler-fig the congress domain out of `catalyst-data`"
+aliases:
+  - "ADR-0002"
+status: Accepted
+date: 2026-10-05
+tags:
+  - adr
+  - repository
+related:
+  - "../integration-discovery.md"
+---
+
 # ADR-0002 — `gov-os` monorepo; strangler-fig the congress domain out of `catalyst-data`
 
-**Status:** Accepted
-**Date:** 2026-10-05
 **Related:** [`../integration-discovery.md`](../integration-discovery.md)
 
 ## Context

@@ -1,14 +1,34 @@
-# ADR-0016 — Seat identity: every office is PLACED, and collective bodies use cardinality
+---
+adr: 16
+title: "Seat identity: every office is PLACED, and collective bodies use cardinality"
+aliases:
+  - "ADR-0016"
+status: Proposed
+date: 2026-10-06
+amended:
+  - 2026-10-07
+tags:
+  - adr
+  - foundational
+  - domain-model
+related:
+  - "[[0004-domain-full-protocol-thin-p0]]"
+  - "[[0011-mvp-entity-scope]]"
+  - "[[0014-event-kinds-and-person-activity]]"
+  - "SPEC §0, §3.3, §4"
+resolves:
+  - "docs/grounding/REVIEW.md §4.2 and §4.11"
+---
 
-**Status:** Proposed
-**Date:** 2026-10-06 · **Amended 2026-10-07**
+# ADR-0016 — Seat identity: every office is PLACED, and collective bodies use cardinality
 
 The title previously read "`SEAT_OF` is mandatory". It is not, and the correction is the substance
 of §1: an office must be *placed* — inside an organization **or** inside an institutional scope.
 Requiring `SEAT_OF` rejected the Vice President, whose office the US Government Manual gives no
 parent organization at all.
+
 **Resolves:** `docs/grounding/REVIEW.md` §4.2 and §4.11 — the first blocking MVP decisions
-**Related:** ADR-0004 (domain-full), ADR-0011 (MVP scope), ADR-0014 (committee membership), SPEC §0, §3.3, §4
+**Related:** [[0004-domain-full-protocol-thin-p0|ADR-0004]] (domain-full), [[0011-mvp-entity-scope|ADR-0011]] (MVP scope), [[0014-event-kinds-and-person-activity|ADR-0014]] (committee membership), SPEC §0, §3.3, §4
 
 ## Context
 

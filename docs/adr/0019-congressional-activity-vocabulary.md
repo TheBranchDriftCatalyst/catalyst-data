@@ -1,12 +1,31 @@
+---
+adr: 19
+title: "The congressional activity vocabulary: a two-level position, and what a roll call refuses to support"
+aliases:
+  - "ADR-0019"
+status: Proposed
+date: 2026-10-08
+tags:
+  - adr
+  - domain-model
+related:
+  - "[[0008-source-archive-cdc]]"
+  - "[[0010-proceedings-are-cross-institutional]]"
+  - "[[0011-mvp-entity-scope]]"
+  - "[[0013-congress-wtf-v0-dagster-ingestion]]"
+  - "[[0014-event-kinds-and-person-activity]]"
+  - "[[0016-seat-identity-and-cardinality]]"
+  - "[[0017-per-directory-documentation-system]]"
+  - "[[0018-scope-expansion-in-concentric-circles]]"
+---
+
 # ADR-0019 — The congressional activity vocabulary: a two-level position, and what a roll call refuses to support
 
-**Status:** Proposed
-**Date:** 2026-10-08
-**Related:** ADR-0008 (stone/iron, completeness at intake), ADR-0010 (proceedings), ADR-0011 §0
-(**political parties as Organizations — the other half of what a roll call carries**), ADR-0013
-(ingestion urgency), ADR-0014 (**the three event kinds — this ADR is an application of Decision 1
-and Decision 5**), ADR-0016 (seat identity — §2's no-dangling-Seat rule bites here), ADR-0017 (the
-guard-fires-on-its-own-documentation lesson, which recurs below), ADR-0018 §0 (the correction that
+**Related:** [[0008-source-archive-cdc|ADR-0008]] (stone/iron, completeness at intake), [[0010-proceedings-are-cross-institutional|ADR-0010]] (proceedings), [[0011-mvp-entity-scope|ADR-0011]] §0
+(**political parties as Organizations — the other half of what a roll call carries**), [[0013-congress-wtf-v0-dagster-ingestion|ADR-0013]]
+(ingestion urgency), [[0014-event-kinds-and-person-activity|ADR-0014]] (**the three event kinds — this ADR is an application of Decision 1
+and Decision 5**), [[0016-seat-identity-and-cardinality|ADR-0016]] (seat identity — §2's no-dangling-Seat rule bites here), [[0017-per-directory-documentation-system|ADR-0017]] (the
+guard-fires-on-its-own-documentation lesson, which recurs below), [[0018-scope-expansion-in-concentric-circles|ADR-0018]] §0 (the correction that
 makes activity in-scope at all)
 
 ## Context

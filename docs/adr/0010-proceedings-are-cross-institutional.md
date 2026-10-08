@@ -1,9 +1,25 @@
+---
+adr: 10
+title: "Proceedings are first-class and cross-institutional"
+aliases:
+  - "ADR-0010"
+status: Proposed
+date: 2026-10-05
+tags:
+  - adr
+  - domain-model
+related:
+  - "[[0004-domain-full-protocol-thin-p0]]"
+  - "[[0009-datalog-derivation-layer]]"
+  - "[[0008-source-archive-cdc]]"
+extends:
+  - "catalyst-spine-handoff/SPEC.md §3.2, §8"
+---
+
 # ADR-0010 — Proceedings are first-class and cross-institutional
 
-**Status:** Proposed
-**Date:** 2026-10-05
 **Extends:** `catalyst-spine-handoff/SPEC.md` §3.2, §8
-**Related:** ADR-0004 (domain-full), ADR-0009 (rule-based derivation), ADR-0008 (action codes)
+**Related:** [[0004-domain-full-protocol-thin-p0|ADR-0004]] (domain-full), [[0009-datalog-derivation-layer|ADR-0009]] (rule-based derivation), [[0008-source-archive-cdc|ADR-0008]] (action codes)
 
 ## Context
 

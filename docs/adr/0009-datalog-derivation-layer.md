@@ -1,12 +1,31 @@
+---
+adr: 9
+title: "Declarative Datalog-style derivation layer"
+aliases:
+  - "ADR-0009"
+status: Accepted
+date: 2026-10-05
+tags:
+  - adr
+  - foundational
+  - derivation
+related:
+  - "[[0001-postgres-authority-neo4j-projection]]"
+  - "[[0004-domain-full-protocol-thin-p0]]"
+  - "[[0005-standards-aligned-semantic-layer]]"
+  - "catalyst-spine-handoff/SPEC.md §7, §9.2"
+supersedes:
+  - "the defer_p1 disposition for Datalog recorded in ADR-0005"
+---
+
 # ADR-0009 — Declarative Datalog-style derivation layer
 
 **Status:** **Accepted.** Direction per owner decision 2026-10-05 ("let's do with the derivation
 being rule based to start, that will be easier to maintain over time"). Engine question and both
 objections **resolved by verification** — see "Verification outcome" below, which supersedes the
 original "Open items".
-**Date:** 2026-10-05
-**Supersedes:** the `defer_p1` disposition for Datalog recorded in ADR-0005
-**Related:** ADR-0001, ADR-0004, ADR-0005, `catalyst-spine-handoff/SPEC.md` §7, §9.2
+**Supersedes:** the `defer_p1` disposition for Datalog recorded in [[0005-standards-aligned-semantic-layer|ADR-0005]]
+**Related:** [[0001-postgres-authority-neo4j-projection|ADR-0001]], [[0004-domain-full-protocol-thin-p0|ADR-0004]], [[0005-standards-aligned-semantic-layer|ADR-0005]], `catalyst-spine-handoff/SPEC.md` §7, §9.2
 
 ## Context
 

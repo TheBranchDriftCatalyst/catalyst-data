@@ -1,9 +1,24 @@
+---
+adr: 7
+title: "The spine is also the view layer: an institutional state explorer"
+aliases:
+  - "ADR-0007"
+status: Accepted
+date: 2026-10-05
+tags:
+  - adr
+  - interface
+related:
+  - "[[0001-postgres-authority-neo4j-projection]]"
+  - "[[0004-domain-full-protocol-thin-p0]]"
+extends:
+  - "catalyst-spine-handoff/SPEC.md §13.2, §13.3"
+---
+
 # ADR-0007 — The spine is also the view layer: an institutional state explorer
 
-**Status:** Accepted
-**Date:** 2026-10-05
 **Extends:** `catalyst-spine-handoff/SPEC.md` §13.2, §13.3
-**Related:** ADR-0001, ADR-0004
+**Related:** [[0001-postgres-authority-neo4j-projection|ADR-0001]], [[0004-domain-full-protocol-thin-p0|ADR-0004]]
 
 ## Context
 

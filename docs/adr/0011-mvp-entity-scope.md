@@ -1,10 +1,31 @@
+---
+adr: 11
+title: "MVP entity scope: the main machinery first"
+aliases:
+  - "ADR-0011"
+status: Proposed
+date: 2026-10-05
+amended:
+  - 2026-10-08
+tags:
+  - adr
+  - domain-model
+  - scope
+related:
+  - "[[0004-domain-full-protocol-thin-p0]]"
+  - "[[0007-spine-as-view-layer]]"
+  - "catalyst-spine-handoff/SPEC.md §11.2, §11.4"
+  - "[[0014-event-kinds-and-person-activity]]"
+  - "[[0018-scope-expansion-in-concentric-circles]]"
+  - "[[0019-congressional-activity-vocabulary]]"
+---
+
 # ADR-0011 — MVP entity scope: the main machinery first
 
-**Status:** Proposed
-**Date:** 2026-10-05 · **Amended 2026-10-08 — see §0, which admits the first entity this ADR's own
+**Amended 2026-10-08 — see §0, which admits the first entity this ADR's own
 forward note anticipated**
-**Related:** ADR-0004 (protocol-thin P0), ADR-0007 (view layer), `catalyst-spine-handoff/SPEC.md` §11.2, §11.4,
-ADR-0014 (a difference is not an event), ADR-0018 §0 (current activity), ADR-0019 (the roll-call payload)
+**Related:** [[0004-domain-full-protocol-thin-p0|ADR-0004]] (protocol-thin P0), [[0007-spine-as-view-layer|ADR-0007]] (view layer), `catalyst-spine-handoff/SPEC.md` §11.2, §11.4,
+[[0014-event-kinds-and-person-activity|ADR-0014]] (a difference is not an event), [[0018-scope-expansion-in-concentric-circles|ADR-0018]] §0 (current activity), [[0019-congressional-activity-vocabulary|ADR-0019]] (the roll-call payload)
 
 ## 0. Amendment — a political party is an `EntityType.ORGANIZATION`
 

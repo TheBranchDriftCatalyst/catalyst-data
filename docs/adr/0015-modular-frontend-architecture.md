@@ -1,10 +1,28 @@
+---
+adr: 15
+title: "A modular-monolith web UI: `packages/web` is the shell, each package owns `packages/<pkg>/web`"
+aliases:
+  - "ADR-0015"
+status: Proposed
+date: 2026-10-05
+tags:
+  - adr
+  - interface
+related:
+  - "[[0002-gov-os-monorepo-strangler-fig]]"
+  - "[[0013-congress-wtf-v0-dagster-ingestion]]"
+  - "[[0004-domain-full-protocol-thin-p0]]"
+  - "[[0006-deployment-k8s-argocd]]"
+extends:
+  - "[[0007-spine-as-view-layer]]"
+  - "catalyst-spine-handoff/SPEC.md §13"
+---
+
 # ADR-0015 — A modular-monolith web UI: `packages/web` is the shell, each package owns `packages/<pkg>/web`
 
-**Status:** Proposed
-**Date:** 2026-10-05
-**Extends:** ADR-0007 (the spine is the view layer), `catalyst-spine-handoff/SPEC.md` §13
-**Related:** ADR-0002 §3 (no required sibling checkout), ADR-0013 §5 (single-directional dependency;
-generated client from a published schema), ADR-0004 (protocol-thin P0), ADR-0006 (deployment)
+**Extends:** [[0007-spine-as-view-layer|ADR-0007]] (the spine is the view layer), `catalyst-spine-handoff/SPEC.md` §13
+**Related:** [[0002-gov-os-monorepo-strangler-fig|ADR-0002]] §3 (no required sibling checkout), [[0013-congress-wtf-v0-dagster-ingestion|ADR-0013]] §5 (single-directional dependency;
+generated client from a published schema), [[0004-domain-full-protocol-thin-p0|ADR-0004]] (protocol-thin P0), [[0006-deployment-k8s-argocd|ADR-0006]] (deployment)
 
 ## Context
 

@@ -1,11 +1,28 @@
+---
+adr: 8
+title: "Source acquisition is change-data-capture over an immutable response archive"
+aliases:
+  - "ADR-0008"
+status: Accepted
+date: 2026-10-05
+tags:
+  - adr
+  - ingestion
+related:
+  - "[[0002-gov-os-monorepo-strangler-fig]]"
+  - "[[0005-standards-aligned-semantic-layer]]"
+  - "[[0012-layer-vocabulary]]"
+  - "[[0013-congress-wtf-v0-dagster-ingestion]]"
+  - "catalyst-spine-handoff/SPEC.md §5.1, §12.3"
+---
+
 # ADR-0008 — Source acquisition is change-data-capture over an immutable response archive
 
 **Status:** **Accepted**, with corrections. Architecture stands and is sharpened by the operator
 clarification (the **stone** layer — a raw dump); **three claims I made were wrong** and are corrected under
 "Verification outcome". Remaining open items carry an explicit status.
-**Date:** 2026-10-05
-**Related:** ADR-0002, ADR-0005, ADR-0012 (supersedes §2 here as the citable layer authority),
-ADR-0013 (runs the capture), `catalyst-spine-handoff/SPEC.md` §5.1, §12.3
+**Related:** [[0002-gov-os-monorepo-strangler-fig|ADR-0002]], [[0005-standards-aligned-semantic-layer|ADR-0005]], [[0012-layer-vocabulary|ADR-0012]] (supersedes §2 here as the citable layer authority),
+[[0013-congress-wtf-v0-dagster-ingestion|ADR-0013]] (runs the capture), `catalyst-spine-handoff/SPEC.md` §5.1, §12.3
 
 ## Context
 

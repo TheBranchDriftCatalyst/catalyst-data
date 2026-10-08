@@ -1,8 +1,26 @@
+---
+adr: 14
+title: "Three event kinds, and the Person-activity predicates"
+aliases:
+  - "ADR-0014"
+status: Proposed
+date: 2026-10-05
+tags:
+  - adr
+  - domain-model
+related:
+  - "[[0007-spine-as-view-layer]]"
+  - "[[0008-source-archive-cdc]]"
+  - "[[0009-datalog-derivation-layer]]"
+  - "[[0010-proceedings-are-cross-institutional]]"
+  - "[[0011-mvp-entity-scope]]"
+  - "[[0012-layer-vocabulary]]"
+  - "[[0013-congress-wtf-v0-dagster-ingestion]]"
+---
+
 # ADR-0014 — Three event kinds, and the Person-activity predicates
 
-**Status:** Proposed
-**Date:** 2026-10-05
-**Related:** ADR-0007 (view layer), ADR-0008 (stone/iron), ADR-0009 (derivation — **already decided half of this**), ADR-0010 (proceedings), ADR-0011 (MVP scope), ADR-0012 (layers), ADR-0013 (congress-wtf v0)
+**Related:** [[0007-spine-as-view-layer|ADR-0007]] (view layer), [[0008-source-archive-cdc|ADR-0008]] (stone/iron), [[0009-datalog-derivation-layer|ADR-0009]] (derivation — **already decided half of this**), [[0010-proceedings-are-cross-institutional|ADR-0010]] (proceedings), [[0011-mvp-entity-scope|ADR-0011]] (MVP scope), [[0012-layer-vocabulary|ADR-0012]] (layers), [[0013-congress-wtf-v0-dagster-ingestion|ADR-0013]] (congress-wtf v0)
 
 ## Context
 

@@ -1,7 +1,21 @@
+---
+adr: 4
+title: "P0 is domain-full and protocol-thin"
+aliases:
+  - "ADR-0004"
+status: Accepted
+date: 2026-10-05
+tags:
+  - adr
+  - foundational
+  - scope
+  - domain-model
+deviates_from:
+  - "catalyst-spine-handoff/SPEC.md §17.3"
+---
+
 # ADR-0004 — P0 is domain-full and protocol-thin
 
-**Status:** Accepted
-**Date:** 2026-10-05
 **Deviates from:** `catalyst-spine-handoff/SPEC.md` §17.3 — deliberately and in a named, bounded way
 
 ## Context

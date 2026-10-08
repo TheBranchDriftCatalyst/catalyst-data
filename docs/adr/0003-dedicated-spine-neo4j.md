@@ -1,8 +1,22 @@
+---
+adr: 3
+title: "The spine owns a dedicated Neo4j instance"
+aliases:
+  - "ADR-0003"
+status: Accepted
+date: 2026-10-05
+tags:
+  - adr
+  - storage
+related:
+  - "[[0001-postgres-authority-neo4j-projection]]"
+  - "[[0006-deployment-k8s-argocd]]"
+  - "catalyst-spine-handoff/POSTGRES_PROJECTION.md §5"
+---
+
 # ADR-0003 — The spine owns a dedicated Neo4j instance
 
-**Status:** Accepted
-**Date:** 2026-10-05
-**Related:** ADR-0001, ADR-0006, `catalyst-spine-handoff/POSTGRES_PROJECTION.md` §5
+**Related:** [[0001-postgres-authority-neo4j-projection|ADR-0001]], [[0006-deployment-k8s-argocd|ADR-0006]], `catalyst-spine-handoff/POSTGRES_PROJECTION.md` §5
 
 ## Context
 

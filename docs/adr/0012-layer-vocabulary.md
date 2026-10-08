@@ -1,9 +1,26 @@
+---
+adr: 12
+title: "Layer vocabulary, addressing, and the upstream mapping"
+aliases:
+  - "ADR-0012"
+status: Proposed
+date: 2026-10-05
+tags:
+  - adr
+  - ingestion
+  - semantics
+related:
+  - "[[0008-source-archive-cdc]]"
+  - "[[0002-gov-os-monorepo-strangler-fig]]"
+  - "[[0013-congress-wtf-v0-dagster-ingestion]]"
+supersedes:
+  - "the layer fragments in ADR-0008 §2 and in docs/integration-discovery.md §3.2"
+---
+
 # ADR-0012 — Layer vocabulary, addressing, and the upstream mapping
 
-**Status:** Proposed
-**Date:** 2026-10-05
-**Related:** ADR-0008 (the layers), ADR-0002 (upstream dispositions), ADR-0013 (`congress-wtf` v0)
-**Supersedes as the citable authority:** the layer fragments in ADR-0008 §2 and in
+**Related:** [[0008-source-archive-cdc|ADR-0008]] (the layers), [[0002-gov-os-monorepo-strangler-fig|ADR-0002]] (upstream dispositions), [[0013-congress-wtf-v0-dagster-ingestion|ADR-0013]] (`congress-wtf` v0)
+**Supersedes as the citable authority:** the layer fragments in [[0008-source-archive-cdc|ADR-0008]] §2 and in
 `docs/integration-discovery.md` §3.2
 
 ## Context

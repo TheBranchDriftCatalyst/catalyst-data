@@ -1,9 +1,22 @@
+---
+adr: 5
+title: "Standards-aligned semantic layer, not a standards-based runtime"
+aliases:
+  - "ADR-0005"
+status: Accepted
+date: 2026-10-05
+tags:
+  - adr
+  - semantics
+related:
+  - "catalyst-spine-handoff/SPEC.md §3.4, §4, §5, §7"
+---
+
 # ADR-0005 — Standards-aligned semantic layer, not a standards-based runtime
 
 **Status:** **Accepted.** No open items. The four-layer model stands, the tooling is settled on
 verified evidence (see "Verification outcome"), and the identifier form was decided 2026-10-06
 (see "Identifiers").
-**Date:** 2026-10-05
 **Related:** `catalyst-spine-handoff/SPEC.md` §3.4, §4, §5, §7
 
 ## Context

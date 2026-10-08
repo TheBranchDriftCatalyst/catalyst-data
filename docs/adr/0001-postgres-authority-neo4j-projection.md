@@ -1,7 +1,20 @@
+---
+adr: 1
+title: "PostgreSQL is authoritative; Neo4j is a pure projection"
+aliases:
+  - "ADR-0001"
+status: Accepted
+date: 2026-10-05
+tags:
+  - adr
+  - storage
+  - foundational
+required_by:
+  - "catalyst-spine-handoff/AGENT_PROMPT.md First Action 3"
+---
+
 # ADR-0001 — PostgreSQL is authoritative; Neo4j is a pure projection
 
-**Status:** Accepted
-**Date:** 2026-10-05
 **Required by:** `catalyst-spine-handoff/AGENT_PROMPT.md` First Action 3
 
 ## Context

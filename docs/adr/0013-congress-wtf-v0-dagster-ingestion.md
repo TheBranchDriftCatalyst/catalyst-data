@@ -1,9 +1,26 @@
+---
+adr: 13
+title: "`congress-wtf` v0: Dagster runs the ingestion triggers, outside the spine's dependency set"
+aliases:
+  - "ADR-0013"
+status: Proposed
+date: 2026-10-05
+tags:
+  - adr
+  - ingestion
+related:
+  - "[[0002-gov-os-monorepo-strangler-fig]]"
+  - "[[0004-domain-full-protocol-thin-p0]]"
+  - "[[0008-source-archive-cdc]]"
+  - "[[0012-layer-vocabulary]]"
+refines:
+  - "ADR-0002's step sequencing"
+---
+
 # ADR-0013 — `congress-wtf` v0: Dagster runs the ingestion triggers, outside the spine's dependency set
 
-**Status:** Proposed
-**Date:** 2026-10-05
-**Related:** ADR-0002 (strangler-fig sequencing), ADR-0004 (protocol-thin P0), ADR-0008 (the stone layer), ADR-0012 (layer vocabulary)
-**Refines:** ADR-0002's step sequencing
+**Related:** [[0002-gov-os-monorepo-strangler-fig|ADR-0002]] (strangler-fig sequencing), [[0004-domain-full-protocol-thin-p0|ADR-0004]] (protocol-thin P0), [[0008-source-archive-cdc|ADR-0008]] (the stone layer), [[0012-layer-vocabulary|ADR-0012]] (layer vocabulary)
+**Refines:** [[0002-gov-os-monorepo-strangler-fig|ADR-0002]]'s step sequencing
 
 ## Context
 

@@ -1,8 +1,22 @@
+---
+adr: 6
+title: "Deployment: colocated `k8s/`, ArgoCD to talos-homelab, Tilt for development"
+aliases:
+  - "ADR-0006"
+status: Proposed
+date: 2026-10-05
+tags:
+  - adr
+  - deployment
+related:
+  - "[[0001-postgres-authority-neo4j-projection]]"
+  - "[[0003-dedicated-spine-neo4j]]"
+  - "catalyst-spine-handoff/SPEC.md §2.2, §15, §16, §17.1"
+---
+
 # ADR-0006 — Deployment: colocated `k8s/`, ArgoCD to talos-homelab, Tilt for development
 
-**Status:** Proposed
-**Date:** 2026-10-05
-**Related:** ADR-0001, ADR-0003, `catalyst-spine-handoff/SPEC.md` §2.2, §15, §16, §17.1
+**Related:** [[0001-postgres-authority-neo4j-projection|ADR-0001]], [[0003-dedicated-spine-neo4j|ADR-0003]], `catalyst-spine-handoff/SPEC.md` §2.2, §15, §16, §17.1
 
 ## Context
 

@@ -1,11 +1,31 @@
+---
+adr: 18
+title: "Scope expansion in concentric circles, with gates between them"
+aliases:
+  - "ADR-0018"
+status: Proposed
+date: 2026-10-07
+amended:
+  - 2026-10-07
+corrected:
+  - 2026-10-08
+tags:
+  - adr
+  - scope
+related:
+  - "[[0005-standards-aligned-semantic-layer]]"
+  - "[[0011-mvp-entity-scope]]"
+  - "[[0014-event-kinds-and-person-activity]]"
+  - "[[0016-seat-identity-and-cardinality]]"
+---
+
 # ADR-0018 — Scope expansion in concentric circles, with gates between them
 
-**Status:** Proposed
-**Date:** 2026-10-07 · **Amended 2026-10-07 — see §0, which removes about half the volume** ·
+**Amended 2026-10-07 — see §0, which removes about half the volume** ·
 **Corrected 2026-10-08 — see §0's correction, which admits CURRENT activity and withdraws one of
 §0's four `OUT` lines in part**
-**Related:** ADR-0005 (identifiers — **and the reason one decision here cannot wait**), ADR-0011 (MVP
-scope), ADR-0014 (observation versus tenure), ADR-0016 (seat identity and cardinality)
+**Related:** [[0005-standards-aligned-semantic-layer|ADR-0005]] (identifiers — **and the reason one decision here cannot wait**), [[0011-mvp-entity-scope|ADR-0011]] (MVP
+scope), [[0014-event-kinds-and-person-activity|ADR-0014]] (observation versus tenure), [[0016-seat-identity-and-cardinality|ADR-0016]] (seat identity and cardinality)
 
 ## 0. Amendment — current state only. No historical backfill.
 

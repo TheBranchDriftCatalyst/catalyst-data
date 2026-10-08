@@ -1,8 +1,22 @@
+---
+adr: 17
+title: "Per-directory documentation, driven by a declared registry"
+aliases:
+  - "ADR-0017"
+status: Accepted
+date: 2026-10-07
+tags:
+  - adr
+  - documentation
+  - repository
+related:
+  - "[[0012-layer-vocabulary]]"
+  - "[[0013-congress-wtf-v0-dagster-ingestion]]"
+---
+
 # ADR-0017 — Per-directory documentation, driven by a declared registry
 
-**Status:** Accepted
-**Date:** 2026-10-07
-**Related:** ADR-0012 (declared-not-derived), ADR-0013 §5 (a drifted contract shows up as a diff)
+**Related:** [[0012-layer-vocabulary|ADR-0012]] (declared-not-derived), [[0013-congress-wtf-v0-dagster-ingestion|ADR-0013]] §5 (a drifted contract shows up as a diff)
 
 ## Context
 
