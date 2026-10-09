@@ -60,8 +60,21 @@ export default defineConfig({
     allowedHosts: ["localhost", "web", "web.gov-os.svc.cluster.local"],
     // The SPA talks to the spine API through this proxy so there is no CORS
     // configuration to get wrong in dev, and no API base URL baked into assets.
+    // `ws: true` ON `/v1` IS LOAD-BEARING, and its absence fails in the most expensive
+    // possible way. `/v1/changes/stream` is a websocket; without `ws` Vite proxies the
+    // upgrade request as ordinary HTTP, the handshake never completes, and the browser
+    // reports a socket that closed immediately — which looks exactly like a backend that
+    // refused the connection. The module then renders its "stream failed" state, which is
+    // the honest state for what it observed and the wrong place to go looking.
+    //
+    // `/health` has no socket and is left alone: enabling the upgrade on a route that
+    // serves none would only widen what the dev proxy will forward.
     proxy: {
-      "/v1": { target: process.env.SPINE_API_URL ?? "http://spine-api:8000", changeOrigin: true },
+      "/v1": {
+        target: process.env.SPINE_API_URL ?? "http://spine-api:8000",
+        changeOrigin: true,
+        ws: true,
+      },
       "/health": { target: process.env.SPINE_API_URL ?? "http://spine-api:8000", changeOrigin: true },
     },
     watch: { usePolling: true },

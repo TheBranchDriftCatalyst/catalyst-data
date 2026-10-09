@@ -35,6 +35,7 @@
  */
 
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
 
 import type { ModuleHost } from "@gov-os/web-contract";
 
@@ -319,6 +320,13 @@ export function SpineHome({ client, host }: { client: SpineClient; host: ModuleH
         Offices and published officeholders, read from <strong>PostgreSQL</strong> — the
         authoritative store. Neo4j is a disposable projection and is not consulted here, so
         nothing below waits on graph lag (ADR-0001, ADR-0015 §7).
+      </p>
+      <p style={S.crossLink}>
+        What the spine <em>knows</em> is here. What it has <em>done</em> — the ordered
+        record of every announced change, and what the digests behind it mean — is at{" "}
+        <Link to="changes" style={S.link}>
+          Change stream →
+        </Link>
       </p>
 
       <Provenance result={seats} host={host} />
@@ -888,6 +896,8 @@ const S: Record<string, React.CSSProperties> = {
     padding: ".45rem .5rem",
     verticalAlign: "top",
   },
+  link: { color: "#3c3c43" },
+  crossLink: { margin: "0 0 0.9rem", fontSize: ".8rem", color: "#6b6b73", lineHeight: 1.5 },
   note: {
     marginTop: "1.6rem",
     marginBottom: 0,

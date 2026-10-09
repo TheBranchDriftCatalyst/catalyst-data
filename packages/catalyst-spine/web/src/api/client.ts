@@ -85,6 +85,66 @@ export type Evidence = TenureFact["evidence"];
 export type WireCanonicalProvenance = components["schemas"]["CanonicalProvenance"];
 
 /**
+ * The change stream — `GET /v1/changes` and the websocket's frames.
+ *
+ * THE FRAME TYPES COME FROM THE GENERATED SCHEMA LIKE EVERYTHING ELSE, which took a
+ * deliberate step on the backend to achieve: OpenAPI 3.1 has no websocket channel
+ * concept, so FastAPI emits nothing at all for a `@app.websocket` route, and
+ * `api/main._openapi` injects the frame union into `components.schemas` for exactly this
+ * reason. `openapi-typescript` emits every entry there whether or not a path references
+ * it. Hand-writing them instead is what ADR-0015 §7 forbids, and the failure mode is the
+ * one that argument names: a renamed field keeps compiling and starts rendering
+ * `undefined`.
+ *
+ * Each of these is a DISCRIMINATED UNION and each discriminant is load-bearing:
+ *
+ *   `ChangeStreamFrame.type`     which frame arrived
+ *   `FeedContinuity.status`      contiguous / accounted silence / something was missed
+ *   `StreamCompleteness.status`  can this socket still account for everything?
+ *   `StreamRead.state`           we looked and found nothing / we could not look
+ *   `StreamOrigin.origin`        where the socket started, and what it did NOT deliver
+ *
+ * An `unhandled(value: never)` switch over any of them therefore stops compiling when the
+ * backend adds a member, which is the only mechanism that keeps a new state from falling
+ * through to whatever the previous branch happened to say.
+ */
+export type SourcedChangePage = components["schemas"]["SourcedChangePage"];
+export type ChangePage = components["schemas"]["ChangePage"];
+export type ChangeEntry = components["schemas"]["ChangeEntry"];
+export type ChangeEvent = components["schemas"]["ChangeEvent"];
+export type ChangePayload = ChangeEvent["payload"];
+export type FeedPosition = components["schemas"]["FeedPosition"];
+export type FeedContinuity = ChangeEntry["continuity"];
+export type ChangeWindow = components["schemas"]["ChangeWindow"];
+export type ChangeStreamFrame = components["schemas"]["ChangeStreamFrame"];
+export type StreamOpened = components["schemas"]["StreamOpened"];
+export type StreamChange = components["schemas"]["StreamChange"];
+export type StreamHeartbeat = components["schemas"]["StreamHeartbeat"];
+export type StreamClosed = components["schemas"]["StreamClosed"];
+export type StreamOrigin = StreamOpened["origin"];
+export type StreamCompleteness = StreamChange["completeness"];
+export type StreamRead = StreamHeartbeat["read"];
+
+/**
+ * The four digest families — `GET /v1/digests`.
+ *
+ * Four SEPARATE types and no union over them, which mirrors the backend: they answer
+ * different questions and a `{label, hash}` row is how that difference disappears into
+ * one column headed "hash". There is deliberately no `Digest` alias here for a renderer
+ * to reach for.
+ */
+export type SourcedDigestInventory = components["schemas"]["SourcedDigestInventory"];
+export type DigestInventory = components["schemas"]["DigestInventory"];
+export type ContentByteDigests = components["schemas"]["ContentByteDigests"];
+export type RuleArtifactDigests = components["schemas"]["RuleArtifactDigests"];
+export type RuleArtifactRegistration = components["schemas"]["RuleArtifactRegistration"];
+export type ContentDerivedIdentity = components["schemas"]["ContentDerivedIdentity"];
+export type ContentDerivedIdKind = components["schemas"]["ContentDerivedIdKind"];
+export type StateFingerprints = components["schemas"]["StateFingerprints"];
+export type ConfigurationFingerprint = StateFingerprints["configuration"];
+export type GraphFingerprint = StateFingerprints["graph"];
+
+/**
  * Build the client over the host's fetch.
  *
  * `host.fetch` — not the global — is the whole point. It closes over the admin token
@@ -117,4 +177,25 @@ export const OWNED_PATHS = [
   "/v1/organizations",
   "/v1/organizations/{organization_id}",
   "/v1/findings",
+  "/v1/changes",
+  "/v1/digests",
 ] as const satisfies readonly (keyof paths)[];
+
+/**
+ * The change stream's websocket channel. NOT in `OWNED_PATHS`, and it cannot be.
+ *
+ * `satisfies readonly (keyof paths)[]` is the drift guard above, and `paths` comes from
+ * OpenAPI, which has no concept of a channel — so a websocket path is not a `keyof paths`
+ * and never will be. Listing it there would not compile.
+ *
+ * What DOES guard this string is the pair it belongs to: the channel is `/v1/changes` plus
+ * `/stream`, and `/v1/changes` is checked against the schema one line above. A backend
+ * that removed the REST endpoint — the only honest reason the socket would move — breaks
+ * the build there.
+ *
+ * Declared here rather than in the data layer because `src/api/` is the module's single
+ * seam onto the spine's URL space (ADR-0015 §7 rule R5), and because the shell may not
+ * contain a `/v1/` literal at all: `make check` greps `packages/web/src` for exactly
+ * that. The host supplies the origin; this supplies the path.
+ */
+export const CHANGE_STREAM_PATH = "/v1/changes/stream" as const;

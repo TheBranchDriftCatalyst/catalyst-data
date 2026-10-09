@@ -25,6 +25,9 @@
  */
 
 import type {
+  ChangeEntry,
+  ChangeWindow,
+  DigestInventory,
   FindingItem,
   Official,
   OrganizationDetail,
@@ -182,6 +185,40 @@ export async function readFindings(
 ): Promise<ReadResult<Page<FindingItem>>> {
   try {
     return settle(await client.GET("/v1/findings", { params: { query } }));
+  } catch (error) {
+    return thrown(error);
+  }
+}
+
+/**
+ * One page of the change stream. `Page<T>` plus the WINDOW the page can prove.
+ *
+ * The window is not optional and there is no accessor that drops it, for the same reason
+ * `ReadResult` has no `?? []`: a list of changes without its bounds is a list that looks
+ * like the whole feed. `through` and `after` are what make it a slice.
+ */
+export type ChangeFeedPage = Page<ChangeEntry> & {
+  readonly window: ChangeWindow;
+};
+
+/** `GET /v1/changes` — the feed, oldest first, with each entry's continuity. */
+export async function readChanges(
+  client: SpineClient,
+  query: { limit?: number; cursor?: string } = {},
+): Promise<ReadResult<ChangeFeedPage>> {
+  try {
+    return settle(await client.GET("/v1/changes", { params: { query } }));
+  } catch (error) {
+    return thrown(error);
+  }
+}
+
+/** `GET /v1/digests` — the four digest families, each in its own shape. */
+export async function readDigests(
+  client: SpineClient,
+): Promise<ReadResult<DigestInventory>> {
+  try {
+    return settle(await client.GET("/v1/digests", {}));
   } catch (error) {
     return thrown(error);
   }

@@ -20,6 +20,7 @@ import type { RouteObject } from "react-router";
 import type { ModuleHost, WebModule, WebModuleFactory } from "@gov-os/web-contract";
 
 import { spineClient } from "./api/client";
+import { ChangeStream } from "./panels/ChangeStream";
 import { SpineHome } from "./panels/SpineHome";
 
 export const MODULE_ID = "spine";
@@ -41,13 +42,27 @@ const factory: WebModuleFactory = (host: ModuleHost): WebModule => {
       index: true,
       element: createElement(SpineHome, { client, host }),
     },
+    {
+      // A SIBLING ROUTE rather than a section of the home panel. The change stream
+      // answers "what has the spine done", the map answers "what does it know", and the
+      // stream owns a websocket whose lifetime should end when the view is left — a
+      // socket kept open behind an unrelated screen is one nobody is reading.
+      path: "changes",
+      element: createElement(ChangeStream, { client, host }),
+    },
   ];
 
   return {
     id: MODULE_ID,
     title: "Institutional map",
     routes,
-    navigation: [{ to: "", label: "Institutional map" }],
+    // The shell does not render this yet, so each panel links to the other in-page. When
+    // the shell grows a nav these are the entries it should use — declared now so the
+    // module's route space and its navigation cannot drift apart later.
+    navigation: [
+      { to: "", label: "Institutional map" },
+      { to: "changes", label: "Change stream" },
+    ],
   };
 };
 

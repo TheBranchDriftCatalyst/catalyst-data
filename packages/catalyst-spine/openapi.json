@@ -66,6 +66,259 @@
         "title": "Capacity",
         "type": "string"
       },
+      "ChangeEntry": {
+        "description": "One event, WITH how it follows its predecessor.\n\nThe pairing is the design. A bare list of events lets a renderer draw a tidy sequence\nout of a discontinuous one; an event that arrives carrying its own continuity cannot be\ndrawn without the renderer having been handed the answer to \"did I miss anything?\".\nSame mechanism as `Sourced<T, P>`: the thing a reader must not forget travels with the\nthing they came for.",
+        "properties": {
+          "continuity": {
+            "discriminator": {
+              "mapping": {
+                "contiguous": "#/components/schemas/ContinuityContiguous",
+                "revisions_without_events": "#/components/schemas/ContinuityRevisionsWithoutEvents",
+                "undelivered": "#/components/schemas/ContinuityUndelivered"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ContinuityContiguous"
+              },
+              {
+                "$ref": "#/components/schemas/ContinuityRevisionsWithoutEvents"
+              },
+              {
+                "$ref": "#/components/schemas/ContinuityUndelivered"
+              }
+            ],
+            "title": "Continuity"
+          },
+          "event": {
+            "$ref": "#/components/schemas/ChangeEvent"
+          }
+        },
+        "required": [
+          "event",
+          "continuity"
+        ],
+        "title": "ChangeEntry",
+        "type": "object"
+      },
+      "ChangeEvent": {
+        "description": "One row of `domain_events`, read. Never written by this surface.\n\n`created_at` is the DATABASE's timestamp and is informational: every event in one\ntransaction shares it, so it cannot order the feed. The order is `position`, always\n(SPEC \u00a79.4).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "description": "`spine.<noun>.<verb>.v<N>`, enforced by a CHECK constraint on the table. A string rather than an enum for the same reason as `predicate`: the feed is append-only and must stay readable across vocabulary changes.",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "payload": {
+            "discriminator": {
+              "mapping": {
+                "published_fact_change": "#/components/schemas/PublishedFactChange",
+                "unrecognised": "#/components/schemas/UnrecognisedChange"
+              },
+              "propertyName": "shape"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublishedFactChange"
+              },
+              {
+                "$ref": "#/components/schemas/UnrecognisedChange"
+              }
+            ],
+            "title": "Payload"
+          },
+          "position": {
+            "$ref": "#/components/schemas/FeedPosition"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CloudEvents `subject` \u2014 the published PROPOSITION's `fact_id`, not the person. A person may be the subject of twenty facts this event did not touch.",
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "event_id",
+          "position",
+          "event_type",
+          "subject",
+          "created_at",
+          "payload"
+        ],
+        "title": "ChangeEvent",
+        "type": "object"
+      },
+      "ChangePage": {
+        "description": "One page of the change stream, OLDEST FIRST \u2014 the feed's own order.\n\nAscending, always. The feed is a stream and a consumer follows it forward from a\ncursor; a newest-first page would also make `ContinuityRevisionsWithoutEvents`\nunprovable for its last item, whose predecessor lies outside the page. A reader who\nwants recent activity opens the stream with a backfill window, which starts the socket\nat a position whose predecessor IS known.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque. Null means this is the last page. Binds the dataset epoch.",
+            "title": "Next Cursor"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          },
+          "window": {
+            "$ref": "#/components/schemas/ChangeWindow"
+          }
+        },
+        "required": [
+          "returned",
+          "limit",
+          "next_cursor",
+          "items",
+          "window"
+        ],
+        "title": "ChangePage",
+        "type": "object"
+      },
+      "ChangeStreamFrame": {
+        "discriminator": {
+          "mapping": {
+            "change": "#/components/schemas/StreamChange",
+            "heartbeat": "#/components/schemas/StreamHeartbeat",
+            "stream_closed": "#/components/schemas/StreamClosed",
+            "stream_opened": "#/components/schemas/StreamOpened"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StreamOpened"
+          },
+          {
+            "$ref": "#/components/schemas/StreamChange"
+          },
+          {
+            "$ref": "#/components/schemas/StreamHeartbeat"
+          },
+          {
+            "$ref": "#/components/schemas/StreamClosed"
+          }
+        ]
+      },
+      "ChangeWindow": {
+        "description": "WHICH SLICE OF THE FEED this page covers, stated rather than inferred.\n\n`GET /v1/changes` can prove completeness over its own window: one contiguous keyset\nread, ordered by the feed's own key, with no filter that could drop a row. `after` and\n`through` are the bounds of that proof. What the endpoint CANNOT prove is that nothing\nhas been appended since, which is why the claim is scoped to a window and the current\nhead is reported separately in the provenance.",
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exclusive lower bound. Null means this page starts at the beginning of the feed for this epoch."
+          },
+          "revisions_without_events": {
+            "description": "Committed revisions inside this window that announced nothing. Reported at page level as well as per entry so the accounted silence is visible without walking every item \u2014 it is routinely most of the range.",
+            "minimum": 0.0,
+            "title": "Revisions Without Events",
+            "type": "integer"
+          },
+          "through": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Inclusive upper bound \u2014 the last position on this page. Null when empty."
+          }
+        },
+        "required": [
+          "after",
+          "through",
+          "revisions_without_events"
+        ],
+        "title": "ChangeWindow",
+        "type": "object"
+      },
+      "ConfigurationFingerprintRecorded": {
+        "description": "`dataset_state.configuration_digest`, with the revision it belongs to.\n\n`configuration_revision` is separate from the authoritative revision on purpose: it\n\"changes only when control configuration changes, so an ontology activation does not\nlook like a domain mutation to the change feed\".",
+        "properties": {
+          "configuration_digest": {
+            "title": "Configuration Digest",
+            "type": "string"
+          },
+          "configuration_revision": {
+            "minimum": 0.0,
+            "title": "Configuration Revision",
+            "type": "integer"
+          },
+          "state": {
+            "const": "recorded",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "configuration_digest",
+          "configuration_revision"
+        ],
+        "title": "ConfigurationFingerprintRecorded",
+        "type": "object"
+      },
+      "ConfigurationFingerprintUnavailable": {
+        "description": "No digest to report, and WHY. Not an empty string rendered as a digest.",
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "const": "unavailable",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ],
+        "title": "ConfigurationFingerprintUnavailable",
+        "type": "object"
+      },
       "Containment": {
         "description": "Whether an extent covers a day: THREE-valued, and that is the whole point.\n\nA boolean `contains()` was the first version of this and it was wrong in exactly\nthe way ADR-0009 warns about. For an interval whose end is `END_UNKNOWN`, a day\nafter the start is not covered and not uncovered \u2014 it is UNDETERMINED, and a\nboolean has to pick one. Picking `True` publishes a tenure nobody established;\npicking `False` erases one that may be real.\n\nSo the collapse the openness discriminators prevent in STORAGE was being\nreintroduced by the query. Found while writing the intersection property test:\n`intersect` can produce an `ENDED_DATE_UNRECORDED` result that a boolean\n`contains()` reported as covering days NEITHER input covered.\n\nOnly `YES` may support a published fact. `UNKNOWN` belongs in a review queue.",
         "enum": [
@@ -75,6 +328,230 @@
         ],
         "title": "Containment",
         "type": "string"
+      },
+      "ContentByteDigests": {
+        "description": "`evidence_records.content_sha256` \u2014 are these the bytes the manifest declared?\n\nComputed at INTAKE, where `infrastructure/intake/snapshot.py` recomputes the digest\nfrom the bytes on disk and refuses a mismatch. Nothing recomputes it afterwards, which\nis what `recomputed_at_read` records: this endpoint reports what is stored.\n\nThe column is NULLABLE, so the counts are reported as two numbers rather than one.\n\"Every evidence record carries a digest\" and \"most of them do\" are different states of\nthe ledger and an operator needs to be able to tell which one holds.",
+        "properties": {
+          "algorithm": {
+            "const": "sha256",
+            "default": "sha256",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "evidence_records": {
+            "minimum": 0.0,
+            "title": "Evidence Records",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "content_sha256",
+            "title": "Kind",
+            "type": "string"
+          },
+          "recomputed_at_read": {
+            "const": false,
+            "default": false,
+            "description": "Always false. The spine stores an `artifact_ref` and does not resolve it (ADR-0013 \u00a75b), so the bytes are not re-fetched and the digest is not re-verified here. A true value would claim a check that did not happen.",
+            "title": "Recomputed At Read",
+            "type": "boolean"
+          },
+          "with_digest": {
+            "minimum": 0.0,
+            "title": "With Digest",
+            "type": "integer"
+          },
+          "without_digest": {
+            "minimum": 0.0,
+            "title": "Without Digest",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "algorithm",
+          "evidence_records",
+          "with_digest",
+          "without_digest",
+          "recomputed_at_read"
+        ],
+        "title": "ContentByteDigests",
+        "type": "object"
+      },
+      "ContentDerivedIdKind": {
+        "description": "One of the content-derived identifier families minted by `domain/fact_identity.py`.",
+        "properties": {
+          "permanence": {
+            "$ref": "#/components/schemas/ContentIdPermanence"
+          },
+          "segment": {
+            "description": "The URN type segment, e.g. `fact`.",
+            "title": "Segment",
+            "type": "string"
+          },
+          "urn_prefix": {
+            "description": "What an identifier of this kind starts with, up to the digest.",
+            "title": "Urn Prefix",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment",
+          "urn_prefix",
+          "permanence"
+        ],
+        "title": "ContentDerivedIdKind",
+        "type": "object"
+      },
+      "ContentDerivedIdentity": {
+        "description": "The content-derived ids \u2014 IDENTITY, NOT INTEGRITY. The distinction is the point.\n\nSPEC \u00a77.2: \"A fact's identity covers dataset, subject, predicate, object/literal,\nqualifiers, and temporal extent. ... Run timestamps are provenance, not semantic\nidentity.\" So the same proposition asserted twice, by two sources, a year apart, gets\nthe SAME `fact_id` \u2014 which is what makes `published_facts`' one-pointer-per-fact\nmeaningful, and is also why a matching id is not evidence that any bytes are intact.\n\n`establishes_integrity` is a required `false` for that reason. Rendered beside\n`content_sha256` in a generic \"hash\" column, these would read as the same kind of\nassurance, and they are opposites: one says \"this is the same claim\", the other says\n\"these are the same bytes\".",
+        "properties": {
+          "algorithm": {
+            "const": "sha256",
+            "default": "sha256",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "establishes_integrity": {
+            "const": false,
+            "default": false,
+            "description": "Always false. A content-derived id answers 'is this the same proposition?' and says nothing about whether any retrieved bytes are what they claimed.",
+            "title": "Establishes Integrity",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "content_derived_id",
+            "title": "Kind",
+            "type": "string"
+          },
+          "kinds": {
+            "description": "Every segment `domain/fact_identity.CONTENT_ID_SEGMENTS` names.",
+            "items": {
+              "$ref": "#/components/schemas/ContentDerivedIdKind"
+            },
+            "minItems": 1,
+            "title": "Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "algorithm",
+          "kinds",
+          "establishes_integrity"
+        ],
+        "title": "ContentDerivedIdentity",
+        "type": "object"
+      },
+      "ContentIdPermanence": {
+        "description": "Whether an identifier is a permanent promise or a recomputable surrogate.",
+        "enum": [
+          "permanent",
+          "recomputable"
+        ],
+        "title": "ContentIdPermanence",
+        "type": "string"
+      },
+      "ContinuityContiguous": {
+        "description": "Nothing sits between the previously delivered position and this one.",
+        "properties": {
+          "status": {
+            "const": "contiguous",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ContinuityContiguous",
+        "type": "object"
+      },
+      "ContinuityRevisionsWithoutEvents": {
+        "description": "The revision jumped, and the skipped revisions announced NOTHING.\n\nThis is a provable statement rather than a guess, and it is worth saying why. A\nrevision is allocated as `current + 1` inside the transaction that holds\n`SELECT ... FOR UPDATE` on `dataset_state` (SPEC \u00a79.2), so revision numbers are\ncontiguous and commit order equals revision order \u2014 a rolled-back command advances\nnothing. A reader that sees revision 351 is therefore guaranteed that 349 and 350\nhave committed, and a contiguous keyset read that returns no row for them has\nestablished that they emitted no event.\n\nWHY THAT IS THE EXPECTED CASE AND NOT AN ALARM: `EVENT_TYPE_BY_PREDICATE` maps\neighteen of the twenty-two predicates to `None`, and ADR-0014 Decision 5 is explicit\nthat a per-member recorded position must NOT emit one \u2014 \"~300k rows a year that change\nno published state is a feed nobody wants\" (PRODUCT.md, Stage 3). So most committed\nrevisions are silent by design, and rendering that silence as data loss would make the\nstream cry wolf until nobody reads it.",
+        "properties": {
+          "count": {
+            "description": "Committed revisions in the gap that announced nothing.",
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_revision": {
+            "description": "First revision in the gap, inclusive.",
+            "minimum": 1.0,
+            "title": "From Revision",
+            "type": "integer"
+          },
+          "status": {
+            "const": "revisions_without_events",
+            "title": "Status",
+            "type": "string"
+          },
+          "to_revision": {
+            "description": "Last revision in the gap, inclusive.",
+            "minimum": 1.0,
+            "title": "To Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "from_revision",
+          "to_revision",
+          "count"
+        ],
+        "title": "ContinuityRevisionsWithoutEvents",
+        "type": "object"
+      },
+      "ContinuityUndelivered": {
+        "description": "SOMETHING WAS MISSED, and this stream cannot say what.\n\nDistinct from `revisions_without_events` because the claims differ: that one accounts\nfor the interval, this one does not. `reason` is REQUIRED, for the same purpose as\n`ExclusivityNotEvaluated.note` \u2014 a state a reader cannot act on is not served without\nthe sentence that makes it actionable.\n\nOn a stream frame this value is STICKY: it turns the socket's completeness to\n`incomplete` for the rest of its life, because a hole cannot be un-made by the\narrival of later events.",
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/FeedPosition",
+            "description": "The last position this stream did deliver."
+          },
+          "reason": {
+            "description": "Why the interval cannot be accounted for. Required.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "const": "undelivered",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "after",
+          "reason"
+        ],
+        "title": "ContinuityUndelivered",
+        "type": "object"
+      },
+      "DigestInventory": {
+        "description": "The four digest families, each in its OWN SHAPE under its own name.\n\nNot a list. A list would have to be `{kind, value}`-shaped, and the moment the four\nshare a shape a renderer can put them in one column headed \"hash\" \u2014 which is the\ncollapse this model exists to prevent, because the four answer different questions and\nthree of them are not integrity claims about the same thing.",
+        "properties": {
+          "content_bytes": {
+            "$ref": "#/components/schemas/ContentByteDigests"
+          },
+          "content_derived_ids": {
+            "$ref": "#/components/schemas/ContentDerivedIdentity"
+          },
+          "rule_artifacts": {
+            "$ref": "#/components/schemas/RuleArtifactDigests"
+          },
+          "state_fingerprints": {
+            "$ref": "#/components/schemas/StateFingerprints"
+          }
+        },
+        "required": [
+          "content_bytes",
+          "rule_artifacts",
+          "content_derived_ids",
+          "state_fingerprints"
+        ],
+        "title": "DigestInventory",
+        "type": "object"
       },
       "EndOpenness": {
         "description": "ADR-0009: why `valid_to` is null, when it is.\n\nThe general principle, stated once in ADR-0009 and instantiated three times:\n**when a value can be absent, the absence carries its own discriminator saying\nwhy.** A bare nullable `valid_to` collapses three epistemic states that a rule\nmust treat differently, so the rule would have to guess.\n\nOnly `CONTINUES` may support a current tenure. `END_UNKNOWN` supporting one is\n\"unknown is not vacancy\" inverted \u2014 it would publish a current officeholder on\nthe strength of not having looked.",
@@ -290,6 +767,29 @@
         "title": "ExclusivityNotEvaluated",
         "type": "object"
       },
+      "FeedPosition": {
+        "description": "Where an event sits in the feed: `(revision, event_index)` within ONE epoch.\n\nTwo components, never one sequence. SPEC \u00a79.4 orders the public feed by\n`(dataset_epoch, revision, event_index)`, and POSTGRES_PROJECTION.md \u00a72 forbids\ncomparing revisions from unrelated epochs as though they were a single timeline \u2014 so\nthe epoch is a property of the STREAM (it is bound into every cursor and reported in\nthe provenance), and a position is only meaningful inside one.",
+        "properties": {
+          "event_index": {
+            "description": "Position within that revision's slice of the feed. Assigned by the command boundary under the dataset lock, contiguous from 0 inside one transaction.",
+            "minimum": 0.0,
+            "title": "Event Index",
+            "type": "integer"
+          },
+          "revision": {
+            "description": "The committed authoritative revision.",
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "event_index"
+        ],
+        "title": "FeedPosition",
+        "type": "object"
+      },
       "FindingItem": {
         "description": "One outstanding publication finding. SPEC \u00a711.2's inspectable-and-unpublished.\n\n`age_in_revisions` is why `first_seen_revision` exists: \"a finding that has been\noutstanding for two hundred revisions is a different problem from one raised by the\ncommand you just ran, and without the distinction a queue of a hundred items offers\nno way in\" (`models/meaning.py::PublicationFinding`). It is NULL rather than 0 when\nthe authoritative revision is unknown \u2014 an uncomputable age must not render as \"new\".",
         "properties": {
@@ -390,6 +890,52 @@
         ],
         "title": "Freshness",
         "type": "string"
+      },
+      "GraphFingerprintRecorded": {
+        "description": "`projection_checkpoints.graph_digest` and the revision the graph HAS.\n\n`applied_revision` is what Neo4j holds; the authoritative revision is what PostgreSQL\nowns, and SPEC \u00a76.3 makes neither an institutional effective date. They are reported\nin different blocks of this response for that reason.",
+        "properties": {
+          "applied_revision": {
+            "minimum": 0.0,
+            "title": "Applied Revision",
+            "type": "integer"
+          },
+          "graph_digest": {
+            "title": "Graph Digest",
+            "type": "string"
+          },
+          "state": {
+            "const": "recorded",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "graph_digest",
+          "applied_revision"
+        ],
+        "title": "GraphFingerprintRecorded",
+        "type": "object"
+      },
+      "GraphFingerprintUnavailable": {
+        "description": "No graph fingerprint, and WHY \u2014 never a null rendered as \"unchanged\".",
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "const": "unavailable",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ],
+        "title": "GraphFingerprintUnavailable",
+        "type": "object"
       },
       "GraphProbe": {
         "description": "Neo4j reachability.\n\nDeliberately `available` rather than `ok`: this probe never gates readiness, and\nnaming it `ok` would invite someone to AND it into a health check. An unavailable\ngraph degrades the product; it does not break it (ADR-0001).",
@@ -1089,6 +1635,68 @@
         "title": "PublicationMode",
         "type": "string"
       },
+      "PublishedFactChange": {
+        "description": "The R4 diff's payload, as `application/publication.PublishedChange.data` writes it.\n\nIDENTIFIERS ONLY. The producer puts no display name and no timestamp in here (SPEC\n\u00a710.2), and this read adds none: a consumer resolves a `fact_id` against the canonical\nsurface, where the name is current by construction.",
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/PublishedFactChangeVerb"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "predicate": {
+            "description": "The SPEC \u00a74 predicate whose published state changed. A string rather than an enum because the feed is APPEND-ONLY: an event written under a predicate a later version renames or retires must still be readable, and a validation error on one historical row would take the whole page down with it.",
+            "title": "Predicate",
+            "type": "string"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "string"
+          },
+          "publication_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicationMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null on a withdrawal, which has no mode to report."
+          },
+          "shape": {
+            "const": "published_fact_change",
+            "title": "Shape",
+            "type": "string"
+          },
+          "subject_id": {
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shape",
+          "change",
+          "fact_id",
+          "publication_id",
+          "predicate",
+          "subject_id",
+          "publication_mode"
+        ],
+        "title": "PublishedFactChange",
+        "type": "object"
+      },
+      "PublishedFactChangeVerb": {
+        "description": "Which of the three things happened to a published fact.\n\nAn API-local vocabulary, like `EvidenceResolution` and `ProjectionState`: no CHECK\nconstraint carries these values. They mirror\n`application/publication.{PUBLISHED,REPUBLISHED,WITHDRAWN}`, and a test asserts the\ntwo spellings match \u2014 gov_os-9jj records that \"the 'changed' verb collapses publish\n/ withdraw / demote, so the payload must carry which\", and a consumer that reads\n`spine.occupancy.changed.v1` without the verb has been told nothing it can act on.",
+        "enum": [
+          "published",
+          "republished",
+          "withdrawn"
+        ],
+        "title": "PublishedFactChangeVerb",
+        "type": "string"
+      },
       "ReadError": {
         "description": "A refused canonical read, in FastAPI's `{\"detail\": ...}` shape.\n\nDeclared as a response model so the generated TypeScript client types the error\nbranch instead of leaving it `unknown`. Credentials are redacted before the text ever\nreaches here (`api/main.py::_redact`).\n\nAn unavailable PostgreSQL is a 503 and NEVER an empty page: an empty result claims\n\"we looked and there is nothing\", which is a finding the spine did not make.",
         "properties": {
@@ -1261,6 +1869,79 @@
           "evidence"
         ],
         "title": "ReportedOccupantFact",
+        "type": "object"
+      },
+      "RuleArtifactDigests": {
+        "description": "`rule_registry.artifact_digest` \u2014 is the rule that ran the rule that was reviewed?",
+        "properties": {
+          "algorithm": {
+            "const": "sha256",
+            "default": "sha256",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "compared_to_disk_at_read": {
+            "const": false,
+            "default": false,
+            "description": "Always false. `infrastructure/rules/loader.py` compares the registered digest against the bytes on disk WHEN A RULE RUNS, and refuses to load a mismatch. This read lists what is registered; it opens no artifact.",
+            "title": "Compared To Disk At Read",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "artifact_digest",
+            "title": "Kind",
+            "type": "string"
+          },
+          "registrations": {
+            "items": {
+              "$ref": "#/components/schemas/RuleArtifactRegistration"
+            },
+            "title": "Registrations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "algorithm",
+          "registrations",
+          "compared_to_disk_at_read"
+        ],
+        "title": "RuleArtifactDigests",
+        "type": "object"
+      },
+      "RuleArtifactRegistration": {
+        "description": "One `rule_registry` row: the digest of the `.sql` artifact registered for a rule.\n\n`(dataset_id, rule_id, rule_version, artifact_digest, registered_at)` are FROZEN by a\ntrigger. Without that, `UPDATE rule_registry SET artifact_digest = ...` would let\nsomebody make the loader's comparison pass against a number they had just changed to\nmatch \u2014 a check that always succeeds, which is worse than no check.\n\nAn honest limit, because this digest is easy to over-read: for R1 the artifact is a\nPREMISE FETCH, so a matching digest certifies premise selection only. The Python that\ndecides the outcome is versioned by nothing the registry sees.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "artifact_digest": {
+            "title": "Artifact Digest",
+            "type": "string"
+          },
+          "registered_at": {
+            "format": "date-time",
+            "title": "Registered At",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "rule_version",
+          "artifact_digest",
+          "active",
+          "registered_at"
+        ],
+        "title": "RuleArtifactRegistration",
         "type": "object"
       },
       "SeatCardinalityBasisUnretrieved": {
@@ -1600,6 +2281,40 @@
         "title": "SelectionMethod",
         "type": "string"
       },
+      "SourcedChangePage": {
+        "description": "`GET /v1/changes`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ChangePage"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedChangePage",
+        "type": "object"
+      },
+      "SourcedDigestInventory": {
+        "description": "`GET /v1/digests`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DigestInventory"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedDigestInventory",
+        "type": "object"
+      },
       "SourcedFindingPage": {
         "description": "`GET /v1/findings`.",
         "properties": {
@@ -1831,6 +2546,460 @@
         ],
         "title": "StartOpenness",
         "type": "string"
+      },
+      "StateFingerprints": {
+        "description": "`configuration_digest` and `graph_digest` \u2014 is the state the one I last saw?\n\nTwo fields, never one. A configuration fingerprint and a projection fingerprint are\nfingerprints of different things at different revisions, and SPEC \u00a713.1 forbids\nmerging a graph revision and a canonical one into an apparently-single answer.",
+        "properties": {
+          "configuration": {
+            "discriminator": {
+              "mapping": {
+                "recorded": "#/components/schemas/ConfigurationFingerprintRecorded",
+                "unavailable": "#/components/schemas/ConfigurationFingerprintUnavailable"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConfigurationFingerprintRecorded"
+              },
+              {
+                "$ref": "#/components/schemas/ConfigurationFingerprintUnavailable"
+              }
+            ],
+            "title": "Configuration"
+          },
+          "graph": {
+            "discriminator": {
+              "mapping": {
+                "recorded": "#/components/schemas/GraphFingerprintRecorded",
+                "unavailable": "#/components/schemas/GraphFingerprintUnavailable"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GraphFingerprintRecorded"
+              },
+              {
+                "$ref": "#/components/schemas/GraphFingerprintUnavailable"
+              }
+            ],
+            "title": "Graph"
+          },
+          "kind": {
+            "const": "state_fingerprint",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "configuration",
+          "graph"
+        ],
+        "title": "StateFingerprints",
+        "type": "object"
+      },
+      "StreamChange": {
+        "description": "One event, with its continuity and the socket's completeness at that moment.",
+        "properties": {
+          "completeness": {
+            "discriminator": {
+              "mapping": {
+                "complete_since_origin": "#/components/schemas/StreamCompleteSinceOrigin",
+                "incomplete": "#/components/schemas/StreamIncomplete"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StreamCompleteSinceOrigin"
+              },
+              {
+                "$ref": "#/components/schemas/StreamIncomplete"
+              }
+            ],
+            "title": "Completeness"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/ChangeEntry"
+          },
+          "type": {
+            "const": "change",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "entry",
+          "completeness"
+        ],
+        "title": "StreamChange",
+        "type": "object"
+      },
+      "StreamClosed": {
+        "description": "The server is closing the socket, ON PURPOSE, and says why.\n\nA terminal frame rather than a bare close code, so a client can tell a deliberate\nclose \u2014 an epoch change, an uninitialised dataset, a refused cursor \u2014 from a dropped\nconnection. The two demand different handling: one is re-readable from\n`GET /v1/changes`, the other is a reconnect.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "completeness": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "complete_since_origin": "#/components/schemas/StreamCompleteSinceOrigin",
+                    "incomplete": "#/components/schemas/StreamIncomplete"
+                  },
+                  "propertyName": "status"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/StreamCompleteSinceOrigin"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StreamIncomplete"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Null when the socket closed before it ever opened a window.",
+            "title": "Completeness"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "stream_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "at",
+          "reason",
+          "completeness"
+        ],
+        "title": "StreamClosed",
+        "type": "object"
+      },
+      "StreamCompleteSinceOrigin": {
+        "description": "Every event after the origin, up to `delivered_through`, was delivered here.\n\nTHE STRONGEST CLAIM THIS STREAM CAN MAKE, and it is explicitly relative. It says\nnothing about events before the origin and nothing about events appended since the\nlast read \u2014 a consumer that needs those reads `GET /v1/changes`.",
+        "properties": {
+          "delivered_through": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The last position delivered. Null before the first event arrives."
+          },
+          "status": {
+            "const": "complete_since_origin",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "delivered_through"
+        ],
+        "title": "StreamCompleteSinceOrigin",
+        "type": "object"
+      },
+      "StreamHeartbeat": {
+        "description": "Nothing new \u2014 or nothing readable. The distinction is in `read`.\n\nSent on every idle poll. A heartbeat carrying `StreamReadOk` is the positive claim\n\"we looked just now and there is nothing new\"; one carrying `StreamReadFailed` is \"we\ncould not look\". A silent socket is neither, and is the one case the server cannot\nreport \u2014 which is why the cadence is published in `StreamOpened`.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "completeness": {
+            "discriminator": {
+              "mapping": {
+                "complete_since_origin": "#/components/schemas/StreamCompleteSinceOrigin",
+                "incomplete": "#/components/schemas/StreamIncomplete"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StreamCompleteSinceOrigin"
+              },
+              {
+                "$ref": "#/components/schemas/StreamIncomplete"
+              }
+            ],
+            "title": "Completeness"
+          },
+          "read": {
+            "discriminator": {
+              "mapping": {
+                "failed": "#/components/schemas/StreamReadFailed",
+                "ok": "#/components/schemas/StreamReadOk"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StreamReadOk"
+              },
+              {
+                "$ref": "#/components/schemas/StreamReadFailed"
+              }
+            ],
+            "title": "Read"
+          },
+          "type": {
+            "const": "heartbeat",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "at",
+          "read",
+          "completeness"
+        ],
+        "title": "StreamHeartbeat",
+        "type": "object"
+      },
+      "StreamIncomplete": {
+        "description": "A discontinuity occurred. This socket is NOT a complete record and never will be.\n\nSticky for the socket's lifetime: later events cannot fill a hole, and a completeness\nvalue that recovered would let a viewer that glanced away conclude it had everything.\n`first_discontinuity` is where the record stopped being whole, so a consumer can\nre-read that interval from `GET /v1/changes` rather than restarting.",
+        "properties": {
+          "delivered_through": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "first_discontinuity": {
+            "$ref": "#/components/schemas/FeedPosition",
+            "description": "The last position delivered before the first gap."
+          },
+          "reason": {
+            "description": "What went un-delivered, and why. Required.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "const": "incomplete",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "delivered_through",
+          "first_discontinuity",
+          "reason"
+        ],
+        "title": "StreamIncomplete",
+        "type": "object"
+      },
+      "StreamOpened": {
+        "description": "The first frame. Declares the epoch, the origin, and the liveness cadence.",
+        "properties": {
+          "backfill_endpoint": {
+            "description": "Where to read the events this socket does not deliver.",
+            "title": "Backfill Endpoint",
+            "type": "string"
+          },
+          "heartbeat_seconds": {
+            "description": "The server will send SOMETHING at least this often while the socket is open, whether or not anything changed. THAT PROMISE IS WHAT MAKES SILENCE DIAGNOSTIC: a client that hears nothing for materially longer than this knows the connection is broken rather than that the government is quiet. Without it, 'nothing is happening' and 'we stopped listening' are the same bytes \u2014 the websocket form of the empty-page-versus-failed-read rule.",
+            "exclusiveMinimum": 0,
+            "title": "Heartbeat Seconds",
+            "type": "number"
+          },
+          "origin": {
+            "discriminator": {
+              "mapping": {
+                "live_head": "#/components/schemas/StreamOriginLiveHead",
+                "resumed": "#/components/schemas/StreamOriginResumed"
+              },
+              "propertyName": "origin"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StreamOriginLiveHead"
+              },
+              {
+                "$ref": "#/components/schemas/StreamOriginResumed"
+              }
+            ],
+            "title": "Origin"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          },
+          "type": {
+            "const": "stream_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "provenance",
+          "origin",
+          "heartbeat_seconds",
+          "backfill_endpoint"
+        ],
+        "title": "StreamOpened",
+        "type": "object"
+      },
+      "StreamOriginLiveHead": {
+        "description": "The socket began at the head, optionally `backfill` events behind it.\n\n`earlier_events_delivered` is a REQUIRED `false`, not an optional flag. There is\ntherefore no way to spell \"you have the whole feed\", which is the point: a viewer that\nrenders this stream as a complete history has to ignore a value rather than merely\nfail to read one.",
+        "properties": {
+          "backfill_requested": {
+            "description": "Events requested behind the head.",
+            "minimum": 0,
+            "title": "Backfill Requested",
+            "type": "integer"
+          },
+          "earlier_events_delivered": {
+            "const": false,
+            "default": false,
+            "description": "Always false. Events at or before `starts_after` are NOT delivered on this socket; read them from GET /v1/changes.",
+            "title": "Earlier Events Delivered",
+            "type": "boolean"
+          },
+          "origin": {
+            "const": "live_head",
+            "title": "Origin",
+            "type": "string"
+          },
+          "starts_after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Exclusive. The position the socket began after \u2014 the head itself when `backfill` is 0, or the predecessor of the backfill window. Null when the backfill window reaches the beginning of the feed, in which case this socket really has delivered every event for this epoch."
+          }
+        },
+        "required": [
+          "origin",
+          "starts_after",
+          "backfill_requested",
+          "earlier_events_delivered"
+        ],
+        "title": "StreamOriginLiveHead",
+        "type": "object"
+      },
+      "StreamOriginResumed": {
+        "description": "The socket began after a cursor the client supplied.\n\nThe cursor binds the dataset epoch (`reads.encode_cursor`), so a token minted against\na restored backup cannot silently resume against a live dataset and splice two\nincomparable histories together.",
+        "properties": {
+          "earlier_events_delivered": {
+            "const": false,
+            "default": false,
+            "description": "Always false. See `StreamOriginLiveHead.earlier_events_delivered`.",
+            "title": "Earlier Events Delivered",
+            "type": "boolean"
+          },
+          "origin": {
+            "const": "resumed",
+            "title": "Origin",
+            "type": "string"
+          },
+          "starts_after": {
+            "$ref": "#/components/schemas/FeedPosition",
+            "description": "Exclusive. Decoded from the cursor."
+          }
+        },
+        "required": [
+          "origin",
+          "starts_after",
+          "earlier_events_delivered"
+        ],
+        "title": "StreamOriginResumed",
+        "type": "object"
+      },
+      "StreamReadFailed": {
+        "description": "THE POLL FAILED. The stream is alive and BLIND, which is not the same as quiet.\n\nDELIBERATELY HAS NO `authoritative_revision` FIELD. Carrying the last value a\nsuccessful poll saw would let a blind stream render as a current one, which is exactly\nthe `OccupancyUnknown`-has-no-occupant rule applied to a revision: when the answer is\nunknown, there is no field in which to put a stale one.\n\nNot a terminal condition \u2014 the cursor does not advance on a failed read, so nothing is\nlost and the next poll resumes where this one stopped.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the poll failed, credentials redacted. Required.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "const": "failed",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "at",
+          "reason"
+        ],
+        "title": "StreamReadFailed",
+        "type": "object"
+      },
+      "StreamReadOk": {
+        "description": "The last poll read the table. `authoritative_revision` is current as of `at`.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "authoritative_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "PostgreSQL's committed revision as of this poll. Null when no `dataset_state` row was read \u2014 which is not revision 0 (see `CanonicalProvenance`).",
+            "title": "Authoritative Revision"
+          },
+          "state": {
+            "const": "ok",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "at",
+          "authoritative_revision"
+        ],
+        "title": "StreamReadOk",
+        "type": "object"
       },
       "TenureEndDated": {
         "description": "A known end. Half-open: `on` is the first day NOT covered.",
@@ -2079,6 +3248,36 @@
         "title": "UnknownOccupancyReason",
         "type": "string"
       },
+      "UnrecognisedChange": {
+        "description": "The envelope did not carry a payload this version can read.\n\nNOT an empty change and NOT an error. `domain_events.envelope` is JSONB and the table\nis append-only, so an event written by a future or a retired writer must be\nREPORTABLE rather than crash the page or render as a change with no content. The keys\nare listed so an operator can see what arrived; the values are withheld because an\nunvalidated blob on the wire generates `Record<string, unknown>` in the client, which\nis the untyped surface `api/schemas.py` exists to refuse.",
+        "properties": {
+          "payload_keys": {
+            "description": "The keys the envelope's `data` object carried, sorted.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Payload Keys",
+            "type": "array"
+          },
+          "reason": {
+            "description": "Why the payload could not be read. Required.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "shape": {
+            "const": "unrecognised",
+            "title": "Shape",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shape",
+          "reason",
+          "payload_keys"
+        ],
+        "title": "UnrecognisedChange",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2192,6 +3391,150 @@
         "summary": "Health Ready",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/v1/changes": {
+      "get": {
+        "description": "THE CHANGE STREAM, read. `domain_events` in feed order, oldest first.\n\nSPEC \u00a79.4's public feed had no reader until this endpoint: `domain_events` is written\nin the same transaction as every authoritative change and nothing in the system\nselected from it, so the one ordered record of what the spine actually did was\ninvisible.\n\nTHIS IS AN OPERATIONAL CHANGE STREAM AND NOT A FEED. PRODUCT.md \u00a76 refuses \"a feed\" \u2014\nan engagement loop, notifications about politicians, outrage metrics \u2014 and what is\nserved here is \"revision 348 published one fact of kind X\", for the reviewer and the\noperator. Identifiers and positions only; no person name, no label, no total designed\nto be screenshotted. `/v1/findings` is the queue of what needs attention, and this is\nthe record of what happened.\n\nTHREE PROPERTIES, EACH ENFORCED RATHER THAN DOCUMENTED:\n\n1. **A revision gap is named, never smoothed.** Every entry carries\n   `reads.continuity`'s answer against the position before it, and the two readings of\n   a jump are different wire shapes: `revisions_without_events` is ACCOUNTED silence\n   (those revisions committed and announced nothing, which is the normal case \u2014 18 of\n   22 predicates map to no event type), while `undelivered` is the claim that\n   something was missed. A consumer cannot render one as the other by forgetting a\n   branch.\n\n2. **Completeness is scoped to what the read proved.** `data.window` states the\n   bounds: one contiguous keyset read over the feed's own sort key, with no filter\n   that could drop a row. What it does NOT claim is that nothing has been appended\n   since \u2014 the head is reported separately, in the provenance.\n\n3. **An unavailable database is a 503, never an empty page.** An empty `items` with a\n   non-null `authoritative_revision` means the feed genuinely holds nothing after the\n   cursor. The same empty list from a failed connection would assert that the spine\n   has done nothing, which is a claim it has not made.\n\nNo `mode` parameter: an event is not published in a publication mode. It is a record\nthat a PUBLISHED fact changed, and the mode it was published in travels inside the\npayload, so filtering the record by mode would be a category error \u2014 the same reason\n`/v1/findings` has none.\n\nAscending, always. A newest-first page would make the gap claim unprovable for its\nlast item, whose predecessor lies outside the page. A reader who wants recent activity\nopens `/v1/changes/stream` with a backfill window, which starts the socket at a\nposition whose predecessor IS known.",
+        "operationId": "list_changes_v1_changes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedChangePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "List Changes",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/digests": {
+      "get": {
+        "description": "THE FOUR DIGEST KINDS, each in its own shape. They answer different questions.\n\nThe digests are what makes the spine's claims checkable, and until now none of them\nwas readable from outside the database. They are served as four DIFFERENTLY SHAPED\nblocks rather than a list of `{label, hash}` rows, because a uniform shape is how the\ndifference between them disappears into one column headed \"hash\":\n\n    content_sha256        INTEGRITY of retrieved bytes.\n                          \"Are these the bytes the manifest declared?\"\n    artifact_digest       INTEGRITY of the rule that ran.\n                          \"Is the rule that produced this the one that was reviewed?\"\n    content-derived ids   IDENTITY, AND NOT INTEGRITY AT ALL.\n                          \"Is this the same proposition?\" Same proposition, same id \u2014\n                          a matching `fact_id` proves nothing about any bytes.\n    configuration_digest  STATE FINGERPRINTS, at two different revisions.\n    graph_digest          \"Is the configuration/projection the one I last saw?\"\n\nNONE of them is verified by this read, and each block says so with a required `false`\nliteral rather than in prose a renderer can drop: `recomputed_at_read`,\n`compared_to_disk_at_read`, `establishes_integrity`. The checks happen where they\nbelong \u2014 at intake (`infrastructure/intake/snapshot.py` recomputes the digest from the\nbytes and refuses a mismatch) and at rule load (`infrastructure/rules/loader.py`\ncompares the registered digest against the artifact on disk) \u2014 and claiming them here\nwould report a verification that did not happen.\n\nNo `mode` parameter, for the same reason `/v1/findings` has none: a digest is not\npublished in a publication mode.",
+        "operationId": "digests_v1_digests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedDigestInventory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "Digests",
+        "tags": [
+          "canonical"
         ]
       }
     },

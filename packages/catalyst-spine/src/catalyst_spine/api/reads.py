@@ -42,12 +42,13 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Any, Protocol
+from typing import Any, Final, Protocol
 
 from sqlalchemy import Connection, Select, func, select
 from sqlalchemy.sql.elements import ColumnElement
 
 from catalyst_spine.api import schemas
+from catalyst_spine.domain import fact_identity
 from catalyst_spine.domain.enums import (
     Capacity,
     CardinalityOpenness,
@@ -63,6 +64,7 @@ from catalyst_spine.domain.enums import (
     StartOpenness,
     TemporalKind,
 )
+from catalyst_spine.domain.identifiers import PREFIX as URN_PREFIX
 from catalyst_spine.domain.temporal import (
     Containment,
     DatedInterval,
@@ -76,12 +78,15 @@ from catalyst_spine.infrastructure.db.models import (
     DatasetState,
     Derivation,
     DerivationPremise,
+    DomainEvent,
     Entity,
     EntityAlias,
     EvidenceRecord,
     FactVersion,
+    ProjectionCheckpoint,
     PublicationFinding,
     PublishedFact,
+    RuleRegistry,
     Seat,
 )
 
@@ -115,6 +120,16 @@ class DatasetHeader:
     dataset_id: str
     dataset_epoch: str
     authoritative_revision: int
+
+    #: `configuration_digest` is a STATE FINGERPRINT, not a revision, and
+    #: `configuration_revision` "changes only when control configuration changes, so an
+    #: ontology activation does not look like a domain mutation to the change feed".
+    #: Both carry the column's own server default — `""` and `0` — which the mapping reads
+    #: as "nothing has been digested yet" rather than serving an empty string as a digest.
+    #: Defaulted here so every existing construction of this row keeps compiling; a header
+    #: built without them reports the fingerprint as unavailable, which is accurate.
+    configuration_digest: str = ""
+    configuration_revision: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,6 +278,58 @@ class FindingRow:
     last_seen_revision: int
 
 
+@dataclass(frozen=True, slots=True)
+class ChangeEventRow:
+    """One `domain_events` row. READ ONLY — the table is append-only by trigger.
+
+    `envelope` arrives as whatever JSONB holds. It is not typed here because the column is
+    not typed there, and the mapping refuses to guess: an envelope whose `data` is not the
+    R4 diff's shape becomes `UnrecognisedChange` rather than a half-read payload.
+    """
+
+    event_id: str
+    revision: int
+    event_index: int
+    event_type: str
+    envelope: Mapping[str, Any]
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class RuleArtifactRow:
+    """One `rule_registry` row. `artifact_digest` is frozen by trigger."""
+
+    rule_id: str
+    rule_version: str
+    artifact_digest: str
+    active: bool
+    registered_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceDigestCounts:
+    """How much of the evidence ledger carries a `content_sha256`.
+
+    TWO NUMBERS, not a ratio. `content_sha256` is nullable, and "every record is digested"
+    is a different state of the ledger from "most are" — a percentage loses which.
+    """
+
+    evidence_records: int
+    with_content_sha256: int
+
+
+@dataclass(frozen=True, slots=True)
+class GraphCheckpointRow:
+    """The `projection_checkpoints` row. `graph_digest` is nullable and that is meaningful.
+
+    A checkpoint with no digest means the projector has run and recorded no fingerprint,
+    which is not the same as never having run — and neither is "the graph is unchanged".
+    """
+
+    applied_revision: int
+    graph_digest: str | None
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # The port
 # ──────────────────────────────────────────────────────────────────────────────
@@ -307,6 +374,18 @@ class SpineReads(Protocol):
     ) -> list[MembershipFactRow]: ...
 
     def findings(self, *, after: tuple[int, str] | None, limit: int) -> list[FindingRow]: ...
+
+    def change_events(
+        self, *, epoch: str, after: tuple[int, int] | None, limit: int
+    ) -> list[ChangeEventRow]: ...
+
+    def change_start_position(self, *, epoch: str, back: int) -> tuple[int, int] | None: ...
+
+    def evidence_digest_counts(self) -> EvidenceDigestCounts: ...
+
+    def rule_artifacts(self) -> list[RuleArtifactRow]: ...
+
+    def graph_checkpoint(self, *, epoch: str) -> GraphCheckpointRow | None: ...
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -402,6 +481,8 @@ class PostgresReads:
                 DatasetState.dataset_id,
                 DatasetState.dataset_epoch,
                 DatasetState.revision,
+                DatasetState.configuration_digest,
+                DatasetState.configuration_revision,
             ).where(DatasetState.dataset_id == self._dataset_id)
         ).first()
         if row is None:
@@ -410,6 +491,8 @@ class PostgresReads:
             dataset_id=row.dataset_id,
             dataset_epoch=row.dataset_epoch,
             authoritative_revision=row.revision,
+            configuration_digest=row.configuration_digest,
+            configuration_revision=row.configuration_revision,
         )
 
     # ── seats ─────────────────────────────────────────────────────────────────
@@ -829,6 +912,160 @@ class PostgresReads:
             )
             for r in rows
         ]
+
+    # ── the change stream ─────────────────────────────────────────────────────
+
+    def change_events(
+        self, *, epoch: str, after: tuple[int, int] | None, limit: int
+    ) -> list[ChangeEventRow]:
+        """`domain_events` in FEED ORDER, within ONE epoch. A READ — never a write.
+
+        The table is append-only by trigger and this is the only thing in the codebase
+        that selects from it. Nothing here inserts, and nothing may: SPEC §9.2 forbids
+        notification delivery inside the command transaction, so the stream must pull from
+        the committed table rather than be pushed to from the boundary.
+
+        `epoch` is a REQUIRED keyword and not an optional filter. SPEC §9.4 orders the
+        feed by `(dataset_epoch, revision, event_index)` and POSTGRES_PROJECTION.md §2
+        forbids comparing revisions from unrelated epochs as though they were one
+        timeline; a restored backup's revision 40 and the live revision 40 are different
+        events, and an unscoped read would interleave them into a sequence whose gaps mean
+        nothing. Making it keyword-only and non-defaulted is what stops a caller omitting
+        it.
+
+        CONTIGUITY IS THE WHOLE CONTRACT. The keyset predicate is on the composite sort
+        key, so no row inside the window can be skipped — which is what lets the mapping
+        state, rather than guess, that a revision jump is accounted silence.
+        """
+        statement = (
+            select(
+                DomainEvent.event_id,
+                DomainEvent.revision,
+                DomainEvent.event_index,
+                DomainEvent.event_type,
+                DomainEvent.envelope,
+                DomainEvent.created_at,
+            )
+            .where(
+                DomainEvent.dataset_id == self._dataset_id,
+                DomainEvent.dataset_epoch == epoch,
+            )
+            .order_by(DomainEvent.revision, DomainEvent.event_index)
+            .limit(limit)
+        )
+        if after is not None:
+            revision, event_index = after
+            # Keyset on the composite key. A plain `>` on the revision alone would skip
+            # every remaining event that shares the cursor's revision — and a command that
+            # publishes twelve facts puts twelve of them there.
+            statement = statement.where(
+                (DomainEvent.revision > revision)
+                | ((DomainEvent.revision == revision) & (DomainEvent.event_index > event_index))
+            )
+        rows = self._connection.execute(statement).all()
+        return [
+            ChangeEventRow(
+                event_id=r.event_id,
+                revision=r.revision,
+                event_index=r.event_index,
+                event_type=r.event_type,
+                envelope=r.envelope if isinstance(r.envelope, Mapping) else {},
+                created_at=r.created_at,
+            )
+            for r in rows
+        ]
+
+    def change_start_position(self, *, epoch: str, back: int) -> tuple[int, int] | None:
+        """The position a socket should start AFTER, `back` events behind the head.
+
+        `back=0` returns the head itself, so a socket delivers only what arrives next.
+        `back=25` returns the PREDECESSOR of the last twenty-five events, so those
+        twenty-five are delivered as ordinary events whose continuity is exactly known —
+        which is why there is no newest-first page anywhere in this surface. A descending
+        page's oldest item has a predecessor outside the page, so its continuity would
+        have to be a fourth, un-assertable state; an OFFSET one row further back turns the
+        same question into one the keyset read can answer.
+
+        `None` means the window reaches the beginning of the feed for this epoch. That is
+        the one case in which a socket really does deliver every event there is, and the
+        origin model says so by carrying a null `starts_after`.
+        """
+        row = self._connection.execute(
+            select(DomainEvent.revision, DomainEvent.event_index)
+            .where(
+                DomainEvent.dataset_id == self._dataset_id,
+                DomainEvent.dataset_epoch == epoch,
+            )
+            .order_by(DomainEvent.revision.desc(), DomainEvent.event_index.desc())
+            .offset(back)
+            .limit(1)
+        ).first()
+        if row is None:
+            return None
+        return (row.revision, row.event_index)
+
+    # ── digests ───────────────────────────────────────────────────────────────
+
+    def evidence_digest_counts(self) -> EvidenceDigestCounts:
+        """How many evidence records exist, and how many carry a `content_sha256`."""
+        row = self._connection.execute(
+            select(
+                func.count().label("total"),
+                func.count(EvidenceRecord.content_sha256).label("digested"),
+            ).where(EvidenceRecord.dataset_id == self._dataset_id)
+        ).one()
+        return EvidenceDigestCounts(
+            evidence_records=row.total,
+            with_content_sha256=row.digested,
+        )
+
+    def rule_artifacts(self) -> list[RuleArtifactRow]:
+        """Every registered rule artifact, with the digest frozen for it."""
+        rows = self._connection.execute(
+            select(
+                RuleRegistry.rule_id,
+                RuleRegistry.rule_version,
+                RuleRegistry.artifact_digest,
+                RuleRegistry.active,
+                RuleRegistry.registered_at,
+            )
+            .where(RuleRegistry.dataset_id == self._dataset_id)
+            .order_by(RuleRegistry.rule_id, RuleRegistry.rule_version)
+        ).all()
+        return [
+            RuleArtifactRow(
+                rule_id=r.rule_id,
+                rule_version=r.rule_version,
+                artifact_digest=r.artifact_digest,
+                active=r.active,
+                registered_at=r.registered_at,
+            )
+            for r in rows
+        ]
+
+    def graph_checkpoint(self, *, epoch: str) -> GraphCheckpointRow | None:
+        """The projector's checkpoint for THIS epoch, or `None` if it has never run.
+
+        Scoped by epoch because `projection_checkpoints` is keyed by it: a checkpoint from
+        a previous incarnation of the database says nothing about this one, and
+        POSTGRES_PROJECTION.md §5 requires an epoch mismatch to force an explicit rebuild
+        rather than let the projector silently regress.
+        """
+        row = self._connection.execute(
+            select(
+                ProjectionCheckpoint.applied_revision,
+                ProjectionCheckpoint.graph_digest,
+            ).where(
+                ProjectionCheckpoint.dataset_id == self._dataset_id,
+                ProjectionCheckpoint.dataset_epoch == epoch,
+            )
+        ).first()
+        if row is None:
+            return None
+        return GraphCheckpointRow(
+            applied_revision=row.applied_revision,
+            graph_digest=row.graph_digest,
+        )
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -1585,35 +1822,440 @@ def finding_item(row: FindingRow, authoritative_revision: int | None) -> schemas
     )
 
 
+# ──────────────────────────────────────────────────────────────────────────────
+# The change stream — PURE. No connection, no clock, no settings.
+# ──────────────────────────────────────────────────────────────────────────────
+
+#: The keys the R4 publication diff puts in an event's `data`
+#: (`application/publication.PublishedChange.data`). An envelope missing any of them is
+#: reported as UNRECOGNISED rather than read half-way: a payload with no `change` verb
+#: cannot distinguish a publication from a withdrawal, and guessing is how
+#: `spine.occupancy.changed.v1` would announce a retraction as an appointment.
+_PUBLISHED_FACT_KEYS: Final = (
+    "change",
+    "fact_id",
+    "publication_id",
+    "predicate",
+    "subject_id",
+)
+
+#: Why an envelope could not be read, by case. Each is served as a required `reason` on
+#: `UnrecognisedChange`, because "we did not recognise this" is only actionable with it.
+_NO_DATA_OBJECT = (
+    "the CloudEvents envelope carries no `data` object, so there is nothing to read. The "
+    "event is reported with its type and position rather than dropped: `domain_events` is "
+    "append-only and an unreadable row is still a committed change."
+)
+_UNKNOWN_PAYLOAD = (
+    "the `data` object is not the R4 publication diff's shape (ADR-0014 makes that diff the "
+    "only writer of this feed). Reported as unrecognised rather than read partially — a "
+    "payload with no `change` verb cannot tell a publication from a withdrawal."
+)
+_UNKNOWN_VERB = (
+    "the `change` verb is not one of published / republished / withdrawn. gov_os-9jj: the "
+    "'changed' event type collapses all three, so the verb is the whole payload — an "
+    "unrecognised one must not be rendered as any of them."
+)
+
+
+def feed_position(revision: int, event_index: int) -> schemas.FeedPosition:
+    """A position in the feed. Public because the websocket loop reports positions too."""
+    return schemas.FeedPosition(revision=revision, event_index=event_index)
+
+
+def change_payload(envelope: Mapping[str, Any]) -> schemas.ChangePayload:
+    """Read an event's CloudEvents `data`, or say it could not be read.
+
+    Never raises and never partially reads. `domain_events.envelope` is JSONB on an
+    append-only table, so this function's input is unconstrained by anything but a
+    `event_type` pattern CHECK — an envelope from a retired or a future writer has to be
+    REPORTABLE, because a validation error on one historical row would take down the whole
+    page and a half-read payload would state something nobody wrote.
+    """
+    data = envelope.get("data")
+    if not isinstance(data, Mapping):
+        return schemas.UnrecognisedChange(
+            shape=schemas.ChangePayloadShape.UNRECOGNISED,
+            reason=_NO_DATA_OBJECT,
+            payload_keys=sorted(str(key) for key in envelope),
+        )
+    keys = sorted(str(key) for key in data)
+    if any(key not in data for key in _PUBLISHED_FACT_KEYS):
+        return schemas.UnrecognisedChange(
+            shape=schemas.ChangePayloadShape.UNRECOGNISED,
+            reason=_UNKNOWN_PAYLOAD,
+            payload_keys=keys,
+        )
+    verb = _enum_or_none(schemas.PublishedFactChangeVerb, _text_or_none(data["change"]))
+    if verb is None:
+        return schemas.UnrecognisedChange(
+            shape=schemas.ChangePayloadShape.UNRECOGNISED,
+            reason=_UNKNOWN_VERB,
+            payload_keys=keys,
+        )
+    return schemas.PublishedFactChange(
+        shape=schemas.ChangePayloadShape.PUBLISHED_FACT,
+        change=verb,
+        fact_id=str(data["fact_id"]),
+        publication_id=str(data["publication_id"]),
+        predicate=str(data["predicate"]),
+        subject_id=str(data["subject_id"]),
+        # Null on a withdrawal, which has no mode. `_enum_or_none` withholds rather than
+        # raising on a mode outside the vocabulary — the same recoverable-failure choice
+        # every other field in this module makes.
+        publication_mode=_enum_or_none(
+            PublicationMode, _text_or_none(data.get("publication_mode"))
+        ),
+    )
+
+
+def _text_or_none(value: Any) -> str | None:
+    """A JSONB value as a string, or `None` if it is not one. No coercion of numbers."""
+    return value if isinstance(value, str) else None
+
+
+def change_event(row: ChangeEventRow) -> schemas.ChangeEvent:
+    """One `domain_events` row as the wire shape. `subject` is the CloudEvents subject."""
+    return schemas.ChangeEvent(
+        event_id=row.event_id,
+        position=feed_position(row.revision, row.event_index),
+        event_type=row.event_type,
+        subject=_text_or_none(row.envelope.get("subject")),
+        created_at=row.created_at,
+        payload=change_payload(row.envelope),
+    )
+
+
+def continuity(
+    previous: tuple[int, int] | None, current: tuple[int, int]
+) -> schemas.FeedContinuity:
+    """How `current` follows `previous`. THE FUNCTION THE GAP RULE LIVES IN.
+
+    `previous=None` means "nothing has been delivered yet and the read started at the
+    beginning of the feed", so the predecessor is revision 0 — before the first revision a
+    dataset can have (`domain_events.revision >= 1` by CHECK). It does NOT mean "unknown":
+    a caller resuming from a cursor or starting a socket behind the head passes the real
+    predecessor, which is why `change_start_position` reads one row further back than the
+    window it is opening.
+
+    Three answers, and the first two must never be confused:
+
+    * `contiguous` — the immediately preceding feed position was delivered.
+    * `revisions_without_events` — the revision advanced by more than one and the skipped
+      revisions hold no event. ACCOUNTED silence, and the normal case: eighteen of the
+      twenty-two predicates map to no event type at all, so most committed revisions
+      announce nothing. Rendering this as data loss would make the stream cry wolf.
+    * `undelivered` — the interval cannot be accounted for. SOMETHING WAS MISSED.
+
+    The third is reachable in two ways that look alike and are not: a feed that went
+    backwards, and a revision whose slice does not start at `event_index = 0`. Both are
+    unreachable through the schema — the boundary assigns indexes with `enumerate` inside
+    one transaction, and revisions are allocated as `current + 1` under the dataset lock —
+    which is exactly why neither is silently treated as contiguous. An impossible state
+    that cannot be reported is an impossible state that gets believed.
+    """
+    previous_revision = previous[0] if previous is not None else 0
+    revision, event_index = current
+
+    if previous is not None and revision == previous[0]:
+        if event_index == previous[1] + 1:
+            return schemas.ContinuityContiguous(status=schemas.FeedContinuityStatus.CONTIGUOUS)
+        return schemas.ContinuityUndelivered(
+            status=schemas.FeedContinuityStatus.UNDELIVERED,
+            after=feed_position(*previous),
+            reason=(
+                f"revision {revision}'s feed slice jumped from event_index {previous[1]} to "
+                f"{event_index}. The command boundary assigns indexes with `enumerate` "
+                f"inside ONE transaction, so a slice is contiguous from 0 or absent "
+                f"entirely — this stream cannot account for the missing index."
+            ),
+        )
+
+    if revision <= previous_revision:
+        return schemas.ContinuityUndelivered(
+            status=schemas.FeedContinuityStatus.UNDELIVERED,
+            after=feed_position(*(previous if previous is not None else (revision, event_index))),
+            reason=(
+                f"the feed went backwards: revision {revision} arrived after "
+                f"{previous_revision}. Revisions are allocated as `current + 1` under the "
+                f"`dataset_state` lock (SPEC §9.2), so this ordering is unreachable through "
+                f"the schema and the stream will not present it as a sequence."
+            ),
+        )
+
+    if event_index != 0:
+        return schemas.ContinuityUndelivered(
+            status=schemas.FeedContinuityStatus.UNDELIVERED,
+            after=feed_position(*(previous if previous is not None else (previous_revision, 0))),
+            reason=(
+                f"revision {revision}'s feed slice begins at event_index {event_index} "
+                f"rather than 0, so its first event(s) are not accounted for. Indexes are "
+                f"assigned from 0 in one transaction; a slice starting elsewhere is a hole, "
+                f"not a silent revision."
+            ),
+        )
+
+    if revision == previous_revision + 1:
+        return schemas.ContinuityContiguous(status=schemas.FeedContinuityStatus.CONTIGUOUS)
+
+    return schemas.ContinuityRevisionsWithoutEvents(
+        status=schemas.FeedContinuityStatus.REVISIONS_WITHOUT_EVENTS,
+        from_revision=previous_revision + 1,
+        to_revision=revision - 1,
+        count=revision - 1 - previous_revision,
+    )
+
+
+def change_entries(
+    rows: Sequence[ChangeEventRow], *, after: tuple[int, int] | None
+) -> list[schemas.ChangeEntry]:
+    """Pair each event with how it follows the one before it, in feed order.
+
+    `after` is the page's exclusive lower bound — the cursor's position, or `None` at the
+    start of the feed. The predecessor of the first row is therefore known rather than
+    assumed, which is what makes every entry's continuity an assertion the read can
+    defend.
+    """
+    entries: list[schemas.ChangeEntry] = []
+    previous = after
+    for row in rows:
+        current = (row.revision, row.event_index)
+        entries.append(
+            schemas.ChangeEntry(event=change_event(row), continuity=continuity(previous, current))
+        )
+        previous = current
+    return entries
+
+
+def revisions_without_events(entries: Sequence[schemas.ChangeEntry]) -> int:
+    """Committed revisions in this window that announced nothing.
+
+    Summed from the entries' own continuity rather than computed a second way, so the
+    page-level number and the per-entry ones cannot disagree. An `undelivered` entry
+    contributes NOTHING here: its interval is unaccounted, and counting it as silence is
+    precisely the collapse the two statuses exist to prevent.
+    """
+    return sum(
+        entry.continuity.count
+        for entry in entries
+        if isinstance(entry.continuity, schemas.ContinuityRevisionsWithoutEvents)
+    )
+
+
+def change_window(
+    entries: Sequence[schemas.ChangeEntry], *, after: tuple[int, int] | None
+) -> schemas.ChangeWindow:
+    """The bounds of what this page proved, stated rather than left to be inferred."""
+    return schemas.ChangeWindow(
+        after=feed_position(*after) if after is not None else None,
+        through=entries[-1].event.position if entries else None,
+        revisions_without_events=revisions_without_events(entries),
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Digests — PURE. Four kinds, four shapes, four questions.
+# ──────────────────────────────────────────────────────────────────────────────
+
+#: Which content-derived identifiers are PERMANENT PROMISES and which are recomputable.
+#:
+#: Derived from `domain/fact_identity`'s own module docstring: `fact_id`,
+#: `publication_id`, `derivation_id` and `conflict_id` are permanent because
+#: `fact_versions` is append-only, `published_facts` holds one pointer per `fact_id`, and
+#: a graph edge carries both ids so an old edge can still be explained by its original
+#: records — "there is therefore no migration that fixes a wrong identity". The other five
+#: identify rows in current-state projections or append-only intake tables and exist so a
+#: re-run recognises what it already wrote.
+#:
+#: Written as a mapping over every segment rather than as a list of the permanent four, so
+#: a tenth identifier kind added to `CONTENT_ID_SEGMENTS` fails a test instead of silently
+#: defaulting to one answer or the other.
+_CONTENT_ID_PERMANENCE: Final[Mapping[str, schemas.ContentIdPermanence]] = {
+    fact_identity.FACT_SEGMENT: schemas.ContentIdPermanence.PERMANENT,
+    fact_identity.PUBLICATION_SEGMENT: schemas.ContentIdPermanence.PERMANENT,
+    fact_identity.DERIVATION_SEGMENT: schemas.ContentIdPermanence.PERMANENT,
+    fact_identity.CONFLICT_SEGMENT: schemas.ContentIdPermanence.PERMANENT,
+    fact_identity.FINDING_SEGMENT: schemas.ContentIdPermanence.RECOMPUTABLE,
+    fact_identity.TENURE_SEGMENT: schemas.ContentIdPermanence.RECOMPUTABLE,
+    fact_identity.EVIDENCE_SEGMENT: schemas.ContentIdPermanence.RECOMPUTABLE,
+    fact_identity.ASSERTION_SEGMENT: schemas.ContentIdPermanence.RECOMPUTABLE,
+    fact_identity.DECISION_SEGMENT: schemas.ContentIdPermanence.RECOMPUTABLE,
+}
+
+_NO_DATASET_ROW = (
+    "no `dataset_state` row was read, so there is no configuration fingerprint to report. "
+    "This is an uninitialised or unmigrated database, not a configuration of nothing."
+)
+_NO_CONFIGURATION_DIGEST = (
+    "`dataset_state.configuration_digest` holds the column's own default (an empty string), "
+    "so no control configuration has been digested yet. Served as unavailable rather than as "
+    "an empty digest — a blank hash rendered in a digest column reads as a value."
+)
+_NO_CHECKPOINT = (
+    "the projector has never written a `projection_checkpoints` row for this epoch, so the "
+    "graph has no fingerprint. That is not 'the graph is unchanged' and not 'the graph is "
+    "empty' — nothing has reported on it."
+)
+_CHECKPOINT_WITHOUT_DIGEST = (
+    "a `projection_checkpoints` row exists for this epoch and its `graph_digest` is NULL: the "
+    "projector has run and recorded no fingerprint. Distinct from never having run, and from "
+    "a fingerprint that happens to match."
+)
+
+
+def content_id_kinds() -> list[schemas.ContentDerivedIdKind]:
+    """Every content-derived identifier family, with its permanence.
+
+    Built from `fact_identity.CONTENT_ID_SEGMENTS` rather than from a list written here, so
+    the surface cannot fall behind the module that mints the ids. `FINDING_SEGMENT` was
+    once missing from that tuple while `finding_id` minted it, and the omission was
+    invisible because every test over the tuple passes on a subset.
+    """
+    return [
+        schemas.ContentDerivedIdKind(
+            segment=segment,
+            urn_prefix=(f"{URN_PREFIX}{segment}:{fact_identity.DIGEST_ALGORITHM}:"),
+            permanence=_CONTENT_ID_PERMANENCE[segment],
+        )
+        for segment in fact_identity.CONTENT_ID_SEGMENTS
+    ]
+
+
+def configuration_fingerprint(
+    header: DatasetHeader | None,
+) -> schemas.ConfigurationFingerprint:
+    """`dataset_state.configuration_digest`, or a stated reason there is none."""
+    if header is None:
+        return schemas.ConfigurationFingerprintUnavailable(
+            state=schemas.ConfigurationFingerprintState.UNAVAILABLE,
+            reason=_NO_DATASET_ROW,
+        )
+    if not header.configuration_digest:
+        return schemas.ConfigurationFingerprintUnavailable(
+            state=schemas.ConfigurationFingerprintState.UNAVAILABLE,
+            reason=_NO_CONFIGURATION_DIGEST,
+        )
+    return schemas.ConfigurationFingerprintRecorded(
+        state=schemas.ConfigurationFingerprintState.RECORDED,
+        configuration_digest=header.configuration_digest,
+        configuration_revision=header.configuration_revision,
+    )
+
+
+def graph_fingerprint(row: GraphCheckpointRow | None) -> schemas.GraphFingerprint:
+    """`projection_checkpoints.graph_digest`, or a stated reason there is none.
+
+    The two absences get DIFFERENT reasons and that is the point: "the projector has never
+    run for this epoch" and "the projector ran and recorded no fingerprint" are different
+    operational facts, and a single null would make them one.
+    """
+    if row is None:
+        return schemas.GraphFingerprintUnavailable(
+            state=schemas.GraphFingerprintState.UNAVAILABLE, reason=_NO_CHECKPOINT
+        )
+    if row.graph_digest is None:
+        return schemas.GraphFingerprintUnavailable(
+            state=schemas.GraphFingerprintState.UNAVAILABLE, reason=_CHECKPOINT_WITHOUT_DIGEST
+        )
+    return schemas.GraphFingerprintRecorded(
+        state=schemas.GraphFingerprintState.RECORDED,
+        graph_digest=row.graph_digest,
+        applied_revision=row.applied_revision,
+    )
+
+
+def digest_inventory(
+    *,
+    header: DatasetHeader | None,
+    evidence: EvidenceDigestCounts,
+    artifacts: Sequence[RuleArtifactRow],
+    checkpoint: GraphCheckpointRow | None,
+) -> schemas.DigestInventory:
+    """The four digest families, each in its own shape.
+
+    FOUR FIELDS AND NOT A LIST. The four answer different questions —
+    `content_sha256` is integrity of retrieved bytes, `artifact_digest` is integrity of
+    the rule that ran, a content-derived id is IDENTITY and not integrity at all, and
+    `configuration_digest`/`graph_digest` are state fingerprints — and a uniform
+    `{label, hash}` row would let a renderer put them in one column headed "hash", which
+    is exactly the collapse that makes a matching `fact_id` look like a verified download.
+    """
+    return schemas.DigestInventory(
+        content_bytes=schemas.ContentByteDigests(
+            kind=schemas.DigestKind.CONTENT_BYTES,
+            evidence_records=evidence.evidence_records,
+            with_digest=evidence.with_content_sha256,
+            without_digest=evidence.evidence_records - evidence.with_content_sha256,
+        ),
+        rule_artifacts=schemas.RuleArtifactDigests(
+            kind=schemas.DigestKind.RULE_ARTIFACT,
+            registrations=[
+                schemas.RuleArtifactRegistration(
+                    rule_id=row.rule_id,
+                    rule_version=row.rule_version,
+                    artifact_digest=row.artifact_digest,
+                    active=row.active,
+                    registered_at=row.registered_at,
+                )
+                for row in artifacts
+            ],
+        ),
+        content_derived_ids=schemas.ContentDerivedIdentity(
+            kind=schemas.DigestKind.CONTENT_DERIVED_ID,
+            kinds=content_id_kinds(),
+        ),
+        state_fingerprints=schemas.StateFingerprints(
+            kind=schemas.DigestKind.STATE_FINGERPRINT,
+            configuration=configuration_fingerprint(header),
+            graph=graph_fingerprint(checkpoint),
+        ),
+    )
+
+
 __all__ = [
     "DEFAULT_LIMIT",
     "FRESHNESS",
     "FRESHNESS_NOTE",
     "MAX_LIMIT",
+    "ChangeEventRow",
     "CursorError",
     "DatasetHeader",
+    "EvidenceDigestCounts",
     "EvidenceRow",
     "FindingRow",
+    "GraphCheckpointRow",
     "ObservationFactRow",
     "PersonRow",
     "PostgresReads",
+    "RuleArtifactRow",
     "SeatFacts",
     "SeatRow",
     "SpineReads",
     "TenureFactRow",
     "VacancyFactRow",
     "cardinality_of",
+    "change_entries",
+    "change_event",
+    "change_payload",
+    "change_window",
     "clamp_limit",
+    "configuration_fingerprint",
+    "content_id_kinds",
+    "continuity",
     "decode_cursor",
+    "digest_inventory",
     "encode_cursor",
     "exclusivity_of",
+    "feed_position",
     "evidence_summary",
     "finding_item",
+    "graph_fingerprint",
     "group_evidence",
     "group_seat_facts",
     "observation_fact",
     "occupancy_of",
     "provenance",
+    "revisions_without_events",
     "seat_detail",
     "seat_summary",
     "sourced_vacancy",

@@ -1019,3 +1019,790 @@ class ReadError(CanonicalModel):
     """
 
     detail: str
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The change stream — SPEC §9.4's feed, READ
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# `domain_events` is the one ordered record of what the spine actually did, and for
+# the whole life of the command boundary nothing read it. These models are that read.
+#
+# THIS IS AN OPERATIONAL CHANGE STREAM AND NOT A FEED. PRODUCT.md §6's anti-roadmap
+# refuses "a feed": an engagement loop, notifications about politicians, outrage
+# metrics. What is modelled here is "revision 348 published one fact of kind X" for
+# the reviewer and the operator — positions, event types and fact identifiers. There
+# is deliberately no person name, no display label, no count designed to be
+# screenshotted and no ordering by anything but the feed's own
+# `(revision, event_index)`. SPEC §10.2 keeps display text out of the projection for
+# the same reason: a name copied into an event is a copy that goes stale with nothing
+# to notice.
+#
+# THREE DISTINCTIONS ARE STRUCTURAL HERE, each for the same reason the occupancy union
+# is structural: a renderer must not be able to collapse them by forgetting a branch.
+#
+#   1. A GAP IN THE REVISION SEQUENCE IS NAMED, NEVER SMOOTHED. `FeedContinuity` is a
+#      discriminated union carried by EVERY delivered event, so a jump from 348 to 351
+#      cannot arrive as a tidy consecutive list. And the two readings of a jump are
+#      kept apart: `revisions_without_events` is ACCOUNTED silence — those revisions
+#      committed and announced nothing, which ADR-0014 makes an expected outcome
+#      (`EVENT_TYPE_BY_PREDICATE` maps eighteen predicates to `None`) — while
+#      `undelivered` is the claim that something WAS missed. Serving one as the other
+#      is the collapse, in either direction.
+#
+#   2. A DROPPED CONNECTION IS NOT A QUIET SYSTEM. `StreamOpened.heartbeat_seconds` is
+#      a positive liveness promise: while the socket is open the server says something
+#      at that cadence whether or not anything changed. Silence past it is therefore
+#      evidence of a broken connection rather than of a calm government, and
+#      `StreamHeartbeat.read` separates a healthy quiet poll from one whose database
+#      read FAILED — `StreamReadFailed` has no `authoritative_revision` field at all,
+#      so a stale head cannot be rendered as a current one.
+#
+#   3. COMPLETENESS IS NEVER IMPLIED. Both origin shapes carry
+#      `earlier_events_delivered: false` as a REQUIRED literal, so there is no way to
+#      spell "this socket handed you the whole feed" — the strongest claim available is
+#      `complete_since_origin`, which is explicitly relative to a declared starting
+#      position. Once a discontinuity occurs the completeness value becomes
+#      `incomplete` and stays that way for the life of the socket.
+
+
+class FeedPosition(CanonicalModel):
+    """Where an event sits in the feed: `(revision, event_index)` within ONE epoch.
+
+    Two components, never one sequence. SPEC §9.4 orders the public feed by
+    `(dataset_epoch, revision, event_index)`, and POSTGRES_PROJECTION.md §2 forbids
+    comparing revisions from unrelated epochs as though they were a single timeline — so
+    the epoch is a property of the STREAM (it is bound into every cursor and reported in
+    the provenance), and a position is only meaningful inside one.
+    """
+
+    revision: int = Field(ge=1, description="The committed authoritative revision.")
+    event_index: int = Field(
+        ge=0,
+        description=(
+            "Position within that revision's slice of the feed. Assigned by the command "
+            "boundary under the dataset lock, contiguous from 0 inside one transaction."
+        ),
+    )
+
+
+class PublishedFactChangeVerb(StrEnum):
+    """Which of the three things happened to a published fact.
+
+    An API-local vocabulary, like `EvidenceResolution` and `ProjectionState`: no CHECK
+    constraint carries these values. They mirror
+    `application/publication.{PUBLISHED,REPUBLISHED,WITHDRAWN}`, and a test asserts the
+    two spellings match — gov_os-9jj records that "the 'changed' verb collapses publish
+    / withdraw / demote, so the payload must carry which", and a consumer that reads
+    `spine.occupancy.changed.v1` without the verb has been told nothing it can act on.
+    """
+
+    PUBLISHED = "published"
+    REPUBLISHED = "republished"
+    WITHDRAWN = "withdrawn"
+
+
+class ChangePayloadShape(StrEnum):
+    """Whether the envelope's `data` was recognised. Closed, two-valued."""
+
+    #: The R4 publication diff's payload — the only payload any production writer emits.
+    PUBLISHED_FACT = "published_fact_change"
+    #: An envelope this version does not know how to read. NOT an empty change.
+    UNRECOGNISED = "unrecognised"
+
+
+class PublishedFactChange(CanonicalModel):
+    """The R4 diff's payload, as `application/publication.PublishedChange.data` writes it.
+
+    IDENTIFIERS ONLY. The producer puts no display name and no timestamp in here (SPEC
+    §10.2), and this read adds none: a consumer resolves a `fact_id` against the canonical
+    surface, where the name is current by construction.
+    """
+
+    shape: Literal[ChangePayloadShape.PUBLISHED_FACT]
+    change: PublishedFactChangeVerb
+    fact_id: str
+    publication_id: str
+    predicate: str = Field(
+        description=(
+            "The SPEC §4 predicate whose published state changed. A string rather than an "
+            "enum because the feed is APPEND-ONLY: an event written under a predicate a "
+            "later version renames or retires must still be readable, and a validation "
+            "error on one historical row would take the whole page down with it."
+        )
+    )
+    subject_id: str
+    publication_mode: PublicationMode | None = Field(
+        default=None,
+        description="Null on a withdrawal, which has no mode to report.",
+    )
+
+
+class UnrecognisedChange(CanonicalModel):
+    """The envelope did not carry a payload this version can read.
+
+    NOT an empty change and NOT an error. `domain_events.envelope` is JSONB and the table
+    is append-only, so an event written by a future or a retired writer must be
+    REPORTABLE rather than crash the page or render as a change with no content. The keys
+    are listed so an operator can see what arrived; the values are withheld because an
+    unvalidated blob on the wire generates `Record<string, unknown>` in the client, which
+    is the untyped surface `api/schemas.py` exists to refuse.
+    """
+
+    shape: Literal[ChangePayloadShape.UNRECOGNISED]
+    reason: str = Field(description="Why the payload could not be read. Required.")
+    payload_keys: list[str] = Field(
+        default_factory=list,
+        description="The keys the envelope's `data` object carried, sorted.",
+    )
+
+
+ChangePayload = Annotated[
+    PublishedFactChange | UnrecognisedChange,
+    Field(discriminator="shape"),
+]
+
+
+class ChangeEvent(CanonicalModel):
+    """One row of `domain_events`, read. Never written by this surface.
+
+    `created_at` is the DATABASE's timestamp and is informational: every event in one
+    transaction shares it, so it cannot order the feed. The order is `position`, always
+    (SPEC §9.4).
+    """
+
+    event_id: str
+    position: FeedPosition
+    event_type: str = Field(
+        description=(
+            "`spine.<noun>.<verb>.v<N>`, enforced by a CHECK constraint on the table. A "
+            "string rather than an enum for the same reason as `predicate`: the feed is "
+            "append-only and must stay readable across vocabulary changes."
+        )
+    )
+    subject: str | None = Field(
+        default=None,
+        description=(
+            "CloudEvents `subject` — the published PROPOSITION's `fact_id`, not the person. "
+            "A person may be the subject of twenty facts this event did not touch."
+        ),
+    )
+    created_at: datetime
+    payload: ChangePayload
+
+
+class FeedContinuityStatus(StrEnum):
+    """How this event follows the one delivered before it. Closed, three-valued.
+
+    THE THREE ARE NOT INTERCHANGEABLE AND THAT IS THE POINT. "Nothing was skipped",
+    "revisions were skipped and they announced nothing", and "something was missed" are
+    three different claims about the same jump in the numbers.
+    """
+
+    #: The immediately preceding feed position was delivered.
+    CONTIGUOUS = "contiguous"
+    #: The revision number advanced by more than one, and the intervening revisions hold
+    #: no event. ACCOUNTED silence, not a loss.
+    REVISIONS_WITHOUT_EVENTS = "revisions_without_events"
+    #: The stream cannot account for the interval. Something was missed.
+    UNDELIVERED = "undelivered"
+
+
+class ContinuityContiguous(CanonicalModel):
+    """Nothing sits between the previously delivered position and this one."""
+
+    status: Literal[FeedContinuityStatus.CONTIGUOUS]
+
+
+class ContinuityRevisionsWithoutEvents(CanonicalModel):
+    """The revision jumped, and the skipped revisions announced NOTHING.
+
+    This is a provable statement rather than a guess, and it is worth saying why. A
+    revision is allocated as `current + 1` inside the transaction that holds
+    `SELECT ... FOR UPDATE` on `dataset_state` (SPEC §9.2), so revision numbers are
+    contiguous and commit order equals revision order — a rolled-back command advances
+    nothing. A reader that sees revision 351 is therefore guaranteed that 349 and 350
+    have committed, and a contiguous keyset read that returns no row for them has
+    established that they emitted no event.
+
+    WHY THAT IS THE EXPECTED CASE AND NOT AN ALARM: `EVENT_TYPE_BY_PREDICATE` maps
+    eighteen of the twenty-two predicates to `None`, and ADR-0014 Decision 5 is explicit
+    that a per-member recorded position must NOT emit one — "~300k rows a year that change
+    no published state is a feed nobody wants" (PRODUCT.md, Stage 3). So most committed
+    revisions are silent by design, and rendering that silence as data loss would make the
+    stream cry wolf until nobody reads it.
+    """
+
+    status: Literal[FeedContinuityStatus.REVISIONS_WITHOUT_EVENTS]
+    from_revision: int = Field(ge=1, description="First revision in the gap, inclusive.")
+    to_revision: int = Field(ge=1, description="Last revision in the gap, inclusive.")
+    count: int = Field(ge=1, description="Committed revisions in the gap that announced nothing.")
+
+
+class ContinuityUndelivered(CanonicalModel):
+    """SOMETHING WAS MISSED, and this stream cannot say what.
+
+    Distinct from `revisions_without_events` because the claims differ: that one accounts
+    for the interval, this one does not. `reason` is REQUIRED, for the same purpose as
+    `ExclusivityNotEvaluated.note` — a state a reader cannot act on is not served without
+    the sentence that makes it actionable.
+
+    On a stream frame this value is STICKY: it turns the socket's completeness to
+    `incomplete` for the rest of its life, because a hole cannot be un-made by the
+    arrival of later events.
+    """
+
+    status: Literal[FeedContinuityStatus.UNDELIVERED]
+    after: FeedPosition = Field(description="The last position this stream did deliver.")
+    reason: str = Field(description="Why the interval cannot be accounted for. Required.")
+
+
+FeedContinuity = Annotated[
+    ContinuityContiguous | ContinuityRevisionsWithoutEvents | ContinuityUndelivered,
+    Field(discriminator="status"),
+]
+
+
+class ChangeEntry(CanonicalModel):
+    """One event, WITH how it follows its predecessor.
+
+    The pairing is the design. A bare list of events lets a renderer draw a tidy sequence
+    out of a discontinuous one; an event that arrives carrying its own continuity cannot be
+    drawn without the renderer having been handed the answer to "did I miss anything?".
+    Same mechanism as `Sourced<T, P>`: the thing a reader must not forget travels with the
+    thing they came for.
+    """
+
+    event: ChangeEvent
+    continuity: FeedContinuity
+
+
+class ChangeWindow(CanonicalModel):
+    """WHICH SLICE OF THE FEED this page covers, stated rather than inferred.
+
+    `GET /v1/changes` can prove completeness over its own window: one contiguous keyset
+    read, ordered by the feed's own key, with no filter that could drop a row. `after` and
+    `through` are the bounds of that proof. What the endpoint CANNOT prove is that nothing
+    has been appended since, which is why the claim is scoped to a window and the current
+    head is reported separately in the provenance.
+    """
+
+    after: FeedPosition | None = Field(
+        default=None,
+        description=(
+            "Exclusive lower bound. Null means this page starts at the beginning of the "
+            "feed for this epoch."
+        ),
+    )
+    through: FeedPosition | None = Field(
+        default=None,
+        description="Inclusive upper bound — the last position on this page. Null when empty.",
+    )
+    revisions_without_events: int = Field(
+        ge=0,
+        description=(
+            "Committed revisions inside this window that announced nothing. Reported at "
+            "page level as well as per entry so the accounted silence is visible without "
+            "walking every item — it is routinely most of the range."
+        ),
+    )
+
+
+class ChangePage(Page):
+    """One page of the change stream, OLDEST FIRST — the feed's own order.
+
+    Ascending, always. The feed is a stream and a consumer follows it forward from a
+    cursor; a newest-first page would also make `ContinuityRevisionsWithoutEvents`
+    unprovable for its last item, whose predecessor lies outside the page. A reader who
+    wants recent activity opens the stream with a backfill window, which starts the socket
+    at a position whose predecessor IS known.
+    """
+
+    items: list[ChangeEntry] = Field(default_factory=list)
+    window: ChangeWindow
+
+
+class SourcedChangePage(CanonicalModel):
+    """`GET /v1/changes`."""
+
+    data: ChangePage
+    provenance: CanonicalProvenance
+
+
+# ── The websocket frames ──────────────────────────────────────────────────────
+#
+# FastAPI cannot describe a websocket and OpenAPI 3.1 has no channel concept, so these
+# models reach the generated TypeScript client through `api/main._openapi`, which injects
+# them into `components.schemas` deliberately. The alternative was a hand-written frame
+# type in the frontend, and ADR-0015 §7 forbids hand-written API types precisely because
+# they drift silently.
+
+
+class StreamFrameType(StrEnum):
+    """Every frame the change stream sends. Closed, so a client `switch` is exhaustive."""
+
+    OPENED = "stream_opened"
+    CHANGE = "change"
+    HEARTBEAT = "heartbeat"
+    CLOSED = "stream_closed"
+
+
+class StreamOriginKind(StrEnum):
+    """Where the socket started reading. Closed, two-valued."""
+
+    #: At the feed's head, or `backfill` events behind it.
+    LIVE_HEAD = "live_head"
+    #: After a client-supplied cursor.
+    RESUMED = "resumed"
+
+
+class StreamOriginLiveHead(CanonicalModel):
+    """The socket began at the head, optionally `backfill` events behind it.
+
+    `earlier_events_delivered` is a REQUIRED `false`, not an optional flag. There is
+    therefore no way to spell "you have the whole feed", which is the point: a viewer that
+    renders this stream as a complete history has to ignore a value rather than merely
+    fail to read one.
+    """
+
+    origin: Literal[StreamOriginKind.LIVE_HEAD]
+    starts_after: FeedPosition | None = Field(
+        default=None,
+        description=(
+            "Exclusive. The position the socket began after — the head itself when "
+            "`backfill` is 0, or the predecessor of the backfill window. Null when the "
+            "backfill window reaches the beginning of the feed, in which case this socket "
+            "really has delivered every event for this epoch."
+        ),
+    )
+    backfill_requested: int = Field(ge=0, description="Events requested behind the head.")
+    earlier_events_delivered: Literal[False] = Field(
+        default=False,
+        description=(
+            "Always false. Events at or before `starts_after` are NOT delivered on this "
+            "socket; read them from GET /v1/changes."
+        ),
+    )
+
+
+class StreamOriginResumed(CanonicalModel):
+    """The socket began after a cursor the client supplied.
+
+    The cursor binds the dataset epoch (`reads.encode_cursor`), so a token minted against
+    a restored backup cannot silently resume against a live dataset and splice two
+    incomparable histories together.
+    """
+
+    origin: Literal[StreamOriginKind.RESUMED]
+    starts_after: FeedPosition = Field(description="Exclusive. Decoded from the cursor.")
+    earlier_events_delivered: Literal[False] = Field(
+        default=False,
+        description="Always false. See `StreamOriginLiveHead.earlier_events_delivered`.",
+    )
+
+
+StreamOrigin = Annotated[
+    StreamOriginLiveHead | StreamOriginResumed,
+    Field(discriminator="origin"),
+]
+
+
+class StreamCompletenessStatus(StrEnum):
+    """Whether this socket can still account for everything since its origin."""
+
+    COMPLETE_SINCE_ORIGIN = "complete_since_origin"
+    INCOMPLETE = "incomplete"
+
+
+class StreamCompleteSinceOrigin(CanonicalModel):
+    """Every event after the origin, up to `delivered_through`, was delivered here.
+
+    THE STRONGEST CLAIM THIS STREAM CAN MAKE, and it is explicitly relative. It says
+    nothing about events before the origin and nothing about events appended since the
+    last read — a consumer that needs those reads `GET /v1/changes`.
+    """
+
+    status: Literal[StreamCompletenessStatus.COMPLETE_SINCE_ORIGIN]
+    delivered_through: FeedPosition | None = Field(
+        default=None,
+        description="The last position delivered. Null before the first event arrives.",
+    )
+
+
+class StreamIncomplete(CanonicalModel):
+    """A discontinuity occurred. This socket is NOT a complete record and never will be.
+
+    Sticky for the socket's lifetime: later events cannot fill a hole, and a completeness
+    value that recovered would let a viewer that glanced away conclude it had everything.
+    `first_discontinuity` is where the record stopped being whole, so a consumer can
+    re-read that interval from `GET /v1/changes` rather than restarting.
+    """
+
+    status: Literal[StreamCompletenessStatus.INCOMPLETE]
+    delivered_through: FeedPosition | None = Field(default=None)
+    first_discontinuity: FeedPosition = Field(
+        description="The last position delivered before the first gap."
+    )
+    reason: str = Field(description="What went un-delivered, and why. Required.")
+
+
+StreamCompleteness = Annotated[
+    StreamCompleteSinceOrigin | StreamIncomplete,
+    Field(discriminator="status"),
+]
+
+
+class StreamReadState(StrEnum):
+    """Whether the server's most recent poll of `domain_events` succeeded."""
+
+    OK = "ok"
+    FAILED = "failed"
+
+
+class StreamReadOk(CanonicalModel):
+    """The last poll read the table. `authoritative_revision` is current as of `at`."""
+
+    state: Literal[StreamReadState.OK]
+    at: datetime
+    authoritative_revision: int | None = Field(
+        default=None,
+        description=(
+            "PostgreSQL's committed revision as of this poll. Null when no `dataset_state` "
+            "row was read — which is not revision 0 (see `CanonicalProvenance`)."
+        ),
+    )
+
+
+class StreamReadFailed(CanonicalModel):
+    """THE POLL FAILED. The stream is alive and BLIND, which is not the same as quiet.
+
+    DELIBERATELY HAS NO `authoritative_revision` FIELD. Carrying the last value a
+    successful poll saw would let a blind stream render as a current one, which is exactly
+    the `OccupancyUnknown`-has-no-occupant rule applied to a revision: when the answer is
+    unknown, there is no field in which to put a stale one.
+
+    Not a terminal condition — the cursor does not advance on a failed read, so nothing is
+    lost and the next poll resumes where this one stopped.
+    """
+
+    state: Literal[StreamReadState.FAILED]
+    at: datetime
+    reason: str = Field(description="Why the poll failed, credentials redacted. Required.")
+
+
+StreamRead = Annotated[
+    StreamReadOk | StreamReadFailed,
+    Field(discriminator="state"),
+]
+
+
+class StreamOpened(CanonicalModel):
+    """The first frame. Declares the epoch, the origin, and the liveness cadence."""
+
+    type: Literal[StreamFrameType.OPENED]
+    provenance: CanonicalProvenance
+    origin: StreamOrigin
+    heartbeat_seconds: float = Field(
+        gt=0,
+        description=(
+            "The server will send SOMETHING at least this often while the socket is open, "
+            "whether or not anything changed. THAT PROMISE IS WHAT MAKES SILENCE "
+            "DIAGNOSTIC: a client that hears nothing for materially longer than this knows "
+            "the connection is broken rather than that the government is quiet. Without "
+            "it, 'nothing is happening' and 'we stopped listening' are the same bytes — "
+            "the websocket form of the empty-page-versus-failed-read rule."
+        ),
+    )
+    backfill_endpoint: str = Field(
+        description="Where to read the events this socket does not deliver."
+    )
+
+
+class StreamChange(CanonicalModel):
+    """One event, with its continuity and the socket's completeness at that moment."""
+
+    type: Literal[StreamFrameType.CHANGE]
+    entry: ChangeEntry
+    completeness: StreamCompleteness
+
+
+class StreamHeartbeat(CanonicalModel):
+    """Nothing new — or nothing readable. The distinction is in `read`.
+
+    Sent on every idle poll. A heartbeat carrying `StreamReadOk` is the positive claim
+    "we looked just now and there is nothing new"; one carrying `StreamReadFailed` is "we
+    could not look". A silent socket is neither, and is the one case the server cannot
+    report — which is why the cadence is published in `StreamOpened`.
+    """
+
+    type: Literal[StreamFrameType.HEARTBEAT]
+    at: datetime
+    read: StreamRead
+    completeness: StreamCompleteness
+
+
+class StreamClosed(CanonicalModel):
+    """The server is closing the socket, ON PURPOSE, and says why.
+
+    A terminal frame rather than a bare close code, so a client can tell a deliberate
+    close — an epoch change, an uninitialised dataset, a refused cursor — from a dropped
+    connection. The two demand different handling: one is re-readable from
+    `GET /v1/changes`, the other is a reconnect.
+    """
+
+    type: Literal[StreamFrameType.CLOSED]
+    at: datetime
+    reason: str
+    completeness: StreamCompleteness | None = Field(
+        default=None,
+        description="Null when the socket closed before it ever opened a window.",
+    )
+
+
+ChangeStreamFrame = Annotated[
+    StreamOpened | StreamChange | StreamHeartbeat | StreamClosed,
+    Field(discriminator="type"),
+]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Digests — FOUR KINDS, FOUR SHAPES, FOUR QUESTIONS
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# The digests are the product's credibility and until now none of them was readable.
+# They are modelled as four DIFFERENTLY SHAPED blocks under four names rather than as
+# a list of `{label, hash}` pairs, because they answer different questions and a
+# generic hash column is how that difference disappears:
+#
+#   content_sha256        INTEGRITY of retrieved bytes.
+#                         "Are these the bytes the manifest declared?"
+#   artifact_digest       INTEGRITY of the rule that ran.
+#                         "Is the rule that produced this the rule that was reviewed?"
+#   content-derived ids   IDENTITY, NOT INTEGRITY.
+#                         "Is this the same proposition?" — same proposition, same id,
+#                         forever. A matching `fact_id` proves nothing about bytes.
+#   configuration_digest  STATE FINGERPRINTS.
+#   graph_digest          "Is the configuration/projection the one I last saw?"
+#
+# None of them is a verification performed by this read, and each block says so with a
+# required `false` literal rather than in prose a renderer can drop.
+
+
+class DigestKind(StrEnum):
+    """The four digest families. Closed, so a client `switch` is exhaustive."""
+
+    CONTENT_BYTES = "content_sha256"
+    RULE_ARTIFACT = "artifact_digest"
+    CONTENT_DERIVED_ID = "content_derived_id"
+    STATE_FINGERPRINT = "state_fingerprint"
+
+
+class ContentByteDigests(CanonicalModel):
+    """`evidence_records.content_sha256` — are these the bytes the manifest declared?
+
+    Computed at INTAKE, where `infrastructure/intake/snapshot.py` recomputes the digest
+    from the bytes on disk and refuses a mismatch. Nothing recomputes it afterwards, which
+    is what `recomputed_at_read` records: this endpoint reports what is stored.
+
+    The column is NULLABLE, so the counts are reported as two numbers rather than one.
+    "Every evidence record carries a digest" and "most of them do" are different states of
+    the ledger and an operator needs to be able to tell which one holds.
+    """
+
+    kind: Literal[DigestKind.CONTENT_BYTES]
+    algorithm: Literal["sha256"] = "sha256"
+    evidence_records: int = Field(ge=0)
+    with_digest: int = Field(ge=0)
+    without_digest: int = Field(ge=0)
+    recomputed_at_read: Literal[False] = Field(
+        default=False,
+        description=(
+            "Always false. The spine stores an `artifact_ref` and does not resolve it "
+            "(ADR-0013 §5b), so the bytes are not re-fetched and the digest is not "
+            "re-verified here. A true value would claim a check that did not happen."
+        ),
+    )
+
+
+class RuleArtifactRegistration(CanonicalModel):
+    """One `rule_registry` row: the digest of the `.sql` artifact registered for a rule.
+
+    `(dataset_id, rule_id, rule_version, artifact_digest, registered_at)` are FROZEN by a
+    trigger. Without that, `UPDATE rule_registry SET artifact_digest = ...` would let
+    somebody make the loader's comparison pass against a number they had just changed to
+    match — a check that always succeeds, which is worse than no check.
+
+    An honest limit, because this digest is easy to over-read: for R1 the artifact is a
+    PREMISE FETCH, so a matching digest certifies premise selection only. The Python that
+    decides the outcome is versioned by nothing the registry sees.
+    """
+
+    rule_id: str
+    rule_version: str
+    artifact_digest: str
+    active: bool
+    registered_at: datetime
+
+
+class RuleArtifactDigests(CanonicalModel):
+    """`rule_registry.artifact_digest` — is the rule that ran the rule that was reviewed?"""
+
+    kind: Literal[DigestKind.RULE_ARTIFACT]
+    algorithm: Literal["sha256"] = "sha256"
+    registrations: list[RuleArtifactRegistration] = Field(default_factory=list)
+    compared_to_disk_at_read: Literal[False] = Field(
+        default=False,
+        description=(
+            "Always false. `infrastructure/rules/loader.py` compares the registered digest "
+            "against the bytes on disk WHEN A RULE RUNS, and refuses to load a mismatch. "
+            "This read lists what is registered; it opens no artifact."
+        ),
+    )
+
+
+class ContentIdPermanence(StrEnum):
+    """Whether an identifier is a permanent promise or a recomputable surrogate."""
+
+    #: An external consumer may hold one forever. There is no migration that fixes a
+    #: wrong one: a changed field list re-identifies every proposition ever published.
+    PERMANENT = "permanent"
+    #: Identifies a row in a current-state projection or an append-only intake table. The
+    #: digest exists so a re-run recognises what it already wrote, not as a promise.
+    RECOMPUTABLE = "recomputable"
+
+
+class ContentDerivedIdKind(CanonicalModel):
+    """One of the content-derived identifier families minted by `domain/fact_identity.py`."""
+
+    segment: str = Field(description="The URN type segment, e.g. `fact`.")
+    urn_prefix: str = Field(
+        description="What an identifier of this kind starts with, up to the digest."
+    )
+    permanence: ContentIdPermanence
+
+
+class ContentDerivedIdentity(CanonicalModel):
+    """The content-derived ids — IDENTITY, NOT INTEGRITY. The distinction is the point.
+
+    SPEC §7.2: "A fact's identity covers dataset, subject, predicate, object/literal,
+    qualifiers, and temporal extent. ... Run timestamps are provenance, not semantic
+    identity." So the same proposition asserted twice, by two sources, a year apart, gets
+    the SAME `fact_id` — which is what makes `published_facts`' one-pointer-per-fact
+    meaningful, and is also why a matching id is not evidence that any bytes are intact.
+
+    `establishes_integrity` is a required `false` for that reason. Rendered beside
+    `content_sha256` in a generic "hash" column, these would read as the same kind of
+    assurance, and they are opposites: one says "this is the same claim", the other says
+    "these are the same bytes".
+    """
+
+    kind: Literal[DigestKind.CONTENT_DERIVED_ID]
+    algorithm: Literal["sha256"] = "sha256"
+    kinds: list[ContentDerivedIdKind] = Field(
+        min_length=1,
+        description="Every segment `domain/fact_identity.CONTENT_ID_SEGMENTS` names.",
+    )
+    establishes_integrity: Literal[False] = Field(
+        default=False,
+        description=(
+            "Always false. A content-derived id answers 'is this the same proposition?' "
+            "and says nothing about whether any retrieved bytes are what they claimed."
+        ),
+    )
+
+
+class ConfigurationFingerprintState(StrEnum):
+    RECORDED = "recorded"
+    UNAVAILABLE = "unavailable"
+
+
+class ConfigurationFingerprintRecorded(CanonicalModel):
+    """`dataset_state.configuration_digest`, with the revision it belongs to.
+
+    `configuration_revision` is separate from the authoritative revision on purpose: it
+    "changes only when control configuration changes, so an ontology activation does not
+    look like a domain mutation to the change feed".
+    """
+
+    state: Literal[ConfigurationFingerprintState.RECORDED]
+    configuration_digest: str
+    configuration_revision: int = Field(ge=0)
+
+
+class ConfigurationFingerprintUnavailable(CanonicalModel):
+    """No digest to report, and WHY. Not an empty string rendered as a digest."""
+
+    state: Literal[ConfigurationFingerprintState.UNAVAILABLE]
+    reason: str
+
+
+ConfigurationFingerprint = Annotated[
+    ConfigurationFingerprintRecorded | ConfigurationFingerprintUnavailable,
+    Field(discriminator="state"),
+]
+
+
+class GraphFingerprintState(StrEnum):
+    RECORDED = "recorded"
+    UNAVAILABLE = "unavailable"
+
+
+class GraphFingerprintRecorded(CanonicalModel):
+    """`projection_checkpoints.graph_digest` and the revision the graph HAS.
+
+    `applied_revision` is what Neo4j holds; the authoritative revision is what PostgreSQL
+    owns, and SPEC §6.3 makes neither an institutional effective date. They are reported
+    in different blocks of this response for that reason.
+    """
+
+    state: Literal[GraphFingerprintState.RECORDED]
+    graph_digest: str
+    applied_revision: int = Field(ge=0)
+
+
+class GraphFingerprintUnavailable(CanonicalModel):
+    """No graph fingerprint, and WHY — never a null rendered as "unchanged"."""
+
+    state: Literal[GraphFingerprintState.UNAVAILABLE]
+    reason: str
+
+
+GraphFingerprint = Annotated[
+    GraphFingerprintRecorded | GraphFingerprintUnavailable,
+    Field(discriminator="state"),
+]
+
+
+class StateFingerprints(CanonicalModel):
+    """`configuration_digest` and `graph_digest` — is the state the one I last saw?
+
+    Two fields, never one. A configuration fingerprint and a projection fingerprint are
+    fingerprints of different things at different revisions, and SPEC §13.1 forbids
+    merging a graph revision and a canonical one into an apparently-single answer.
+    """
+
+    kind: Literal[DigestKind.STATE_FINGERPRINT]
+    configuration: ConfigurationFingerprint
+    graph: GraphFingerprint
+
+
+class DigestInventory(CanonicalModel):
+    """The four digest families, each in its OWN SHAPE under its own name.
+
+    Not a list. A list would have to be `{kind, value}`-shaped, and the moment the four
+    share a shape a renderer can put them in one column headed "hash" — which is the
+    collapse this model exists to prevent, because the four answer different questions and
+    three of them are not integrity claims about the same thing.
+    """
+
+    content_bytes: ContentByteDigests
+    rule_artifacts: RuleArtifactDigests
+    content_derived_ids: ContentDerivedIdentity
+    state_fingerprints: StateFingerprints
+
+
+class SourcedDigestInventory(CanonicalModel):
+    """`GET /v1/digests`."""
+
+    data: DigestInventory
+    provenance: CanonicalProvenance

@@ -76,6 +76,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Changes
+         * @description THE CHANGE STREAM, read. `domain_events` in feed order, oldest first.
+         *
+         *     SPEC §9.4's public feed had no reader until this endpoint: `domain_events` is written
+         *     in the same transaction as every authoritative change and nothing in the system
+         *     selected from it, so the one ordered record of what the spine actually did was
+         *     invisible.
+         *
+         *     THIS IS AN OPERATIONAL CHANGE STREAM AND NOT A FEED. PRODUCT.md §6 refuses "a feed" —
+         *     an engagement loop, notifications about politicians, outrage metrics — and what is
+         *     served here is "revision 348 published one fact of kind X", for the reviewer and the
+         *     operator. Identifiers and positions only; no person name, no label, no total designed
+         *     to be screenshotted. `/v1/findings` is the queue of what needs attention, and this is
+         *     the record of what happened.
+         *
+         *     THREE PROPERTIES, EACH ENFORCED RATHER THAN DOCUMENTED:
+         *
+         *     1. **A revision gap is named, never smoothed.** Every entry carries
+         *        `reads.continuity`'s answer against the position before it, and the two readings of
+         *        a jump are different wire shapes: `revisions_without_events` is ACCOUNTED silence
+         *        (those revisions committed and announced nothing, which is the normal case — 18 of
+         *        22 predicates map to no event type), while `undelivered` is the claim that
+         *        something was missed. A consumer cannot render one as the other by forgetting a
+         *        branch.
+         *
+         *     2. **Completeness is scoped to what the read proved.** `data.window` states the
+         *        bounds: one contiguous keyset read over the feed's own sort key, with no filter
+         *        that could drop a row. What it does NOT claim is that nothing has been appended
+         *        since — the head is reported separately, in the provenance.
+         *
+         *     3. **An unavailable database is a 503, never an empty page.** An empty `items` with a
+         *        non-null `authoritative_revision` means the feed genuinely holds nothing after the
+         *        cursor. The same empty list from a failed connection would assert that the spine
+         *        has done nothing, which is a claim it has not made.
+         *
+         *     No `mode` parameter: an event is not published in a publication mode. It is a record
+         *     that a PUBLISHED fact changed, and the mode it was published in travels inside the
+         *     payload, so filtering the record by mode would be a category error — the same reason
+         *     `/v1/findings` has none.
+         *
+         *     Ascending, always. A newest-first page would make the gap claim unprovable for its
+         *     last item, whose predecessor lies outside the page. A reader who wants recent activity
+         *     opens `/v1/changes/stream` with a backfill window, which starts the socket at a
+         *     position whose predecessor IS known.
+         */
+        get: operations["list_changes_v1_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/digests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Digests
+         * @description THE FOUR DIGEST KINDS, each in its own shape. They answer different questions.
+         *
+         *     The digests are what makes the spine's claims checkable, and until now none of them
+         *     was readable from outside the database. They are served as four DIFFERENTLY SHAPED
+         *     blocks rather than a list of `{label, hash}` rows, because a uniform shape is how the
+         *     difference between them disappears into one column headed "hash":
+         *
+         *         content_sha256        INTEGRITY of retrieved bytes.
+         *                               "Are these the bytes the manifest declared?"
+         *         artifact_digest       INTEGRITY of the rule that ran.
+         *                               "Is the rule that produced this the one that was reviewed?"
+         *         content-derived ids   IDENTITY, AND NOT INTEGRITY AT ALL.
+         *                               "Is this the same proposition?" Same proposition, same id —
+         *                               a matching `fact_id` proves nothing about any bytes.
+         *         configuration_digest  STATE FINGERPRINTS, at two different revisions.
+         *         graph_digest          "Is the configuration/projection the one I last saw?"
+         *
+         *     NONE of them is verified by this read, and each block says so with a required `false`
+         *     literal rather than in prose a renderer can drop: `recomputed_at_read`,
+         *     `compared_to_disk_at_read`, `establishes_integrity`. The checks happen where they
+         *     belong — at intake (`infrastructure/intake/snapshot.py` recomputes the digest from the
+         *     bytes and refuses a mismatch) and at rule load (`infrastructure/rules/loader.py`
+         *     compares the registered digest against the artifact on disk) — and claiming them here
+         *     would report a verification that did not happen.
+         *
+         *     No `mode` parameter, for the same reason `/v1/findings` has none: a digest is not
+         *     published in a publication mode.
+         */
+        get: operations["digests_v1_digests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/findings": {
         parameters: {
             query?: never;
@@ -334,6 +442,129 @@ export interface components {
          */
         Capacity: "substantive" | "acting" | "delegated_performance" | "unknown";
         /**
+         * ChangeEntry
+         * @description One event, WITH how it follows its predecessor.
+         *
+         *     The pairing is the design. A bare list of events lets a renderer draw a tidy sequence
+         *     out of a discontinuous one; an event that arrives carrying its own continuity cannot be
+         *     drawn without the renderer having been handed the answer to "did I miss anything?".
+         *     Same mechanism as `Sourced<T, P>`: the thing a reader must not forget travels with the
+         *     thing they came for.
+         */
+        ChangeEntry: {
+            /** Continuity */
+            continuity: components["schemas"]["ContinuityContiguous"] | components["schemas"]["ContinuityRevisionsWithoutEvents"] | components["schemas"]["ContinuityUndelivered"];
+            event: components["schemas"]["ChangeEvent"];
+        };
+        /**
+         * ChangeEvent
+         * @description One row of `domain_events`, read. Never written by this surface.
+         *
+         *     `created_at` is the DATABASE's timestamp and is informational: every event in one
+         *     transaction shares it, so it cannot order the feed. The order is `position`, always
+         *     (SPEC §9.4).
+         */
+        ChangeEvent: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Event Id */
+            event_id: string;
+            /**
+             * Event Type
+             * @description `spine.<noun>.<verb>.v<N>`, enforced by a CHECK constraint on the table. A string rather than an enum for the same reason as `predicate`: the feed is append-only and must stay readable across vocabulary changes.
+             */
+            event_type: string;
+            /** Payload */
+            payload: components["schemas"]["PublishedFactChange"] | components["schemas"]["UnrecognisedChange"];
+            position: components["schemas"]["FeedPosition"];
+            /**
+             * Subject
+             * @description CloudEvents `subject` — the published PROPOSITION's `fact_id`, not the person. A person may be the subject of twenty facts this event did not touch.
+             */
+            subject: string | null;
+        };
+        /**
+         * ChangePage
+         * @description One page of the change stream, OLDEST FIRST — the feed's own order.
+         *
+         *     Ascending, always. The feed is a stream and a consumer follows it forward from a
+         *     cursor; a newest-first page would also make `ContinuityRevisionsWithoutEvents`
+         *     unprovable for its last item, whose predecessor lies outside the page. A reader who
+         *     wants recent activity opens the stream with a backfill window, which starts the socket
+         *     at a position whose predecessor IS known.
+         */
+        ChangePage: {
+            /** Items */
+            items: components["schemas"]["ChangeEntry"][];
+            /** Limit */
+            limit: number;
+            /**
+             * Next Cursor
+             * @description Opaque. Null means this is the last page. Binds the dataset epoch.
+             */
+            next_cursor: string | null;
+            /** Returned */
+            returned: number;
+            window: components["schemas"]["ChangeWindow"];
+        };
+        ChangeStreamFrame: components["schemas"]["StreamOpened"] | components["schemas"]["StreamChange"] | components["schemas"]["StreamHeartbeat"] | components["schemas"]["StreamClosed"];
+        /**
+         * ChangeWindow
+         * @description WHICH SLICE OF THE FEED this page covers, stated rather than inferred.
+         *
+         *     `GET /v1/changes` can prove completeness over its own window: one contiguous keyset
+         *     read, ordered by the feed's own key, with no filter that could drop a row. `after` and
+         *     `through` are the bounds of that proof. What the endpoint CANNOT prove is that nothing
+         *     has been appended since, which is why the claim is scoped to a window and the current
+         *     head is reported separately in the provenance.
+         */
+        ChangeWindow: {
+            /** @description Exclusive lower bound. Null means this page starts at the beginning of the feed for this epoch. */
+            after: components["schemas"]["FeedPosition"] | null;
+            /**
+             * Revisions Without Events
+             * @description Committed revisions inside this window that announced nothing. Reported at page level as well as per entry so the accounted silence is visible without walking every item — it is routinely most of the range.
+             */
+            revisions_without_events: number;
+            /** @description Inclusive upper bound — the last position on this page. Null when empty. */
+            through: components["schemas"]["FeedPosition"] | null;
+        };
+        /**
+         * ConfigurationFingerprintRecorded
+         * @description `dataset_state.configuration_digest`, with the revision it belongs to.
+         *
+         *     `configuration_revision` is separate from the authoritative revision on purpose: it
+         *     "changes only when control configuration changes, so an ontology activation does not
+         *     look like a domain mutation to the change feed".
+         */
+        ConfigurationFingerprintRecorded: {
+            /** Configuration Digest */
+            configuration_digest: string;
+            /** Configuration Revision */
+            configuration_revision: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "recorded";
+        };
+        /**
+         * ConfigurationFingerprintUnavailable
+         * @description No digest to report, and WHY. Not an empty string rendered as a digest.
+         */
+        ConfigurationFingerprintUnavailable: {
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "unavailable";
+        };
+        /**
          * Containment
          * @description Whether an extent covers a day: THREE-valued, and that is the whole point.
          *
@@ -352,6 +583,201 @@ export interface components {
          * @enum {string}
          */
         Containment: "yes" | "no" | "unknown";
+        /**
+         * ContentByteDigests
+         * @description `evidence_records.content_sha256` — are these the bytes the manifest declared?
+         *
+         *     Computed at INTAKE, where `infrastructure/intake/snapshot.py` recomputes the digest
+         *     from the bytes on disk and refuses a mismatch. Nothing recomputes it afterwards, which
+         *     is what `recomputed_at_read` records: this endpoint reports what is stored.
+         *
+         *     The column is NULLABLE, so the counts are reported as two numbers rather than one.
+         *     "Every evidence record carries a digest" and "most of them do" are different states of
+         *     the ledger and an operator needs to be able to tell which one holds.
+         */
+        ContentByteDigests: {
+            /**
+             * Algorithm
+             * @default sha256
+             * @constant
+             */
+            algorithm: "sha256";
+            /** Evidence Records */
+            evidence_records: number;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "content_sha256";
+            /**
+             * Recomputed At Read
+             * @description Always false. The spine stores an `artifact_ref` and does not resolve it (ADR-0013 §5b), so the bytes are not re-fetched and the digest is not re-verified here. A true value would claim a check that did not happen.
+             * @default false
+             * @constant
+             */
+            recomputed_at_read: false;
+            /** With Digest */
+            with_digest: number;
+            /** Without Digest */
+            without_digest: number;
+        };
+        /**
+         * ContentDerivedIdKind
+         * @description One of the content-derived identifier families minted by `domain/fact_identity.py`.
+         */
+        ContentDerivedIdKind: {
+            permanence: components["schemas"]["ContentIdPermanence"];
+            /**
+             * Segment
+             * @description The URN type segment, e.g. `fact`.
+             */
+            segment: string;
+            /**
+             * Urn Prefix
+             * @description What an identifier of this kind starts with, up to the digest.
+             */
+            urn_prefix: string;
+        };
+        /**
+         * ContentDerivedIdentity
+         * @description The content-derived ids — IDENTITY, NOT INTEGRITY. The distinction is the point.
+         *
+         *     SPEC §7.2: "A fact's identity covers dataset, subject, predicate, object/literal,
+         *     qualifiers, and temporal extent. ... Run timestamps are provenance, not semantic
+         *     identity." So the same proposition asserted twice, by two sources, a year apart, gets
+         *     the SAME `fact_id` — which is what makes `published_facts`' one-pointer-per-fact
+         *     meaningful, and is also why a matching id is not evidence that any bytes are intact.
+         *
+         *     `establishes_integrity` is a required `false` for that reason. Rendered beside
+         *     `content_sha256` in a generic "hash" column, these would read as the same kind of
+         *     assurance, and they are opposites: one says "this is the same claim", the other says
+         *     "these are the same bytes".
+         */
+        ContentDerivedIdentity: {
+            /**
+             * Algorithm
+             * @default sha256
+             * @constant
+             */
+            algorithm: "sha256";
+            /**
+             * Establishes Integrity
+             * @description Always false. A content-derived id answers 'is this the same proposition?' and says nothing about whether any retrieved bytes are what they claimed.
+             * @default false
+             * @constant
+             */
+            establishes_integrity: false;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "content_derived_id";
+            /**
+             * Kinds
+             * @description Every segment `domain/fact_identity.CONTENT_ID_SEGMENTS` names.
+             */
+            kinds: components["schemas"]["ContentDerivedIdKind"][];
+        };
+        /**
+         * ContentIdPermanence
+         * @description Whether an identifier is a permanent promise or a recomputable surrogate.
+         * @enum {string}
+         */
+        ContentIdPermanence: "permanent" | "recomputable";
+        /**
+         * ContinuityContiguous
+         * @description Nothing sits between the previously delivered position and this one.
+         */
+        ContinuityContiguous: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "contiguous";
+        };
+        /**
+         * ContinuityRevisionsWithoutEvents
+         * @description The revision jumped, and the skipped revisions announced NOTHING.
+         *
+         *     This is a provable statement rather than a guess, and it is worth saying why. A
+         *     revision is allocated as `current + 1` inside the transaction that holds
+         *     `SELECT ... FOR UPDATE` on `dataset_state` (SPEC §9.2), so revision numbers are
+         *     contiguous and commit order equals revision order — a rolled-back command advances
+         *     nothing. A reader that sees revision 351 is therefore guaranteed that 349 and 350
+         *     have committed, and a contiguous keyset read that returns no row for them has
+         *     established that they emitted no event.
+         *
+         *     WHY THAT IS THE EXPECTED CASE AND NOT AN ALARM: `EVENT_TYPE_BY_PREDICATE` maps
+         *     eighteen of the twenty-two predicates to `None`, and ADR-0014 Decision 5 is explicit
+         *     that a per-member recorded position must NOT emit one — "~300k rows a year that change
+         *     no published state is a feed nobody wants" (PRODUCT.md, Stage 3). So most committed
+         *     revisions are silent by design, and rendering that silence as data loss would make the
+         *     stream cry wolf until nobody reads it.
+         */
+        ContinuityRevisionsWithoutEvents: {
+            /**
+             * Count
+             * @description Committed revisions in the gap that announced nothing.
+             */
+            count: number;
+            /**
+             * From Revision
+             * @description First revision in the gap, inclusive.
+             */
+            from_revision: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "revisions_without_events";
+            /**
+             * To Revision
+             * @description Last revision in the gap, inclusive.
+             */
+            to_revision: number;
+        };
+        /**
+         * ContinuityUndelivered
+         * @description SOMETHING WAS MISSED, and this stream cannot say what.
+         *
+         *     Distinct from `revisions_without_events` because the claims differ: that one accounts
+         *     for the interval, this one does not. `reason` is REQUIRED, for the same purpose as
+         *     `ExclusivityNotEvaluated.note` — a state a reader cannot act on is not served without
+         *     the sentence that makes it actionable.
+         *
+         *     On a stream frame this value is STICKY: it turns the socket's completeness to
+         *     `incomplete` for the rest of its life, because a hole cannot be un-made by the
+         *     arrival of later events.
+         */
+        ContinuityUndelivered: {
+            /** @description The last position this stream did deliver. */
+            after: components["schemas"]["FeedPosition"];
+            /**
+             * Reason
+             * @description Why the interval cannot be accounted for. Required.
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "undelivered";
+        };
+        /**
+         * DigestInventory
+         * @description The four digest families, each in its OWN SHAPE under its own name.
+         *
+         *     Not a list. A list would have to be `{kind, value}`-shaped, and the moment the four
+         *     share a shape a renderer can put them in one column headed "hash" — which is the
+         *     collapse this model exists to prevent, because the four answer different questions and
+         *     three of them are not integrity claims about the same thing.
+         */
+        DigestInventory: {
+            content_bytes: components["schemas"]["ContentByteDigests"];
+            content_derived_ids: components["schemas"]["ContentDerivedIdentity"];
+            rule_artifacts: components["schemas"]["RuleArtifactDigests"];
+            state_fingerprints: components["schemas"]["StateFingerprints"];
+        };
         /**
          * EndOpenness
          * @description ADR-0009: why `valid_to` is null, when it is.
@@ -514,6 +940,28 @@ export interface components {
             state: "not_evaluated";
         };
         /**
+         * FeedPosition
+         * @description Where an event sits in the feed: `(revision, event_index)` within ONE epoch.
+         *
+         *     Two components, never one sequence. SPEC §9.4 orders the public feed by
+         *     `(dataset_epoch, revision, event_index)`, and POSTGRES_PROJECTION.md §2 forbids
+         *     comparing revisions from unrelated epochs as though they were a single timeline — so
+         *     the epoch is a property of the STREAM (it is bound into every cursor and reported in
+         *     the provenance), and a position is only meaningful inside one.
+         */
+        FeedPosition: {
+            /**
+             * Event Index
+             * @description Position within that revision's slice of the feed. Assigned by the command boundary under the dataset lock, contiguous from 0 inside one transaction.
+             */
+            event_index: number;
+            /**
+             * Revision
+             * @description The committed authoritative revision.
+             */
+            revision: number;
+        };
+        /**
          * FindingItem
          * @description One outstanding publication finding. SPEC §11.2's inspectable-and-unpublished.
          *
@@ -563,6 +1011,38 @@ export interface components {
          * @enum {string}
          */
         Freshness: "fresh" | "stale" | "not_checked";
+        /**
+         * GraphFingerprintRecorded
+         * @description `projection_checkpoints.graph_digest` and the revision the graph HAS.
+         *
+         *     `applied_revision` is what Neo4j holds; the authoritative revision is what PostgreSQL
+         *     owns, and SPEC §6.3 makes neither an institutional effective date. They are reported
+         *     in different blocks of this response for that reason.
+         */
+        GraphFingerprintRecorded: {
+            /** Applied Revision */
+            applied_revision: number;
+            /** Graph Digest */
+            graph_digest: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "recorded";
+        };
+        /**
+         * GraphFingerprintUnavailable
+         * @description No graph fingerprint, and WHY — never a null rendered as "unchanged".
+         */
+        GraphFingerprintUnavailable: {
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "unavailable";
+        };
         /**
          * GraphProbe
          * @description Neo4j reachability.
@@ -943,6 +1423,48 @@ export interface components {
          */
         PublicationMode: "institutional" | "exploratory" | "forecast" | "review_only";
         /**
+         * PublishedFactChange
+         * @description The R4 diff's payload, as `application/publication.PublishedChange.data` writes it.
+         *
+         *     IDENTIFIERS ONLY. The producer puts no display name and no timestamp in here (SPEC
+         *     §10.2), and this read adds none: a consumer resolves a `fact_id` against the canonical
+         *     surface, where the name is current by construction.
+         */
+        PublishedFactChange: {
+            change: components["schemas"]["PublishedFactChangeVerb"];
+            /** Fact Id */
+            fact_id: string;
+            /**
+             * Predicate
+             * @description The SPEC §4 predicate whose published state changed. A string rather than an enum because the feed is APPEND-ONLY: an event written under a predicate a later version renames or retires must still be readable, and a validation error on one historical row would take the whole page down with it.
+             */
+            predicate: string;
+            /** Publication Id */
+            publication_id: string;
+            /** @description Null on a withdrawal, which has no mode to report. */
+            publication_mode: components["schemas"]["PublicationMode"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            shape: "published_fact_change";
+            /** Subject Id */
+            subject_id: string;
+        };
+        /**
+         * PublishedFactChangeVerb
+         * @description Which of the three things happened to a published fact.
+         *
+         *     An API-local vocabulary, like `EvidenceResolution` and `ProjectionState`: no CHECK
+         *     constraint carries these values. They mirror
+         *     `application/publication.{PUBLISHED,REPUBLISHED,WITHDRAWN}`, and a test asserts the
+         *     two spellings match — gov_os-9jj records that "the 'changed' verb collapses publish
+         *     / withdraw / demote, so the payload must carry which", and a consumer that reads
+         *     `spine.occupancy.changed.v1` without the verb has been told nothing it can act on.
+         * @enum {string}
+         */
+        PublishedFactChangeVerb: "published" | "republished" | "withdrawn";
+        /**
          * ReadError
          * @description A refused canonical read, in FastAPI's `{"detail": ...}` shape.
          *
@@ -1042,6 +1564,60 @@ export interface components {
             publication_mode: components["schemas"]["PublicationMode"];
             /** Seat Id */
             seat_id: string;
+        };
+        /**
+         * RuleArtifactDigests
+         * @description `rule_registry.artifact_digest` — is the rule that ran the rule that was reviewed?
+         */
+        RuleArtifactDigests: {
+            /**
+             * Algorithm
+             * @default sha256
+             * @constant
+             */
+            algorithm: "sha256";
+            /**
+             * Compared To Disk At Read
+             * @description Always false. `infrastructure/rules/loader.py` compares the registered digest against the bytes on disk WHEN A RULE RUNS, and refuses to load a mismatch. This read lists what is registered; it opens no artifact.
+             * @default false
+             * @constant
+             */
+            compared_to_disk_at_read: false;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "artifact_digest";
+            /** Registrations */
+            registrations: components["schemas"]["RuleArtifactRegistration"][];
+        };
+        /**
+         * RuleArtifactRegistration
+         * @description One `rule_registry` row: the digest of the `.sql` artifact registered for a rule.
+         *
+         *     `(dataset_id, rule_id, rule_version, artifact_digest, registered_at)` are FROZEN by a
+         *     trigger. Without that, `UPDATE rule_registry SET artifact_digest = ...` would let
+         *     somebody make the loader's comparison pass against a number they had just changed to
+         *     match — a check that always succeeds, which is worse than no check.
+         *
+         *     An honest limit, because this digest is easy to over-read: for R1 the artifact is a
+         *     PREMISE FETCH, so a matching digest certifies premise selection only. The Python that
+         *     decides the outcome is versioned by nothing the registry sees.
+         */
+        RuleArtifactRegistration: {
+            /** Active */
+            active: boolean;
+            /** Artifact Digest */
+            artifact_digest: string;
+            /**
+             * Registered At
+             * Format: date-time
+             */
+            registered_at: string;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Version */
+            rule_version: string;
         };
         /**
          * SeatCardinalityBasisUnretrieved
@@ -1171,6 +1747,22 @@ export interface components {
          */
         SelectionMethod: "presidential_nomination_senate_consent" | "presidential_appointment" | "agency_head_appointment" | "popular_election" | "chamber_election" | "career_appointment" | "ex_officio" | "designation" | "unknown";
         /**
+         * SourcedChangePage
+         * @description `GET /v1/changes`.
+         */
+        SourcedChangePage: {
+            data: components["schemas"]["ChangePage"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+        };
+        /**
+         * SourcedDigestInventory
+         * @description `GET /v1/digests`.
+         */
+        SourcedDigestInventory: {
+            data: components["schemas"]["DigestInventory"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+        };
+        /**
          * SourcedFindingPage
          * @description `GET /v1/findings`.
          */
@@ -1262,6 +1854,270 @@ export interface components {
          * @enum {string}
          */
         StartOpenness: "started_date_unrecorded" | "start_contingent" | "start_unknown";
+        /**
+         * StateFingerprints
+         * @description `configuration_digest` and `graph_digest` — is the state the one I last saw?
+         *
+         *     Two fields, never one. A configuration fingerprint and a projection fingerprint are
+         *     fingerprints of different things at different revisions, and SPEC §13.1 forbids
+         *     merging a graph revision and a canonical one into an apparently-single answer.
+         */
+        StateFingerprints: {
+            /** Configuration */
+            configuration: components["schemas"]["ConfigurationFingerprintRecorded"] | components["schemas"]["ConfigurationFingerprintUnavailable"];
+            /** Graph */
+            graph: components["schemas"]["GraphFingerprintRecorded"] | components["schemas"]["GraphFingerprintUnavailable"];
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "state_fingerprint";
+        };
+        /**
+         * StreamChange
+         * @description One event, with its continuity and the socket's completeness at that moment.
+         */
+        StreamChange: {
+            /** Completeness */
+            completeness: components["schemas"]["StreamCompleteSinceOrigin"] | components["schemas"]["StreamIncomplete"];
+            entry: components["schemas"]["ChangeEntry"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "change";
+        };
+        /**
+         * StreamClosed
+         * @description The server is closing the socket, ON PURPOSE, and says why.
+         *
+         *     A terminal frame rather than a bare close code, so a client can tell a deliberate
+         *     close — an epoch change, an uninitialised dataset, a refused cursor — from a dropped
+         *     connection. The two demand different handling: one is re-readable from
+         *     `GET /v1/changes`, the other is a reconnect.
+         */
+        StreamClosed: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Completeness
+             * @description Null when the socket closed before it ever opened a window.
+             * @default null
+             */
+            completeness: (components["schemas"]["StreamCompleteSinceOrigin"] | components["schemas"]["StreamIncomplete"]) | null;
+            /** Reason */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stream_closed";
+        };
+        /**
+         * StreamCompleteSinceOrigin
+         * @description Every event after the origin, up to `delivered_through`, was delivered here.
+         *
+         *     THE STRONGEST CLAIM THIS STREAM CAN MAKE, and it is explicitly relative. It says
+         *     nothing about events before the origin and nothing about events appended since the
+         *     last read — a consumer that needs those reads `GET /v1/changes`.
+         */
+        StreamCompleteSinceOrigin: {
+            /**
+             * @description The last position delivered. Null before the first event arrives.
+             * @default null
+             */
+            delivered_through: components["schemas"]["FeedPosition"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "complete_since_origin";
+        };
+        /**
+         * StreamHeartbeat
+         * @description Nothing new — or nothing readable. The distinction is in `read`.
+         *
+         *     Sent on every idle poll. A heartbeat carrying `StreamReadOk` is the positive claim
+         *     "we looked just now and there is nothing new"; one carrying `StreamReadFailed` is "we
+         *     could not look". A silent socket is neither, and is the one case the server cannot
+         *     report — which is why the cadence is published in `StreamOpened`.
+         */
+        StreamHeartbeat: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Completeness */
+            completeness: components["schemas"]["StreamCompleteSinceOrigin"] | components["schemas"]["StreamIncomplete"];
+            /** Read */
+            read: components["schemas"]["StreamReadOk"] | components["schemas"]["StreamReadFailed"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "heartbeat";
+        };
+        /**
+         * StreamIncomplete
+         * @description A discontinuity occurred. This socket is NOT a complete record and never will be.
+         *
+         *     Sticky for the socket's lifetime: later events cannot fill a hole, and a completeness
+         *     value that recovered would let a viewer that glanced away conclude it had everything.
+         *     `first_discontinuity` is where the record stopped being whole, so a consumer can
+         *     re-read that interval from `GET /v1/changes` rather than restarting.
+         */
+        StreamIncomplete: {
+            /** @default null */
+            delivered_through: components["schemas"]["FeedPosition"] | null;
+            /** @description The last position delivered before the first gap. */
+            first_discontinuity: components["schemas"]["FeedPosition"];
+            /**
+             * Reason
+             * @description What went un-delivered, and why. Required.
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "incomplete";
+        };
+        /**
+         * StreamOpened
+         * @description The first frame. Declares the epoch, the origin, and the liveness cadence.
+         */
+        StreamOpened: {
+            /**
+             * Backfill Endpoint
+             * @description Where to read the events this socket does not deliver.
+             */
+            backfill_endpoint: string;
+            /**
+             * Heartbeat Seconds
+             * @description The server will send SOMETHING at least this often while the socket is open, whether or not anything changed. THAT PROMISE IS WHAT MAKES SILENCE DIAGNOSTIC: a client that hears nothing for materially longer than this knows the connection is broken rather than that the government is quiet. Without it, 'nothing is happening' and 'we stopped listening' are the same bytes — the websocket form of the empty-page-versus-failed-read rule.
+             */
+            heartbeat_seconds: number;
+            /** Origin */
+            origin: components["schemas"]["StreamOriginLiveHead"] | components["schemas"]["StreamOriginResumed"];
+            provenance: components["schemas"]["CanonicalProvenance"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stream_opened";
+        };
+        /**
+         * StreamOriginLiveHead
+         * @description The socket began at the head, optionally `backfill` events behind it.
+         *
+         *     `earlier_events_delivered` is a REQUIRED `false`, not an optional flag. There is
+         *     therefore no way to spell "you have the whole feed", which is the point: a viewer that
+         *     renders this stream as a complete history has to ignore a value rather than merely
+         *     fail to read one.
+         */
+        StreamOriginLiveHead: {
+            /**
+             * Backfill Requested
+             * @description Events requested behind the head.
+             */
+            backfill_requested: number;
+            /**
+             * Earlier Events Delivered
+             * @description Always false. Events at or before `starts_after` are NOT delivered on this socket; read them from GET /v1/changes.
+             * @default false
+             * @constant
+             */
+            earlier_events_delivered: false;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            origin: "live_head";
+            /**
+             * @description Exclusive. The position the socket began after — the head itself when `backfill` is 0, or the predecessor of the backfill window. Null when the backfill window reaches the beginning of the feed, in which case this socket really has delivered every event for this epoch.
+             * @default null
+             */
+            starts_after: components["schemas"]["FeedPosition"] | null;
+        };
+        /**
+         * StreamOriginResumed
+         * @description The socket began after a cursor the client supplied.
+         *
+         *     The cursor binds the dataset epoch (`reads.encode_cursor`), so a token minted against
+         *     a restored backup cannot silently resume against a live dataset and splice two
+         *     incomparable histories together.
+         */
+        StreamOriginResumed: {
+            /**
+             * Earlier Events Delivered
+             * @description Always false. See `StreamOriginLiveHead.earlier_events_delivered`.
+             * @default false
+             * @constant
+             */
+            earlier_events_delivered: false;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            origin: "resumed";
+            /** @description Exclusive. Decoded from the cursor. */
+            starts_after: components["schemas"]["FeedPosition"];
+        };
+        /**
+         * StreamReadFailed
+         * @description THE POLL FAILED. The stream is alive and BLIND, which is not the same as quiet.
+         *
+         *     DELIBERATELY HAS NO `authoritative_revision` FIELD. Carrying the last value a
+         *     successful poll saw would let a blind stream render as a current one, which is exactly
+         *     the `OccupancyUnknown`-has-no-occupant rule applied to a revision: when the answer is
+         *     unknown, there is no field in which to put a stale one.
+         *
+         *     Not a terminal condition — the cursor does not advance on a failed read, so nothing is
+         *     lost and the next poll resumes where this one stopped.
+         */
+        StreamReadFailed: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Reason
+             * @description Why the poll failed, credentials redacted. Required.
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "failed";
+        };
+        /**
+         * StreamReadOk
+         * @description The last poll read the table. `authoritative_revision` is current as of `at`.
+         */
+        StreamReadOk: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Authoritative Revision
+             * @description PostgreSQL's committed revision as of this poll. Null when no `dataset_state` row was read — which is not revision 0 (see `CanonicalProvenance`).
+             * @default null
+             */
+            authoritative_revision: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            state: "ok";
+        };
         /**
          * TenureEndDated
          * @description A known end. Half-open: `on` is the first day NOT covered.
@@ -1392,6 +2248,34 @@ export interface components {
          * @enum {string}
          */
         UnknownOccupancyReason: "no_published_occupancy_fact" | "last_known_tenure_ended" | "coverage_undetermined" | "no_fact_covers_the_effective_date" | "seat_not_established";
+        /**
+         * UnrecognisedChange
+         * @description The envelope did not carry a payload this version can read.
+         *
+         *     NOT an empty change and NOT an error. `domain_events.envelope` is JSONB and the table
+         *     is append-only, so an event written by a future or a retired writer must be
+         *     REPORTABLE rather than crash the page or render as a change with no content. The keys
+         *     are listed so an operator can see what arrived; the values are withheld because an
+         *     unvalidated blob on the wire generates `Record<string, unknown>` in the client, which
+         *     is the untyped surface `api/schemas.py` exists to refuse.
+         */
+        UnrecognisedChange: {
+            /**
+             * Payload Keys
+             * @description The keys the envelope's `data` object carried, sorted.
+             */
+            payload_keys: string[];
+            /**
+             * Reason
+             * @description Why the payload could not be read. Required.
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            shape: "unrecognised";
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1470,6 +2354,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadyResponse"];
+                };
+            };
+        };
+    };
+    list_changes_v1_changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcedChangePage"];
+                };
+            };
+            /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description The cursor does not belong to this snapshot; restart paging. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description PostgreSQL unavailable. NEVER an empty page — see the module docstring. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+        };
+    };
+    digests_v1_digests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcedDigestInventory"];
+                };
+            };
+            /** @description An unsupported publication mode. Not silently answered (SPEC §13.3). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description The cursor does not belong to this snapshot; restart paging. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
+                };
+            };
+            /** @description PostgreSQL unavailable. NEVER an empty page — see the module docstring. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadError"];
                 };
             };
         };

@@ -18,9 +18,11 @@ it. A single /health that ANDed both together would take the whole service down
 for a projection outage, which is exactly backwards.
 
 THE CANONICAL READS — `/v1/seats`, `/v1/seats/{seat_id}`, `/v1/officials`,
-`/v1/findings` — all read PostgreSQL and never Neo4j, because ADR-0001 makes
-PostgreSQL authoritative and the projection disposable. Three properties of this
-surface are load-bearing and each is enforced below rather than documented:
+`/v1/organizations`, `/v1/organizations/{organization_id}`, `/v1/findings`,
+`/v1/changes` and `/v1/digests` — all read PostgreSQL and never Neo4j, because
+ADR-0001 makes PostgreSQL authoritative and the projection disposable. Three
+properties of this surface are load-bearing and each is enforced below rather than
+documented:
 
 1. **An unavailable database is a 503, NEVER an empty page.** An empty result is the
    claim "we looked and there is nothing", and the spine must not make that claim on
@@ -35,21 +37,33 @@ surface are load-bearing and each is enforced below rather than documented:
 3. **An unsupported publication mode is refused, not silently answered.** SPEC §13.3:
    "make unavailable modes return an explicit unsupported-mode error rather than
    defaulting to institutional results."
+
+THE ONE WEBSOCKET — `/v1/changes/stream` — is the same feed, pushed as it is
+committed, and it READS `domain_events` rather than being pushed to from the command
+boundary. SPEC §9.2 forbids notification delivery inside the command transaction, so
+the stream polls the committed table over its own connection: the write path is
+untouched, and a stream outage degrades to `GET /v1/changes` rather than to silence.
+`api/stream.py` carries the justification and the three honesty properties that
+distinguish a revision gap, a dropped connection and an unproven completeness claim
+from each other. OpenAPI 3.1 cannot describe a channel, so the route is absent from
+`openapi.json` while its FRAME TYPES are present — see `_openapi`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Response, WebSocket, status
 from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from catalyst_spine import __version__
-from catalyst_spine.api import reads
+from catalyst_spine.api import reads, schemas, stream
 from catalyst_spine.api.schemas import (
+    ChangePage,
     FindingPage,
     GraphProbe,
     GraphResponse,
@@ -63,6 +77,8 @@ from catalyst_spine.api.schemas import (
     ReadError,
     ReadyResponse,
     SeatPage,
+    SourcedChangePage,
+    SourcedDigestInventory,
     SourcedFindingPage,
     SourcedOfficialPage,
     SourcedOrganizationDetail,
@@ -640,6 +656,289 @@ async def list_findings(
         ),
         provenance=reads.provenance(settings.dataset_id, header, effective_on),
     )
+
+
+@app.get(
+    "/v1/changes",
+    tags=["canonical"],
+    response_model=SourcedChangePage,
+    responses=_READ_RESPONSES,
+)
+async def list_changes(
+    store: ReadStore,
+    limit: Annotated[int, Query(ge=1, le=reads.MAX_LIMIT)] = reads.DEFAULT_LIMIT,
+    cursor: Annotated[str | None, Query()] = None,
+) -> SourcedChangePage:
+    """THE CHANGE STREAM, read. `domain_events` in feed order, oldest first.
+
+    SPEC §9.4's public feed had no reader until this endpoint: `domain_events` is written
+    in the same transaction as every authoritative change and nothing in the system
+    selected from it, so the one ordered record of what the spine actually did was
+    invisible.
+
+    THIS IS AN OPERATIONAL CHANGE STREAM AND NOT A FEED. PRODUCT.md §6 refuses "a feed" —
+    an engagement loop, notifications about politicians, outrage metrics — and what is
+    served here is "revision 348 published one fact of kind X", for the reviewer and the
+    operator. Identifiers and positions only; no person name, no label, no total designed
+    to be screenshotted. `/v1/findings` is the queue of what needs attention, and this is
+    the record of what happened.
+
+    THREE PROPERTIES, EACH ENFORCED RATHER THAN DOCUMENTED:
+
+    1. **A revision gap is named, never smoothed.** Every entry carries
+       `reads.continuity`'s answer against the position before it, and the two readings of
+       a jump are different wire shapes: `revisions_without_events` is ACCOUNTED silence
+       (those revisions committed and announced nothing, which is the normal case — 18 of
+       22 predicates map to no event type), while `undelivered` is the claim that
+       something was missed. A consumer cannot render one as the other by forgetting a
+       branch.
+
+    2. **Completeness is scoped to what the read proved.** `data.window` states the
+       bounds: one contiguous keyset read over the feed's own sort key, with no filter
+       that could drop a row. What it does NOT claim is that nothing has been appended
+       since — the head is reported separately, in the provenance.
+
+    3. **An unavailable database is a 503, never an empty page.** An empty `items` with a
+       non-null `authoritative_revision` means the feed genuinely holds nothing after the
+       cursor. The same empty list from a failed connection would assert that the spine
+       has done nothing, which is a claim it has not made.
+
+    No `mode` parameter: an event is not published in a publication mode. It is a record
+    that a PUBLISHED fact changed, and the mode it was published in travels inside the
+    payload, so filtering the record by mode would be a category error — the same reason
+    `/v1/findings` has none.
+
+    Ascending, always. A newest-first page would make the gap claim unprovable for its
+    last item, whose predecessor lies outside the page. A reader who wants recent activity
+    opens `/v1/changes/stream` with a backfill window, which starts the socket at a
+    position whose predecessor IS known.
+    """
+    effective_on = _effective_on()
+    try:
+        header = store.dataset()
+        epoch = header.dataset_epoch if header else None
+        key = _cursor_key(cursor, epoch, 2)
+        after = (int(key[0]), int(key[1])) if key else None
+        # No epoch means no `dataset_state` row, and the feed is ordered WITHIN an epoch
+        # (SPEC §9.4). Reading it unscoped would interleave a restored backup's revision 40
+        # with the live one's, so an uninitialised dataset answers an honest empty page
+        # whose null revision says which kind of empty it is.
+        rows = (
+            store.change_events(epoch=epoch, after=after, limit=limit) if epoch is not None else []
+        )
+    except SQLAlchemyError as exc:
+        raise _unavailable(exc) from exc
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"malformed cursor: {type(exc).__name__}",
+        ) from exc
+
+    items = reads.change_entries(rows, after=after)
+    last = rows[-1] if rows else None
+    return SourcedChangePage(
+        data=ChangePage(
+            items=items,
+            returned=len(items),
+            limit=limit,
+            next_cursor=_next_cursor(
+                epoch,
+                [last.revision, last.event_index] if last else [],
+                len(items),
+                limit,
+            ),
+            window=reads.change_window(items, after=after),
+        ),
+        provenance=reads.provenance(settings.dataset_id, header, effective_on),
+    )
+
+
+@app.get(
+    "/v1/digests",
+    tags=["canonical"],
+    response_model=SourcedDigestInventory,
+    responses=_READ_RESPONSES,
+)
+async def digests(store: ReadStore) -> SourcedDigestInventory:
+    """THE FOUR DIGEST KINDS, each in its own shape. They answer different questions.
+
+    The digests are what makes the spine's claims checkable, and until now none of them
+    was readable from outside the database. They are served as four DIFFERENTLY SHAPED
+    blocks rather than a list of `{label, hash}` rows, because a uniform shape is how the
+    difference between them disappears into one column headed "hash":
+
+        content_sha256        INTEGRITY of retrieved bytes.
+                              "Are these the bytes the manifest declared?"
+        artifact_digest       INTEGRITY of the rule that ran.
+                              "Is the rule that produced this the one that was reviewed?"
+        content-derived ids   IDENTITY, AND NOT INTEGRITY AT ALL.
+                              "Is this the same proposition?" Same proposition, same id —
+                              a matching `fact_id` proves nothing about any bytes.
+        configuration_digest  STATE FINGERPRINTS, at two different revisions.
+        graph_digest          "Is the configuration/projection the one I last saw?"
+
+    NONE of them is verified by this read, and each block says so with a required `false`
+    literal rather than in prose a renderer can drop: `recomputed_at_read`,
+    `compared_to_disk_at_read`, `establishes_integrity`. The checks happen where they
+    belong — at intake (`infrastructure/intake/snapshot.py` recomputes the digest from the
+    bytes and refuses a mismatch) and at rule load (`infrastructure/rules/loader.py`
+    compares the registered digest against the artifact on disk) — and claiming them here
+    would report a verification that did not happen.
+
+    No `mode` parameter, for the same reason `/v1/findings` has none: a digest is not
+    published in a publication mode.
+    """
+    effective_on = _effective_on()
+    try:
+        header = store.dataset()
+        evidence = store.evidence_digest_counts()
+        artifacts = store.rule_artifacts()
+        # Scoped to THIS epoch. A checkpoint from a previous incarnation of the database
+        # says nothing about this one, and POSTGRES_PROJECTION.md §5 requires an epoch
+        # mismatch to force an explicit rebuild rather than read as progress.
+        checkpoint = (
+            store.graph_checkpoint(epoch=header.dataset_epoch) if header is not None else None
+        )
+    except SQLAlchemyError as exc:
+        raise _unavailable(exc) from exc
+
+    return SourcedDigestInventory(
+        data=reads.digest_inventory(
+            header=header,
+            evidence=evidence,
+            artifacts=artifacts,
+            checkpoint=checkpoint,
+        ),
+        provenance=reads.provenance(settings.dataset_id, header, effective_on),
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The change stream's websocket — SPEC §9.2's prohibition, honoured by READING
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def change_stream_sessions() -> stream.ReadSessionFactory:
+    """A FACTORY of short-lived read sessions, for the long-lived socket.
+
+    Not the request-scoped `canonical_reads` dependency, and the difference matters: that
+    one yields a connection for the lifetime of the request, which for a websocket is the
+    lifetime of the SOCKET. One pool slot per viewer, held open and idle, is how a handful
+    of dashboards starve the command path of the connections it needs to take the
+    `dataset_state` lock.
+
+    So each poll takes a connection and gives it straight back. A dependency rather than a
+    module-level helper for the same reason as `canonical_reads`: tests override it with a
+    stub, and the frame-level distinctions this stream exists to preserve are then
+    assertable with no container.
+    """
+
+    @contextmanager
+    def _session() -> Iterator[reads.SpineReads]:
+        # `connect()` is inside the context manager, so a connection failure surfaces to
+        # the poll loop as a failed READ — reported as `StreamReadFailed`, which keeps the
+        # socket open and blind rather than closing it. A stream that died on one blip
+        # would make a transient outage indistinguishable from a quiet system.
+        connection = _read_engine().connect()
+        try:
+            yield reads.PostgresReads(connection, settings.dataset_id)
+        finally:
+            connection.close()
+
+    return _session
+
+
+@app.websocket("/v1/changes/stream")
+async def change_stream(
+    websocket: WebSocket,
+    sessions: Annotated[stream.ReadSessionFactory, Depends(change_stream_sessions)],
+    cursor: Annotated[str | None, Query()] = None,
+    backfill: Annotated[int, Query(ge=0, le=reads.MAX_LIMIT)] = 0,
+) -> None:
+    """New events as they are committed, by POLLING `domain_events` — never by push.
+
+    SPEC §9.2 forbids notification delivery inside the command transaction, which rules
+    out both NOTIFY designs: a trigger on `domain_events` fires in the writer's
+    transaction, and `pg_notify` from the command boundary IS the prohibited delivery. So
+    this reads the committed table from its own connection. `api/stream.py`'s module
+    docstring carries the full justification, including why the cursor — not the
+    notification — is what makes the completeness claim possible.
+
+    `backfill` starts the socket that many events behind the head, so a viewer opening the
+    panel sees recent activity rather than a blank list. It is not a page: the server
+    reads one row FURTHER back than the window
+    (`PostgresReads.change_start_position`), so the first backfilled event's predecessor
+    is known and its continuity is exact.
+
+    `cursor` resumes after a position — the same opaque, epoch-bound token
+    `GET /v1/changes` issues, which is what makes the socket and the REST endpoint two
+    views of one feed rather than two feeds. Supplying both is REFUSED rather than
+    resolved by precedence: they are two different starting points and silently preferring
+    one would start a stream somewhere the client did not ask for.
+
+    This route does not appear in `openapi.json` — OpenAPI 3.1 has no channel concept —
+    but its FRAME TYPES do, injected by `_openapi` below, so the frontend types the socket
+    from the generated client instead of hand-writing it (ADR-0015 §7).
+    """
+    await stream.run_change_stream(
+        websocket,
+        sessions=sessions,
+        dataset_id=settings.dataset_id,
+        cursor=cursor,
+        backfill=min(backfill, settings.stream_max_backfill),
+        poll_seconds=settings.stream_poll_seconds,
+        heartbeat_seconds=settings.stream_heartbeat_seconds,
+        batch_limit=settings.stream_batch_limit,
+        redact=_redact,
+    )
+
+
+#: FastAPI's own `openapi()`, kept so `_openapi` can extend rather than reimplement it.
+_fastapi_openapi = app.openapi
+
+
+def _openapi() -> dict[str, Any]:
+    """The OpenAPI document, PLUS the websocket frame types FastAPI cannot see.
+
+    OpenAPI 3.1 has no websocket channel concept and FastAPI therefore emits nothing for a
+    `@app.websocket` route — not even its response shapes. Left at that, the frontend
+    would have to hand-write the frame types, which ADR-0015 §7 forbids precisely because
+    a hand-written API type drifts in silence: the backend renames a field, the client
+    keeps compiling, and the socket starts rendering `undefined`.
+
+    So the frames are injected into `components.schemas` deliberately.
+    `openapi-typescript` emits every entry there whether or not a path references it, so
+    `ChangeStreamFrame` and its members reach `schema.d.ts` and the module's exhaustive
+    `switch` over `frame.type` becomes a compile-time obligation like every other union on
+    this surface.
+
+    `setdefault` rather than assignment: the frames reference models FastAPI already
+    emits for `GET /v1/changes` (`ChangeEntry`, `FeedPosition`, `CanonicalProvenance`),
+    and FastAPI's definition is the authoritative one. Serialization mode, to match what
+    FastAPI generates for a response — the two would otherwise disagree about which
+    fields are required, and `CanonicalModel` exists to make them required.
+    """
+    document: dict[str, Any] = _fastapi_openapi()
+    components: dict[str, Any] = document.setdefault("components", {}).setdefault("schemas", {})
+    for name, definition in _stream_frame_schemas().items():
+        components.setdefault(name, definition)
+    return document
+
+
+def _stream_frame_schemas() -> dict[str, Any]:
+    """The frame union and everything it references, as JSON Schema component entries."""
+    from pydantic import TypeAdapter
+
+    adapter: TypeAdapter[schemas.ChangeStreamFrame] = TypeAdapter(schemas.ChangeStreamFrame)
+    root = adapter.json_schema(ref_template="#/components/schemas/{model}", mode="serialization")
+    definitions: dict[str, Any] = dict(root.pop("$defs", {}))
+    # The union itself is the schema's ROOT and so has no `$defs` entry of its own. Named
+    # explicitly, because it is the type a client's message handler switches over.
+    definitions["ChangeStreamFrame"] = root
+    return definitions
+
+
+app.openapi = _openapi  # type: ignore[method-assign]
 
 
 async def _probe_postgres() -> PostgresProbe:

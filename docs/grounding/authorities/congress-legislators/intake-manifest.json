@@ -12,7 +12,7 @@
       "retrieved_at": "2026-10-05T20:48:57Z",
       "as_of": null,
       "record_count": 49,
-      "population_scope": "all 49 parent committees published in this file; the 181 nested subcommittees are present in the bytes and are NOT read by the adapter",
+      "population_scope": "all 49 parent committees and all 181 nested subcommittees published in this file",
       "window": "a single snapshot of branch `main`; the repository publishes no as-of date and MANIFEST.json records as_of: null, so the only observation date is retrieved_at"
     },
     {
@@ -26,7 +26,7 @@
       "retrieved_at": "2026-10-05T20:48:57Z",
       "as_of": null,
       "record_count": 3895,
-      "population_scope": "all 230 rosters published in this file; the adapter reads only the 49 four-character parent-committee keys (1,340 of 3,895 rows) and leaves the 181 subcommittee rosters unread",
+      "population_scope": "all 230 rosters published in this file; all 3,895 rows are read -- 1,340 under the 49 four-character parent keys and 2,555 under the 181 six-character composites",
       "window": "a single snapshot of branch `main`; the repository publishes no as-of date and MANIFEST.json records as_of: null, so the only observation date is retrieved_at"
     },
     {

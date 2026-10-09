@@ -69,6 +69,43 @@ class Settings(BaseSettings):
     #: The projector only reads, so it gets a tighter statement budget than the writer.
     projection_statement_timeout_ms: int = 30_000
 
+    # ── The change stream (`/v1/changes/stream`) ─────────────────────────────────
+    #
+    # A CURSOR POLL over `domain_events`, not `LISTEN`/`NOTIFY`. SPEC §9.2 forbids
+    # notification delivery inside the command transaction, and both plausible NOTIFY
+    # designs put it there: a trigger on `domain_events` fires in the writer's
+    # transaction, and a `pg_notify` call from the command boundary IS the prohibited
+    # delivery. A poll reads the committed table from a separate connection, so the
+    # write path is untouched — the stream cannot slow a commit, and a stream outage
+    # cannot fail one.
+    #
+    # It also has no new moving parts for P0: no dedicated connection mode, no
+    # 8000-byte payload limit, no "notifications are dropped when nobody is
+    # listening". And it degrades to `GET /v1/changes` rather than to silence, because
+    # the cursor the socket carries IS a cursor for that endpoint.
+
+    #: How long to wait after a poll that returned a short page. The ceiling on how
+    #: stale the live view can be; also the floor on how much load an idle socket costs.
+    stream_poll_seconds: float = 1.0
+
+    #: How often the server says SOMETHING while the socket is open, whether or not
+    #: anything changed. Published to the client in the `stream_opened` frame, because
+    #: that promise is the only thing that makes silence diagnostic: without it a dropped
+    #: connection and a quiet government are the same bytes. Must stay comfortably below
+    #: any proxy's idle timeout or the proxy becomes the thing that drops the socket.
+    stream_heartbeat_seconds: float = 10.0
+
+    #: Events read per poll. A ceiling for the same reason `reads.MAX_LIMIT` exists: an
+    #: unbounded catch-up read is how a socket opened against a long feed becomes an
+    #: outage. A full batch is followed by an immediate re-poll, so catching up is
+    #: paced rather than capped.
+    stream_batch_limit: int = 100
+
+    #: The largest backfill a socket may request behind the head. Bounded by the same
+    #: argument as `reads.MAX_LIMIT`, and deliberately not larger: a client that wants
+    #: more history reads `GET /v1/changes`, which pages.
+    stream_max_backfill: int = 200
+
     @property
     def postgres_dsn(self) -> str:
         return (

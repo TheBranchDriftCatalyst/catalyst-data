@@ -53,6 +53,31 @@ export function createModuleFetch(getToken: () => string): ModuleHost["fetch"] {
 }
 
 /**
+ * Open a same-origin websocket on a module-supplied path.
+ *
+ * `window.location` rather than a configured base URL, for the same reason `fetch` has
+ * no base URL: the Vite dev proxy forwards `/v1` to the spine, so the socket is
+ * same-origin and there is no host to get wrong or to bake into an asset. The scheme is
+ * derived from the page's — `wss:` under HTTPS — because a `ws:` socket from an HTTPS
+ * page is blocked as mixed content with an error that reads like a server fault.
+ *
+ * THE DEV PROXY NEEDS `ws: true` ON THE `/v1` ROUTE. Without it Vite answers the upgrade
+ * request over plain HTTP, the handshake fails, and the failure surfaces in the module as
+ * a socket that closes immediately — which is indistinguishable from a backend that
+ * refused it. See the comment on `server.proxy` in `vite.config.ts`.
+ *
+ * No token: see `ModuleHost.socket` in the contract for why, and why it is a decision
+ * rather than an omission.
+ */
+export function createModuleSocket(): ModuleHost["socket"] {
+  return (path: string): WebSocket => {
+    const url = new URL(path, window.location.href);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    return new WebSocket(url);
+  };
+}
+
+/**
  * Assemble the host handed to every module.
  *
  * `datasetId` and `isDemoDataset` are SERVER-REPORTED, threaded in from
@@ -67,6 +92,7 @@ export function createHost(options: {
 }): ModuleHost {
   return {
     fetch: createModuleFetch(options.getToken),
+    socket: createModuleSocket(),
     datasetId: options.datasetId,
     isDemoDataset: options.isDemoDataset,
   };
