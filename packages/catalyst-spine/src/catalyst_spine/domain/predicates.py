@@ -262,6 +262,93 @@ _REGISTRY: dict[Predicate, PredicateSpec] = {
             "not an assertion, and must never be stored as one."
         ),
     ),
+    Predicate.REPORTED_COMPONENT_OF: PredicateSpec(
+        label="was reported as a component of",
+        value_kind=ValueKind.ENTITY,
+        subject_types=_ORG,
+        object_types=_ORG,
+        literal_enum=None,
+        temporal_forms=_OBSERVATION_ONLY,
+        required_source_kinds=None,
+        evidence_note=(
+            "A retrieved listing that NESTS one body inside another, carrying its "
+            "observation date — `committees-current.yaml` putting subcommittee `15` under "
+            "`HSAG` is the worked case. The nesting is a source record and nothing more: "
+            "it does not establish that the parent's rules constituted the body, which is "
+            "what COMPONENT_OF needs. A shared web-page navigation hierarchy is still not "
+            "evidence of either, for COMPONENT_OF's reason — site structure is not "
+            "organisational structure, and a breadcrumb is not a listing."
+        ),
+        allowed_qualifiers=_SCOPE_AND_AUTHORITY,
+        # NONE required, and `scope` in particular is NOT required even though
+        # COMPONENT_OF requires it. A source that nests B under A states no scope, and
+        # qualifiers are part of fact identity (SPEC §7.2) — so a scope supplied here
+        # would be the adapter's invention re-identifying every fact derived from the
+        # claim. The scope arrives with the authority that promotes this to COMPONENT_OF.
+        required_qualifiers=frozenset(),
+        alignment=Alignment(
+            MappingKind.NONE,
+            None,
+            "Deliberately unmapped, exactly as REPORTED_OCCUPANT and REPORTED_MEMBER_OF "
+            "are. `org:subOrganizationOf` is COMPONENT_OF's exact counterpart and means "
+            "containment; exporting an observation as one would assert the containment "
+            "the observation cannot support — the conflation this predicate exists to "
+            "prevent.",
+        ),
+        # NOT acyclic, and this is the one field where the observation half must DIFFER
+        # from its institutional twin rather than mirror it.
+        #
+        # `validation.predicate_cycles` partitions an acyclic predicate's graph by that
+        # predicate's own `required_qualifiers` BEFORE walking it, and its docstring states
+        # why that is "the correctness half and not an optimisation": SPEC §4 types
+        # containment as immediate containment "within a stated scope", so walking the
+        # union of every scope's edges "would report a cycle assembled from two sources
+        # describing containment under different scopes — a false positive sending a
+        # reviewer to investigate something that is not a contradiction at all."
+        #
+        # This predicate requires no `scope` (see above), so its partition key is EMPTY and
+        # every source's reported nesting would land in one graph. Marking it acyclic would
+        # therefore reintroduce precisely the false-positive class that function documents
+        # as a defect. The acyclicity claim stays on COMPONENT_OF, where the derivation
+        # supplies the scope that makes the walk sound.
+        acyclic=False,
+        derived_only=False,
+        admissible=True,
+        note=(
+            "`OBSERVED_ON` only, enforced — which is what makes it admissible at intake: "
+            "`domain/intake.admissible_predicates()` is COMPUTED from this field, so no "
+            "list had to be edited to admit it and no interval-bearing predicate was "
+            "widened to let the hierarchy in. Before this, the complete set of "
+            "intake-admissible predicates was RECORDED_POSITION, REPORTED_MEMBER_OF and "
+            "REPORTED_OCCUPANT, every one of them person-subject (gov_os-5tl)."
+            "\n\n"
+            "ONE PREDICATE, NOT A GENERAL OBSERVATION FLAVOUR OVER THE STRUCTURAL HALF, "
+            "and gov_os-5tl asks for that decision explicitly. Three reasons, in order of "
+            "weight:"
+            "\n\n"
+            "1. A FLAVOUR WOULD MOVE THE TEMPORAL GUARANTEE OFF THE PREDICATE. Today "
+            "'this claim cannot express an interval' is a property of the predicate, "
+            "which is what lets `admissible_predicates()` be derived and what makes "
+            "REPORTED_* → institutional promotion a separate, evidenced decision. A "
+            "per-assertion flavour would mean the same predicate sometimes can and "
+            "sometimes cannot carry an interval, demoting a type-level fact to a runtime "
+            "check on a column."
+            "\n\n"
+            "2. FACT IDENTITY WOULD COLLIDE. SPEC §7.2 identifies a fact by subject, "
+            "predicate, value, qualifiers and temporal extent. A flavour that is not part "
+            "of the predicate gives the observation and the institutional fact the same "
+            "`fact_id` — which is the separation REPORTED_MEMBER_OF/SERVES_ON exists to "
+            "maintain, collapsed."
+            "\n\n"
+            "3. THE FLAVOUR WOULD NEED PER-PREDICATE OVERRIDES ANYWAY, so it would be "
+            "this with extra indirection. COMPONENT_OF REQUIRES `scope` and the "
+            "observation form must not; acyclicity holds for one and not the other (see "
+            "`acyclic` above); and SPEC §4 demands a label, an evidence note and tests "
+            "per predicate. The other seven organisation→organisation predicates get "
+            "their twin when a retrieved source actually states one — minting seven now "
+            "would be seven evidence notes written for sources nobody has read."
+        ),
+    ),
     Predicate.IN_SCOPE: PredicateSpec(
         label="is in scope",
         value_kind=ValueKind.ENTITY,

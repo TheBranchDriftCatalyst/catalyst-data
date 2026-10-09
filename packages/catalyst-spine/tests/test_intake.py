@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from catalyst_spine.application import intake as app_intake
 from catalyst_spine.domain.enums import (
@@ -174,6 +175,11 @@ def test_admissible_predicates_are_exactly_the_observation_only_ones() -> None:
 
     assert Predicate.REPORTED_MEMBER_OF in computed
     assert Predicate.REPORTED_OCCUPANT in computed
+    # The structural half's observation form, and its institutional twin, which is the pair
+    # gov_os-5tl asked for: the hierarchy enters as an observation and the intake gate was
+    # NOT widened to let the containment fact in beside it.
+    assert Predicate.REPORTED_COMPONENT_OF in computed
+    assert Predicate.COMPONENT_OF not in computed
     # The control, and the half that matters: an interval-bearing predicate is OUT.
     assert Predicate.OCCUPIES not in computed
     assert Predicate.SERVES_ON not in computed
@@ -182,7 +188,17 @@ def test_admissible_predicates_are_exactly_the_observation_only_ones() -> None:
 
 @pytest.mark.parametrize(
     "predicate",
-    [Predicate.OCCUPIES, Predicate.SERVES_ON, Predicate.MEMBER_OF, Predicate.LEADS],
+    [
+        Predicate.OCCUPIES,
+        Predicate.SERVES_ON,
+        Predicate.MEMBER_OF,
+        Predicate.LEADS,
+        # COMPONENT_OF is here because `REPORTED_COMPONENT_OF` was added NEXT TO it rather
+        # than by widening it. If a later author made the containment fact itself
+        # admissible, the subcommittee hierarchy would enter as an institutional claim on a
+        # community dataset's authority, which is the whole thing the pair prevents.
+        Predicate.COMPONENT_OF,
+    ],
 )
 def test_an_interval_bearing_predicate_cannot_be_proposed(predicate: Predicate) -> None:
     """SPEC §6.1: a roster "cannot establish the legal appointment date".
@@ -839,15 +855,26 @@ def test_the_adapter_refuses_an_incomplete_snapshot_directory() -> None:
 
 
 def test_the_fixture_yields_the_counts_its_manifest_declares(batch: IntakeBatch) -> None:
-    """Three committees, 18 roster rows, 18 distinct members — one of whom has no legislator
-    record. 3 + 18 = 21 entities; 18 observations; 3 + 17 + 18 = 38 source records.
+    """Three parent committees with 11 nested subcommittees, 23 roster rows, 18 distinct
+    members — one of whom has no legislator record.
+
+    3 + 11 + 18 = 32 entities. 23 `REPORTED_MEMBER_OF` + 11 `REPORTED_COMPONENT_OF` = 34
+    observations. 3 committee + 11 subcommittee + 17 legislator + 23 membership = 54 source
+    records; the 11 subcommittee records are each cited TWICE — once by the entity whose name
+    they state and once by the parentage observation whose nesting they state — and collapse
+    to one evidence row apiece, which is what `records()` being keyed on
+    `source_record_id` means.
     """
     organisations = [e for e in batch.entities if e.key.entity_type is EntityType.ORGANIZATION]
     people = [e for e in batch.entities if e.key.entity_type is EntityType.PERSON]
-    assert len(organisations) == 3
+    parents = [e for e in organisations if e.key.namespace == cl.COMMITTEE_NAMESPACE]
+    subcommittees = [e for e in organisations if e.key.namespace == cl.SUBCOMMITTEE_NAMESPACE]
+    assert len(parents) == 3
+    assert len(subcommittees) == 11
+    assert len(organisations) == len(parents) + len(subcommittees)
     assert len(people) == 18
-    assert len(batch.observations) == 18
-    assert len(batch.records()) == 38
+    assert len(batch.observations) == 34
+    assert len(batch.records()) == 54
 
 
 def test_every_committee_is_unresolved_and_named_verbatim(batch: IntakeBatch) -> None:
@@ -856,7 +883,13 @@ def test_every_committee_is_unresolved_and_named_verbatim(batch: IntakeBatch) ->
     organisations = {
         e.key.value: e for e in batch.entities if e.key.entity_type is EntityType.ORGANIZATION
     }
-    assert sorted(organisations) == ["HSAG", "JSTX", "SSAF"]
+    parents = sorted(
+        e.key.value
+        for e in batch.entities
+        if e.key.entity_type is EntityType.ORGANIZATION
+        and e.key.namespace == cl.COMMITTEE_NAMESPACE
+    )
+    assert parents == ["HSAG", "JSTX", "SSAF"]
     for entity in organisations.values():
         assert entity.lifecycle_status is LifecycleStatus.UNRESOLVED
         assert entity.lifecycle_status is not LifecycleStatus.ACTIVE
@@ -931,38 +964,60 @@ def test_only_bioguide_and_lis_are_declared_cross_source_resolvable() -> None:
     assert not {ns for ns in resolvable if not cl.IDENTIFIES_ENTITY[ns]}
 
 
-def test_the_committee_and_repository_keys_are_not_cross_source_resolvable(
+def test_the_organisation_and_repository_keys_are_not_cross_source_resolvable(
     batch: IntakeBatch,
 ) -> None:
-    """The two namespaces declared inline rather than through the maps.
+    """The three namespaces declared inline rather than through the maps.
 
-    A SUBCOMMITTEE's `thomas_id` is a two-digit LOCAL suffix (this module's own docstring),
-    so a key on `(namespace, value)` alone would merge subcommittee `27` of one committee
-    with subcommittee `27` of another the day a subcommittee adapter lands. A `repository`
-    value is a GitHub `owner/name` path, which a transfer reassigns.
+    `thomas_id` is a Library of Congress code space whose issuing system was retired, so a
+    second publisher using it would be copying this one rather than speaking as an
+    independent authority — the same argument that makes the legislators file's `thomas`
+    namespace `False`. `thomas_subcommittee_id` holds a composite THIS ADAPTER builds out of
+    two fields, and nothing establishes that another publisher using the namespace string
+    would mean the same construction. A `repository` value is a GitHub `owner/name` path,
+    which a transfer reassigns.
+
+    All three are asserted together because `cross_source_resolvable=True` on any of them
+    narrows the identity triple to `(namespace, value)` for every source at once, which is
+    the edit that turns a duplicate URN into two merged organisations.
     """
+    inline = {"thomas_id", cl.SUBCOMMITTEE_NAMESPACE, "repository"}
     declared = {
         (external.namespace, external.cross_source_resolvable)
         for entity in (*batch.entities, batch.source_system)
         for external in entity.external_ids
-        if external.namespace in {"thomas_id", "repository"}
+        if external.namespace in inline
     }
-    assert declared == {("thomas_id", False), ("repository", False)}
+    assert declared == {(namespace, False) for namespace in inline}
 
 
 def test_an_unclassified_identifier_namespace_is_not_stored(batch: IntakeBatch) -> None:
     """SPEC §3.1 makes "entity or record?" a declared answer. Nothing defaults."""
     stored = {external.namespace for entity in batch.entities for external in entity.external_ids}
-    assert stored <= set(cl.IDENTIFIES_ENTITY) | {"repository", "thomas_id"}
+    assert stored <= set(cl.IDENTIFIES_ENTITY) | {
+        "repository",
+        "thomas_id",
+        cl.SUBCOMMITTEE_NAMESPACE,
+    }
 
 
-def test_every_observation_is_a_reported_membership_with_no_qualifiers(
-    batch: IntakeBatch,
-) -> None:
+def test_every_observation_is_an_observation_with_no_qualifiers(batch: IntakeBatch) -> None:
+    """Two claim shapes, both `observed_on`-only, neither carrying a qualifier.
+
+    The qualifier assertion is the load-bearing one for `REPORTED_COMPONENT_OF` in
+    particular: its institutional twin `COMPONENT_OF` REQUIRES `scope`, and a `scope` the
+    source never stated would re-identify every fact derived from the claim (SPEC §7.2). So
+    the observation form supplies none and the derivation has to obtain one.
+    """
+    shapes = {
+        Predicate.REPORTED_MEMBER_OF: (EntityType.PERSON, EntityType.ORGANIZATION),
+        Predicate.REPORTED_COMPONENT_OF: (EntityType.ORGANIZATION, EntityType.ORGANIZATION),
+    }
+    assert {o.predicate for o in batch.observations} == set(shapes)
     for observation in batch.observations:
-        assert observation.predicate is Predicate.REPORTED_MEMBER_OF
-        assert observation.subject.entity_type is EntityType.PERSON
-        assert observation.object.entity_type is EntityType.ORGANIZATION
+        subject_type, object_type = shapes[observation.predicate]
+        assert observation.subject.entity_type is subject_type
+        assert observation.object.entity_type is object_type
         # The source states no scope, no authority reference and no condition.
         assert observation.qualifiers == {}
 
@@ -1108,3 +1163,420 @@ def test_the_batch_digest_changes_with_the_bytes_and_not_otherwise() -> None:
 def test_a_finding_cannot_be_blank() -> None:
     with pytest.raises(IntakeError, match="cannot be blank"):
         Finding(kind="", detail="d", locator="l")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 8. Subcommittees — the composite key, the parentage observation, and the two
+#    silent merges that a weaker key would have caused
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def _edited_snapshot(tmp_path: Path, filename: str, mutate: Any) -> Path:
+    """A copy of the fixture with one YAML file rewritten and its digest re-declared.
+
+    The digest IS updated, unlike the `tampered` fixture above: this helper exists to vary
+    the DATA, and a load that refused on the digest would never reach the adapter. The
+    manifest's `population_scope` is left alone — it is free text about completeness and
+    these edits do not change what population the file covers.
+    """
+    import shutil
+
+    target = tmp_path / "snapshot"
+    shutil.copytree(FIXTURE, target)
+    path = target / filename
+    document = yaml.safe_load(path.read_text())
+    path.write_text(yaml.safe_dump(mutate(document), sort_keys=False, allow_unicode=True))
+    manifest = json.loads((target / MANIFEST_NAME).read_text())
+    for entry in manifest["snapshots"]:
+        if entry["local_path"] == filename:
+            entry["content_sha256"] = digest(path.read_bytes())
+    (target / MANIFEST_NAME).write_text(json.dumps(manifest))
+    return target
+
+
+def test_the_composite_key_is_the_publishers_own_roster_key(batch: IntakeBatch) -> None:
+    """`HSAG` + `15` = `HSAG15`, which is the string the membership file uses as a key.
+
+    This is the whole join, and it is asserted in both directions over the fixture: every
+    subcommittee entity's key value is a composite, and the two subcommittee rosters the
+    fixture keeps resolve to the entities those composites name.
+    """
+    assert cl.composite_code("HSAG", {"thomas_id": "15"}) == "HSAG15"
+
+    subcommittees = {
+        e.key.value: e for e in batch.entities if e.key.namespace == cl.SUBCOMMITTEE_NAMESPACE
+    }
+    assert sorted(subcommittees) == [
+        "HSAG03",
+        "HSAG14",
+        "HSAG15",
+        "HSAG16",
+        "HSAG22",
+        "HSAG29",
+        "SSAF13",
+        "SSAF14",
+        "SSAF15",
+        "SSAF16",
+        "SSAF17",
+    ]
+    # The rosters the fixture keeps are keyed by two of those composites, and the membership
+    # observations land on the entities they name rather than on their parents.
+    objects = {
+        o.object.value
+        for o in batch.observations
+        if o.predicate is Predicate.REPORTED_MEMBER_OF
+        and o.object.namespace == cl.SUBCOMMITTEE_NAMESPACE
+    }
+    assert objects == {"HSAG15", "SSAF15"}
+
+
+def test_the_bare_local_suffix_merges_eight_real_committees(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """THE MUTATION, run rather than described: key a subcommittee on its bare `thomas_id`.
+
+    The fixture carries the collision on purpose — HSAG and SSAF each have a subcommittee
+    `14`, `15` and `16` — so a key built on the suffix alone proposes three entity keys
+    twice, and `IntakeBatch` refuses the batch NAMING them. Without this test the composite
+    key is an assertion about a string in a docstring; with it, the collision is a failure
+    an author sees.
+
+    Over the full snapshot the same mutation merges far more: 31 of 36 suffixes are reused,
+    and suffix `15` alone belongs to HSAG, HSAP, HSII, HSSY, SSAF, SSAS, SSEV and SSFR.
+    """
+
+    def bare_suffix(parent_code: str, record: Any) -> str:
+        """THE MUTATION. Everything else about the adapter is unchanged."""
+        return str(record[cl.COMMITTEE_NAMESPACE])
+
+    monkeypatch.setattr(cl, "composite_code", bare_suffix)
+    with pytest.raises(IntakeError, match="two proposals share one entity key") as raised:
+        cl.build(load(FIXTURE))
+    message = str(raised.value)
+    for suffix in ("14", "15", "16"):
+        assert f"{cl.SUBCOMMITTEE_NAMESPACE}:{suffix}" in message, message
+    # The control: the real key does not collide, so the refusal above is about the mutation
+    # and not about something the batch always does.
+    monkeypatch.undo()
+    assert cl.build(load(FIXTURE))
+
+
+def test_the_name_alone_merges_five_real_subcommittees() -> None:
+    """THE SECOND MUTATION, one level up from the key: mint the slug from the name alone.
+
+    A non-person URN comes from the slug, and `entities` inserts `ON CONFLICT (id) DO
+    NOTHING` — so two subcommittees minting one slug resolve to ONE row with both
+    identifiers attached and nothing raised. This is therefore the one collision a key test
+    cannot catch, and it is checked over the REAL snapshot because the fixture's 11 names
+    happen not to collide.
+
+    Measured: 12 name groups cover 29 of the 181 subcommittees, and "Oversight and
+    Investigations" is the name of five different bodies.
+    """
+    real = cl.build(load(AUTHORITIES / "congress-legislators"))
+    subcommittees = [e for e in real.entities if e.key.namespace == cl.SUBCOMMITTEE_NAMESPACE]
+    assert len(subcommittees) == 181
+
+    # As built: every slug distinct, so every URN is distinct.
+    slugs = [e.slug for e in subcommittees]
+    assert len(set(slugs)) == len(slugs)
+
+    # The mutation: name-only slugs, which is what `_organisation` does for a PARENT.
+    naive = [slug(e.canonical_name) for e in subcommittees]
+    collisions = {s for s in naive if naive.count(s) > 1}
+    assert len(naive) - len(set(naive)) == 29 - len(collisions), (
+        "the name collisions measured in the snapshot have changed; re-measure before "
+        "relaxing anything here"
+    )
+    assert "oversight-and-investigations" in collisions
+    assert naive.count("oversight-and-investigations") == 5
+    # And the parents are the control: their names ARE unique, which is why their slugs
+    # carry no code.
+    parents = [e.canonical_name for e in real.entities if e.key.namespace == "thomas_id"]
+    assert len(set(parents)) == len(parents) == 49
+
+
+def test_every_subcommittee_is_reported_inside_exactly_one_parent(batch: IntakeBatch) -> None:
+    """One `REPORTED_COMPONENT_OF` per subcommittee, pointing at the parent's own key.
+
+    The object is resolved by the four-character `thomas_id`, never by the composite's first
+    four characters as a string: the parent is an entity this batch proposed, and a
+    subcommittee whose parent could not be mapped is reported and skipped rather than minted
+    with a parent reference nothing supplies.
+    """
+    parentage = [o for o in batch.observations if o.predicate is Predicate.REPORTED_COMPONENT_OF]
+    subcommittees = [e for e in batch.entities if e.key.namespace == cl.SUBCOMMITTEE_NAMESPACE]
+    assert len(parentage) == len(subcommittees) == 11
+
+    by_subject = {o.subject.value: o for o in parentage}
+    assert set(by_subject) == {e.key.value for e in subcommittees}
+    for value, observation in by_subject.items():
+        assert observation.object.namespace == cl.COMMITTEE_NAMESPACE
+        assert observation.object.value == value[: len(observation.object.value)]
+        assert observation.object.entity_type is EntityType.ORGANIZATION
+    assert {o.object.value for o in parentage} == {"HSAG", "SSAF"}
+
+
+def test_the_nesting_is_the_evidence_for_both_the_name_and_the_parentage(
+    batch: IntakeBatch,
+) -> None:
+    """ONE source record, cited by the entity and by the parentage observation.
+
+    They are the same statement — the subtree that names the body is the subtree that places
+    it — so two evidence rows would be two versions of one record, which
+    `evidence_records`' uniqueness on `(record, version)` cannot store. The excerpt carries
+    the PARENT CODE, which is what makes the record evidence for the containment rather than
+    only for the name.
+    """
+    observation = next(
+        o
+        for o in batch.observations
+        if o.predicate is Predicate.REPORTED_COMPONENT_OF and o.subject.value == "HSAG15"
+    )
+    entity = next(e for e in batch.entities if e.key.value == "HSAG15")
+    assert entity.record == observation.record
+    assert observation.record.source_record_id == "subcommittee:HSAG15"
+    assert '"committee":"HSAG"' in observation.record.excerpt.replace(" ", "")
+    assert '"Forestry and Horticulture"' in observation.record.excerpt
+    assert observation.record.locator["pointer"] == "/0/subcommittees/0"
+    assert observation.record.locator["snapshot"] == cl.COMMITTEES_KEY
+    # And it is a DIFFERENT record from the parent committee's, whose digest excludes the
+    # subcommittees subtree precisely so a subcommittee edit does not churn it.
+    parent = next(e for e in batch.entities if e.key.value == "HSAG")
+    assert parent.record is not None
+    assert parent.record.source_record_id == "committee:HSAG"
+    assert parent.record.source_version != observation.record.source_version
+
+
+def test_a_subcommittee_identity_survives_a_reordering_of_its_parents_list(
+    tmp_path: Path,
+) -> None:
+    """Identity and record version are LOGICAL; only the RFC 6901 locator is positional.
+
+    The publisher keeps each committee's `subcommittees` list in no documented order, so a
+    reordering must cost nothing: same entity keys, same URNs, same record versions, and no
+    new evidence rows. A positional `source_record_id` would have made every reorder a fresh
+    record for every subcommittee in that committee.
+    """
+
+    def reverse_hsag(document: Any) -> Any:
+        for committee in document:
+            if committee["thomas_id"] == "HSAG":
+                committee["subcommittees"] = list(reversed(committee["subcommittees"]))
+        return document
+
+    reordered = cl.build(load(_edited_snapshot(tmp_path, "committees-current.yaml", reverse_hsag)))
+    original = cl.build(load(FIXTURE))
+
+    def by_key(b: IntakeBatch) -> dict[str, Any]:
+        return {
+            e.key.value: (e.canonical_name, e.slug, e.record.source_version if e.record else None)
+            for e in b.entities
+            if e.key.namespace == cl.SUBCOMMITTEE_NAMESPACE
+        }
+
+    assert by_key(reordered) == by_key(original)
+    assert sorted(reordered.records()) == sorted(original.records())
+
+    # The control: the POINTER did move, so the comparison above is not over a file that
+    # failed to change.
+    def pointer(b: IntakeBatch, record_id: str) -> Any:
+        return b.records()[record_id].locator["pointer"]
+
+    assert pointer(reordered, "subcommittee:HSAG15") != pointer(original, "subcommittee:HSAG15")
+    assert pointer(reordered, "subcommittee:SSAF15") == pointer(original, "subcommittee:SSAF15")
+
+
+def test_a_subcommittee_is_unresolved_and_asserts_no_lifecycle(batch: IntakeBatch) -> None:
+    """Minted like its parents and for a stronger reason: a subcommittee is constituted by
+    the parent committee's rules at the start of a Congress, and no rule has been retrieved.
+
+    NO `LIFECYCLE_STATUS` observation is proposed in either direction. Presence in this
+    snapshot does not establish the body, and absence from a later one would not abolish it —
+    a subcommittee can be renamed, merged or restructured, and ADR-0014's roster-diff finding
+    is the standing evidence that absence in this publisher's data is not departure.
+    """
+    for entity in batch.entities:
+        if entity.key.namespace != cl.SUBCOMMITTEE_NAMESPACE:
+            continue
+        assert entity.lifecycle_status is LifecycleStatus.UNRESOLVED
+        assert entity.lifecycle_status is not LifecycleStatus.ACTIVE
+        assert entity.lifecycle_status is not LifecycleStatus.ABOLISHED
+    assert not [o for o in batch.observations if o.predicate is Predicate.LIFECYCLE_STATUS]
+
+
+def test_nothing_in_the_batch_asserts_institutional_containment(batch: IntakeBatch) -> None:
+    """The derivation is NOT done here. `COMPONENT_OF` appears nowhere in the proposal.
+
+    It could not, in fact — it is inadmissible at intake — and that is the point: the
+    withholding is enforced by the type rather than left to this adapter's restraint. The
+    assertion is kept anyway so that a future author who makes `COMPONENT_OF` admissible
+    discovers that this adapter must still not produce one without an instrument stating the
+    scope it requires.
+    """
+    assert Predicate.COMPONENT_OF not in {o.predicate for o in batch.observations}
+    assert "scope" not in {key for o in batch.observations for key in o.qualifiers}
+
+
+def test_an_empty_subcommittee_roster_is_a_finding_and_not_an_empty_body(
+    tmp_path: Path,
+) -> None:
+    """A published EMPTY LIST is not an absent key, and neither is "this body has no members".
+
+    The real snapshot publishes two of these (`SSCM39`, `SSJU27`). ADR-0014 requires they
+    render `unknown` rather than as a membership-free body, so intake proposes no observation
+    and reports the distinction rather than letting zero rows look like zero members.
+    """
+
+    def empty_hsag15(document: Any) -> Any:
+        document["HSAG15"] = []
+        return document
+
+    target = _edited_snapshot(tmp_path, "committee-membership-current.yaml", empty_hsag15)
+    built = cl.build(load(target))
+
+    empty = [f for f in built.findings if f.kind == "empty_roster"]
+    assert [f.locator for f in empty] == ["membership:HSAG15"]
+    assert "EMPTY LIST" in empty[0].detail
+    assert not [
+        o
+        for o in built.observations
+        if o.predicate is Predicate.REPORTED_MEMBER_OF and o.object.value == "HSAG15"
+    ]
+    # The ENTITY is still minted and still reported inside its parent: the roster is empty,
+    # the body is not absent.
+    assert any(e.key.value == "HSAG15" for e in built.entities)
+    assert any(
+        o.subject.value == "HSAG15" and o.predicate is Predicate.REPORTED_COMPONENT_OF
+        for o in built.observations
+    )
+    # The control: unedited, that roster yields its one observation and no such finding.
+    assert not [f for f in cl.build(load(FIXTURE)).findings if f.kind == "empty_roster"]
+
+
+def test_a_roster_for_an_undeclared_subcommittee_is_reported_not_minted(
+    tmp_path: Path,
+) -> None:
+    """A six-character roster key the committees file does not nest.
+
+    Minting a body from the key alone would give it no name the source stated, and splitting
+    the composite to invent a parent would be worse: the four leading characters of a key
+    this file never declared are not evidence of anything.
+    """
+
+    def add_unknown(document: Any) -> Any:
+        document["HSAG99"] = [{"name": "A Member", "bioguide": "T000467", "rank": 1}]
+        return document
+
+    built = cl.build(
+        load(_edited_snapshot(tmp_path, "committee-membership-current.yaml", add_unknown))
+    )
+    orphan = [f for f in built.findings if f.kind == "roster_without_committee"]
+    assert [f.locator for f in orphan] == ["membership:HSAG99"]
+    assert not any(e.key.value == "HSAG99" for e in built.entities)
+    assert not any(o.object.value == "HSAG99" for o in built.observations)
+
+
+def test_a_local_suffix_of_the_wrong_length_is_reported_not_padded(tmp_path: Path) -> None:
+    """`composite_code` refuses rather than normalising, and the batch keeps its other 10.
+
+    A one-character suffix padded to two would silently claim some other subcommittee's
+    roster key; a three-character one would claim a key that matches nothing. Both are source
+    changes this adapter has not been shown, so both are findings — and ADR-0016 §1's
+    report-not-refuse contract means one malformed subtree does not cost the rest.
+    """
+
+    def break_one(document: Any) -> Any:
+        for committee in document:
+            if committee["thomas_id"] == "HSAG":
+                committee["subcommittees"][0]["thomas_id"] = "5"
+        return document
+
+    built = cl.build(load(_edited_snapshot(tmp_path, "committees-current.yaml", break_one)))
+    bad = [f for f in built.findings if f.kind == "unmappable_subcommittee"]
+    assert [f.locator for f in bad] == ["committee:HSAG/subcommittees/0"]
+    assert "'5'" in bad[0].detail
+    assert len([e for e in built.entities if e.key.namespace == cl.SUBCOMMITTEE_NAMESPACE]) == 10
+    assert not any(e.key.value in {"HSAG5", "HSAG05"} for e in built.entities)
+
+
+def test_a_subcommittees_field_that_is_not_a_list_is_a_hard_failure(tmp_path: Path) -> None:
+    """RAISED, not reported, and the line between the two is worth stating.
+
+    A malformed local suffix (above) is a RECORD this adapter cannot map, so ADR-0016 §1's
+    report-not-refuse contract applies and the other ten subcommittees are kept. A
+    `subcommittees` field that is not a list is a SHAPE the publisher does not produce — the
+    same class as `committees-current.yaml` not being a sequence — and reading it as empty
+    would propose "this committee has no components" from a snapshot that says nothing of
+    the kind. 18 of 49 committees genuinely have no `subcommittees` key, so absent and
+    malformed must not resolve to the same answer.
+    """
+
+    def wreck(document: Any) -> Any:
+        for committee in document:
+            if committee["thomas_id"] == "HSAG":
+                committee["subcommittees"] = "Forestry and Horticulture"
+        return document
+
+    with pytest.raises(IntakeError, match="is str, not a list"):
+        cl.build(load(_edited_snapshot(tmp_path, "committees-current.yaml", wreck)))
+
+    # The control: ABSENT is fine and means what it says. JSTX carries no `subcommittees`
+    # key in the fixture and yields no subcommittee and no finding.
+    def drop(document: Any) -> Any:
+        for committee in document:
+            committee.pop("subcommittees", None)
+        return document
+
+    bare = cl.build(load(_edited_snapshot(tmp_path / "bare", "committees-current.yaml", drop)))
+    assert not [e for e in bare.entities if e.key.namespace == cl.SUBCOMMITTEE_NAMESPACE]
+    assert not [f for f in bare.findings if "subcommittee" in f.kind]
+
+
+def test_the_real_snapshot_subcommittee_keys_match_the_membership_files_own_keys() -> None:
+    """The join asserted against the SOURCE, in both directions, over all 181.
+
+    This is the measurement the composite key rests on: every six-character roster key in
+    `committee-membership-current.yaml` names a subcommittee nested in
+    `committees-current.yaml`, and every nested subcommittee has a roster. A one-directional
+    check would pass on an adapter that read half of them.
+    """
+    loaded = load(AUTHORITIES / "congress-legislators")
+    rosters = yaml.safe_load(loaded[cl.MEMBERSHIP_KEY].content.decode("utf-8"))
+    composites = {code for code in rosters if len(code) == 6}
+    built = cl.build(loaded)
+    minted = {e.key.value for e in built.entities if e.key.namespace == cl.SUBCOMMITTEE_NAMESPACE}
+    assert len(composites) == len(minted) == 181
+    assert composites == minted
+    assert {code for code in rosters if len(code) == 4} == {
+        e.key.value for e in built.entities if e.key.namespace == cl.COMMITTEE_NAMESPACE
+    }
+    assert {len(code) for code in rosters} == {4, 6}
+
+
+def test_the_real_snapshot_yields_the_counts_the_source_publishes() -> None:
+    """49 + 181 organisations, 1,340 + 2,555 roster rows, 181 parentage observations.
+
+    Counted off the source rather than off the adapter: the roster totals are the lengths of
+    the published lists, so a parser that dropped rows would fail here rather than agree with
+    itself.
+    """
+    loaded = load(AUTHORITIES / "congress-legislators")
+    rosters = yaml.safe_load(loaded[cl.MEMBERSHIP_KEY].content.decode("utf-8"))
+    parent_rows = sum(len(rows) for code, rows in rosters.items() if len(code) == 4)
+    sub_rows = sum(len(rows) for code, rows in rosters.items() if len(code) == 6)
+    assert (parent_rows, sub_rows) == (1340, 2555)
+
+    built = cl.build(loaded)
+    membership = [o for o in built.observations if o.predicate is Predicate.REPORTED_MEMBER_OF]
+    parentage = [o for o in built.observations if o.predicate is Predicate.REPORTED_COMPONENT_OF]
+    assert len(membership) == parent_rows + sub_rows
+    assert len(parentage) == 181
+    organisations = [e for e in built.entities if e.key.entity_type is EntityType.ORGANIZATION]
+    assert len(organisations) == 49 + 181
+    # The two empty rosters are the only findings, and they are findings rather than silence.
+    assert sorted(f.locator for f in built.findings) == [
+        "membership:SSCM39",
+        "membership:SSJU27",
+    ]
+    assert {f.kind for f in built.findings} == {"empty_roster"}

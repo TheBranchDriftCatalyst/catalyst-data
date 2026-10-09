@@ -11,6 +11,7 @@ Reads the committed fixture. No network, here or anywhere in the package.
 from __future__ import annotations
 
 import dataclasses
+from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,11 +45,20 @@ FIXTURE = Path(__file__).resolve().parent / "fixtures" / "congress-legislators"
 
 #: What the fixture holds. Pinned as literals rather than recomputed from the batch, so a
 #: parser change that quietly drops records fails here instead of agreeing with itself.
-COMMITTEES = 3
+PARENT_COMMITTEES = 3
+SUBCOMMITTEES = 11
+COMMITTEES = PARENT_COMMITTEES + SUBCOMMITTEES
 PEOPLE = 18
-OBSERVATIONS = 18
-RECORDS = 38
-#: 3 committees + 18 people + 1 source system.
+#: 23 `REPORTED_MEMBER_OF` roster rows + 11 `REPORTED_COMPONENT_OF` parentage observations.
+MEMBERSHIPS = 23
+PARENTAGE = SUBCOMMITTEES
+OBSERVATIONS = MEMBERSHIPS + PARENTAGE
+#: 3 committee + 11 subcommittee + 17 legislator + 23 membership. Each subcommittee record
+#: is cited twice — by the entity whose name it states and by the parentage observation whose
+#: nesting it states — and collapses to ONE evidence row, which is the whole of
+#: `evidence_records`' uniqueness on `(record, version)`.
+RECORDS = 54
+#: 3 parent committees + 11 subcommittees + 18 people + 1 source system.
 ENTITIES = COMMITTEES + PEOPLE + 1
 
 
@@ -222,11 +232,17 @@ def test_nothing_written_is_published_or_accepted(
 def test_every_assertion_is_an_observation_with_no_interval(
     db: Connection, applied: tuple[Any, IntakeRun]
 ) -> None:
-    """The claim this whole slice rests on. 18 roster rows, 18 observations, zero intervals.
+    """The claim this whole slice rests on. 23 roster rows and 11 nestings become 34
+    observations, zero of them intervals.
 
     **A missing end is not "still in office".** There is no interval at all, so there is no
     `end_openness` to misread as `continues` — a stronger guarantee than setting it to
     `end_unknown` would be.
+
+    The same holds for the STRUCTURAL claims and is why they are counted here beside the
+    roster ones: `REPORTED_COMPONENT_OF` is stored with `temporal_kind = observed_on` and no
+    `valid_from`, so "the file nested this body under that one on the day we looked" has no
+    stored form in which it could become "this body has been a component since".
     """
     rows = db.execute(
         text(
@@ -238,8 +254,12 @@ def test_every_assertion_is_an_observation_with_no_interval(
         {"s": SOURCE_SYSTEM},
     ).all()
     assert len(rows) == OBSERVATIONS
+    stored = Counter(row.predicate for row in rows)
+    assert stored == {
+        Predicate.REPORTED_MEMBER_OF.value: MEMBERSHIPS,
+        Predicate.REPORTED_COMPONENT_OF.value: PARENTAGE,
+    }
     for row in rows:
-        assert row.predicate == Predicate.REPORTED_MEMBER_OF.value
         assert row.temporal_kind == TemporalKind.OBSERVED_ON.value
         assert row.observed_on == datetime(2026, 10, 5, tzinfo=UTC).date()
         assert row.valid_from is None
@@ -284,6 +304,53 @@ def test_every_committee_is_stored_unresolved(
         assert row.lifecycle_status == LifecycleStatus.UNRESOLVED.value
         parse(row.id)  # the URN parses as an entity, which the CHECK also enforces
     assert "House Committee on Agriculture" in {r.canonical_name for r in rows}
+
+
+def test_each_subcommittee_is_its_own_row_inside_its_own_parent(
+    db: Connection, applied: tuple[Any, IntakeRun]
+) -> None:
+    """11 subcommittees, 11 DISTINCT rows, each with a stored `REPORTED_COMPONENT_OF` whose
+    object is its parent committee's row.
+
+    THE ROW COUNT IS THE LOAD-BEARING ASSERTION. `entities` is inserted with
+    `ON CONFLICT (id) DO NOTHING`, so two subcommittees whose URNs collided would resolve to
+    ONE row with both composite identifiers attached and NOTHING raised — the silent merge
+    that the composite in the slug exists to prevent. Offline, `test_intake.py` runs that
+    mutation; here the proof is that the writer produced a row per body.
+
+    The join is asserted through `external_identifiers`, which is how a reader finds these:
+    the subcommittee by its 6-character composite in `thomas_subcommittee_id`, the parent by
+    its 4-character code in `thomas_id`.
+    """
+    rows = db.execute(
+        text(
+            "SELECT sub.value AS composite, parent.value AS parent_code,"
+            " a.subject_id, a.object_id"
+            " FROM assertions a"
+            " JOIN external_identifiers sub"
+            "   ON sub.entity_id = a.subject_id AND sub.namespace = :sub_ns"
+            " JOIN external_identifiers parent"
+            "   ON parent.entity_id = a.object_id AND parent.namespace = :parent_ns"
+            " WHERE a.asserted_by = :s AND a.predicate = :p"
+            " ORDER BY sub.value"
+        ),
+        {
+            "s": SOURCE_SYSTEM,
+            "p": Predicate.REPORTED_COMPONENT_OF.value,
+            "sub_ns": cl.SUBCOMMITTEE_NAMESPACE,
+            "parent_ns": cl.COMMITTEE_NAMESPACE,
+        },
+    ).all()
+    assert len(rows) == SUBCOMMITTEES
+    assert len({row.subject_id for row in rows}) == SUBCOMMITTEES
+    assert len({row.composite for row in rows}) == SUBCOMMITTEES
+    for row in rows:
+        assert row.composite.startswith(row.parent_code)
+        assert row.subject_id != row.object_id
+        # The composite is in the URN, which is what keeps five bodies named "Oversight and
+        # Investigations" from collapsing into one row in the full snapshot.
+        assert row.composite.lower() in row.subject_id
+    assert {row.parent_code for row in rows} == {"HSAG", "SSAF"}
 
 
 def test_every_person_has_an_opaque_urn_and_a_stored_bioguide(
@@ -524,16 +591,22 @@ def test_a_changed_record_costs_one_evidence_row_and_no_duplicate_claim(
 
     One claim, two pieces of evidence. Two assertions would read as a disagreement, which is
     what SPEC §5.5's lineage requirement exists to prevent.
+
+    The target is picked BY PREDICATE rather than by index. A `REPORTED_COMPONENT_OF`
+    observation shares its source record with the subcommittee entity that record names, so
+    revising one side's version and not the other's cites one `source_record_id` with two
+    contents — which `IntakeBatch.records()` refuses outright, and which is a defect in the
+    TEST rather than the behaviour under test.
     """
     before = _counts(db)
-    target = batch.observations[0]
+    target = next(o for o in batch.observations if o.predicate is Predicate.REPORTED_MEMBER_OF)
     changed = dataclasses.replace(
         target,
         record=dataclasses.replace(target.record, source_version="d" * 64),
     )
     revised = dataclasses.replace(
         batch,
-        observations=(changed,) + batch.observations[1:],
+        observations=tuple(changed if o is target else o for o in batch.observations),
         snapshots=tuple(
             dataclasses.replace(snapshot, content_sha256=("c" * 63) + str(index))
             for index, snapshot in enumerate(batch.snapshots)

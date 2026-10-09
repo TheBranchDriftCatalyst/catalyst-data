@@ -21,6 +21,7 @@ tests to migrate or truncate anything real.
 from __future__ import annotations
 
 import hashlib
+import re
 import uuid
 from collections.abc import Callable
 from datetime import UTC, date, datetime
@@ -29,6 +30,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Connection, text
 
+from catalyst_spine.domain import enums
 from catalyst_spine.domain.enums import (
     ActorKind,
     Capacity,
@@ -2444,7 +2446,7 @@ def test_another_predicates_literal_is_untouched_by_the_position_check(db: Conne
 
 
 def test_the_predicate_check_admits_the_new_predicate_after_migration(db: Connection) -> None:
-    """The migrated database's `predicate` CHECK must list all 25 members.
+    """The migrated database's `predicate` CHECK must list every `Predicate` member.
 
     Asserted behaviourally because the two halves are frozen separately: `enum_check`
     regenerates the MODEL's list from the live enum, while the migration freezes its own
@@ -2460,6 +2462,40 @@ def test_the_predicate_check_admits_the_new_predicate_after_migration(db: Connec
         ).scalar_one()
         == 1
     )
+
+
+@pytest.mark.parametrize("table", ["assertions", "fact_versions"])
+def test_the_deployed_predicate_check_lists_the_whole_live_vocabulary(
+    db: Connection, table: str
+) -> None:
+    """Read out of `pg_constraint` on BOTH tables, member by member.
+
+    The behavioural test above proves the deployed CHECK admits ONE predicate on ONE table.
+    This closes the rest: `assertions` holds what a submitter claimed and `fact_versions`
+    holds what was published, so a predicate admitted on only one of them would let a claim
+    in at intake that publication then refuses — or publish one no submitter could have made.
+
+    Each vocabulary-widening migration rewrites both CHECKs from its OWN frozen list, and a
+    revision that updated one table and not the other would still pass every offline text
+    comparison. Declaration order is asserted too, because that is the order `enum_check`
+    generates and the property that keeps each migration diff an append rather than a
+    rewrite of the whole list.
+    """
+    definition = db.execute(
+        text(
+            "SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c"
+            " JOIN pg_class t ON t.oid = c.conrelid"
+            " WHERE t.relname = :t AND c.conname = 'ck_' || :t || '_predicate_enum'"
+        ),
+        {"t": table},
+    ).scalar_one()
+    listed = re.findall(r"'([A-Z_]+)'", definition)
+    assert tuple(listed) == enums.values(enums.Predicate), (
+        f"{table}'s deployed predicate CHECK lists {listed} but Predicate declares "
+        f"{list(enums.values(enums.Predicate))}. A migration widened the vocabulary on one "
+        f"table and not the other, or was never run."
+    )
+    assert Predicate.REPORTED_COMPONENT_OF.value in listed
 
 
 @pytest.mark.parametrize("table", ["assertions", "fact_versions"])

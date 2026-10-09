@@ -1,18 +1,55 @@
 """`unitedstates/congress-legislators` → committee-membership observations.
 
-The first source. Three files, one claim shape, nothing inferred:
+The first source. Three files, two claim shapes, nothing inferred:
 
     committees-current.yaml            49 parent committees   -> Organization entities
+                                       181 nested
+                                       subcommittees          -> Organization entities
+                                                              -> REPORTED_COMPONENT_OF
     legislators-current.yaml           539 current members    -> Person entities
     committee-membership-current.yaml  1,340 rows under the
-                                       49 parent codes        -> REPORTED_MEMBER_OF
+                                       49 four-character
+                                       parent codes           -> REPORTED_MEMBER_OF
+                                       2,555 rows under the
+                                       181 six-character
+                                       composite codes        -> REPORTED_MEMBER_OF
 
 Every organisation name is the source's `name` string verbatim. Every membership row is one
 source record. The only date in the output is the snapshot's observation date. See
 `docs/design/ingestion-first-source.md` for the field-by-field mapping and the reasoning.
 
-THE THREE THINGS THIS ADAPTER REFUSES TO DO
-───────────────────────────────────────────
+THE SUBCOMMITTEE IDENTITY TRAP, AND THE KEY THAT AVOIDS IT
+──────────────────────────────────────────────────────────
+
+A subcommittee's `thomas_id` is a TWO-DIGIT LOCAL SUFFIX, unique only under its parent.
+Measured over the committed snapshot: 36 distinct suffixes across 181 subcommittees, and **31
+of the 36 are reused across parents**. Suffix `15` alone belongs to eight committees — HSAG,
+HSAP, HSII, HSSY, SSAF, SSAS, SSEV, SSFR — so keying on the bare `thomas_id` would merge eight
+unrelated bodies into one entity.
+
+**The publisher already solved it and this adapter uses the publisher's key.**
+`committee-membership-current.yaml` keys each subcommittee roster by the six-character
+composite of parent code and local suffix — `HSAG` + `15` = `HSAG15` — and all 181 of those
+keys match a subcommittee nested in `committees-current.yaml` exactly, in both directions. So
+the composite is not this adapter's invention; it is read back off the source's own key space,
+and `composite_code` is the one named step that builds it (ADR-0008 §2's requirement that an
+added assumption belong to a named layer step rather than to an adapter's convenience).
+
+THE SECOND COLLISION, ONE LEVEL UP, WHICH THE COMPOSITE KEY ALONE DOES NOT FIX
+──────────────────────────────────────────────────────────────────────────────
+
+A non-person URN is minted from `slug(canonical_name)`, and **subcommittee names are not
+unique**: 12 name groups cover 29 subcommittees, with "Oversight and Investigations" appearing
+five times (HSBA09, HSIF02, HSII15, HLIG09, HSVR08) and "Defense"-style appropriations
+subcommittee names appearing once per chamber. `entities` is inserted with
+`ON CONFLICT (id) DO NOTHING`, so two subcommittees minting one slug would SILENTLY ADOPT ONE
+ROW — five bodies becoming one, with all five composite identifiers attached to it and nothing
+raised. The slug therefore carries the composite code (`hsag15-forestry-and-horticulture`),
+which is the only part of a subcommittee that is unique. Parent committee names ARE unique
+across the 49, so their slugs are unchanged.
+
+THE FIVE THINGS THIS ADAPTER REFUSES TO DO
+──────────────────────────────────────────
 
 1. **It does not turn `terms[].start`/`end` into a tenure.** The file states dated terms —
    2,787 of them — and `OCCUPIES` / `SERVES_ON` would carry them. Neither is admissible at
@@ -33,16 +70,29 @@ THE THREE THINGS THIS ADAPTER REFUSES TO DO
    record version as well — ADR-0014 established it is "a SOURCE LOCATOR, not a fact", so
    it lands in `evidence_records.locator`, which is the column for exactly that.
 
-WHAT IS DEFERRED, NAMED SO IT IS NOT MISTAKEN FOR COVERAGE
-──────────────────────────────────────────────────────────
+4. **The hierarchy is an OBSERVATION, not a structural fact.** The nesting enters as
+   `REPORTED_COMPONENT_OF` — admissible at intake because its only temporal form is
+   `observed_on` — and nothing here derives `COMPONENT_OF` from it. This is the same
+   withholding as `REPORTED_MEMBER_OF` → `SERVES_ON`: a file that lists subcommittee `15`
+   under `HSAG` states that it listed it there, not that the committee's rules constituted
+   it. COMPONENT_OF additionally REQUIRES a `scope` qualifier, which this source does not
+   state and which qualifies fact identity (SPEC §7.2) — so the promotion waits for an
+   instrument (committee rules, a chamber resolution) that names the scope, exactly as a
+   roster waits to become a tenure.
 
-The 181 subcommittees. Their `thomas_id` is a two-digit LOCAL suffix, so joining them
-requires reconstructing `parent code + suffix` — one added assumption, which ADR-0008 §2
-says belongs to a named layer step rather than to an adapter's convenience. They also need
-`COMPONENT_OF`, whose `scope` qualifier is required and which the registry marks acyclic.
-Two of the 230 rosters (`SSCM39`, `SSJU27`) are EMPTY LISTS rather than absent keys, and
-ADR-0014 requires those render `unknown` — a distinction worth building deliberately rather
-than inheriting.
+5. **Subcommittee lifecycle.** All 181 are minted `UNRESOLVED`, like their parents, and no
+   `LIFECYCLE_STATUS` is asserted. The file CANNOT support one in either direction: a
+   subcommittee present today is not thereby established, and a subcommittee missing from a
+   later snapshot is not thereby abolished — it may have been renamed, merged or
+   restructured, and ADR-0014's roster-diff finding (the Clerk's own feed missing 11
+   subcommittee seats for three named representatives) is the standing evidence that absence
+   in this publisher's data is not departure.
+
+Two of the 230 rosters (`SSCM39`, `SSJU27`) are EMPTY LISTS rather than absent keys. They
+produce zero observations and an `empty_roster` finding, which is the honest difference
+between "the publisher listed nobody" and "the publisher did not publish this roster" —
+ADR-0014 requires the first render `unknown` rather than `nobody`, and that render is a
+read-side decision this adapter only has to keep distinguishable.
 """
 
 from __future__ import annotations
@@ -89,6 +139,25 @@ SOURCE_SYSTEM_NAME: Final = "unitedstates/congress-legislators"
 #: and is the join key the membership file's own top-level keys are built from.
 COMMITTEE_NAMESPACE: Final = "thomas_id"
 
+#: The namespace a SUBCOMMITTEE is resolved by. Values are the six-character composites the
+#: membership file uses as its own top-level keys — `HSAG15`, not `15`.
+#:
+#: A SEPARATE NAMESPACE RATHER THAN A SECOND VALUE SHAPE UNDER `thomas_id`, for two reasons
+#: that are both about not making one declaration carry two arguments:
+#:
+#: 1. The value is NOT what the record's `thomas_id` field says. That field holds `15`; the
+#:    composite is `15` joined to a code the parent record carries. Storing it under
+#:    `thomas_id` would claim a field read that did not happen, and would hide the composite's
+#:    construction inside a value that looks like one.
+#: 2. `IDENTIFIES_ENTITY` and `CROSS_SOURCE_RESOLVABLE` are declared PER NAMESPACE, and the
+#:    uniqueness arguments for a four-character chamber-level code and a six-character
+#:    composite are different arguments. One namespace holding both would need a single
+#:    sentence to justify both, which is how a declaration stops being read.
+#:
+#: Both populations are also then queryable apart without parsing string lengths: the length
+#: arithmetic stays in the parser, where `_PARENT_CODE_LENGTH` already lives.
+SUBCOMMITTEE_NAMESPACE: Final = "thomas_subcommittee_id"
+
 #: The namespace a person is resolved by. ADR-0018 §6: bioguide is on 539 of 539 current
 #: legislators, so circle C0 needs no name matching at all — and SPEC §3.1 forbids it.
 PERSON_NAMESPACE: Final = "bioguide"
@@ -96,6 +165,17 @@ PERSON_NAMESPACE: Final = "bioguide"
 #: A parent committee's `thomas_id` is four characters; a subcommittee's is a two-digit
 #: local suffix. Verified across the retrieved snapshot: 49 of 49 parents are length 4.
 _PARENT_CODE_LENGTH: Final = 4
+
+#: A subcommittee's own `thomas_id`, the LOCAL suffix. Verified: 181 of 181 are length 2, and
+#: a suffix of any other length is a finding rather than a composite built anyway — a
+#: five-character key would match no roster, and a seven-character one could in principle
+#: match the wrong one.
+_LOCAL_SUFFIX_LENGTH: Final = 2
+
+#: `_PARENT_CODE_LENGTH + _LOCAL_SUFFIX_LENGTH`, named so the roster dispatch reads as a
+#: statement about the key space rather than as arithmetic. Verified: all 230 top-level keys
+#: in the membership file are length 4 or length 6, and nothing else.
+_COMPOSITE_CODE_LENGTH: Final = _PARENT_CODE_LENGTH + _LOCAL_SUFFIX_LENGTH
 
 #: Whether each `legislators-current.yaml` identifier namespace identifies the PERSON.
 #:
@@ -218,9 +298,13 @@ CROSS_SOURCE_RESOLVABLE: Final[Mapping[str, bool]] = {
 
 #: Fields excluded from a committee record's version digest.
 #:
-#: `subcommittees` because this adapter reads none of it, and because 31 of 49 committees
-#: carry one — so including it would churn every parent committee's record version on an
-#: edit to a body that is out of scope.
+#: STILL `subcommittees`, and the reason has CHANGED rather than lapsed. It used to be "this
+#: adapter reads none of it". It now reads all of it — but each subcommittee gets its OWN
+#: source record with its own version (`_subcommittee_record`), so digesting the subtree into
+#: the parent as well would mint a new parent evidence row every time a subcommittee's phone
+#: number changed: one edit, two record versions, and the parent's saying that something
+#: about the parent had changed when nothing had. 31 of 49 committees carry subcommittees, so
+#: that is most of the file.
 _COMMITTEE_VERSION_EXCLUDES: Final = frozenset({"subcommittees"})
 
 #: Fields excluded from a membership record's version digest.
@@ -270,21 +354,115 @@ def build(snapshots: Mapping[str, LoadedSnapshot]) -> IntakeBatch:
         organisation_by_code[code] = organisation.key
         entities.append(organisation)
 
+    # The subcommittees, in a SECOND pass over the same parsed committees, because every
+    # parentage observation needs its parent's EntityKey and the parent may have been
+    # refused above. A subcommittee whose parent was unmappable is skipped with its own
+    # finding rather than minted parentless: an organisation with nothing containing it is
+    # the shape that makes a 230-row flat list look like 230 independent committees.
+    subcommittee_by_code: dict[str, EntityKey] = {}
+    for code, (position, record) in sorted(committees.items()):
+        parent_key = organisation_by_code.get(code)
+        for index, nested in enumerate(_subcommittees(code, record)):
+            locator = f"committee:{code}/subcommittees/{index}"
+            try:
+                composite = composite_code(code, nested)
+            except IntakeError as exc:
+                findings.append(
+                    Finding(kind="unmappable_subcommittee", detail=str(exc), locator=locator)
+                )
+                continue
+            if parent_key is None:
+                findings.append(
+                    Finding(
+                        kind="subcommittee_without_parent",
+                        detail=(
+                            f"subcommittee {composite!r} is nested under committee {code!r}, "
+                            f"which this batch could not map. Minting it anyway would "
+                            f"produce a body with nothing containing it, and the hierarchy "
+                            f"is the only thing distinguishing a subcommittee from a "
+                            f"committee in this source."
+                        ),
+                        locator=locator,
+                    )
+                )
+                continue
+            # ONE record object, cited by the entity AND by the parentage observation,
+            # because it is literally one source record: the subtree that states the name
+            # is the subtree that states the nesting. `IntakeBatch.records()` would refuse
+            # two differing records under one `source_record_id`, and two EQUAL ones
+            # collapse to the single evidence row the schema's uniqueness demands.
+            source_record = _subcommittee_record(composite, code, nested, position, index)
+            try:
+                subcommittee = _subcommittee(composite, nested, source_record)
+            except IntakeError as exc:
+                findings.append(
+                    Finding(kind="unmappable_subcommittee", detail=str(exc), locator=locator)
+                )
+                continue
+            subcommittee_by_code[composite] = subcommittee.key
+            entities.append(subcommittee)
+            observations.append(
+                ProposedObservation(
+                    subject=subcommittee.key,
+                    # THE FILE'S NESTING IS THE EVIDENCE, and that is all it is. The source
+                    # record behind this observation is the same one the entity's name came
+                    # from — `committees-current.yaml` placing this subtree under `HSAG` —
+                    # so the claim says "this snapshot reported body X inside body Y on this
+                    # date" and nothing about which instrument constituted it. The
+                    # institutional `COMPONENT_OF` is derived later, with authority and with
+                    # the `scope` qualifier it requires; see refusal 4 in the module
+                    # docstring.
+                    predicate=Predicate.REPORTED_COMPONENT_OF,
+                    object=parent_key,
+                    record=source_record,
+                    # Empty for `REPORTED_MEMBER_OF`'s reason, and `scope` in particular is
+                    # absent because the file states none. COMPONENT_OF requires one; that
+                    # requirement is part of what the derivation has to satisfy, and
+                    # inventing a value here would re-identify every fact derived from this
+                    # claim (SPEC §7.2).
+                    qualifiers={},
+                )
+            )
+
     rosters = _membership(snapshots[MEMBERSHIP_KEY])
     person_keys: dict[str, EntityKey] = {}
     for code in sorted(rosters):
-        if len(code) != _PARENT_CODE_LENGTH:
-            continue  # a subcommittee roster; see the module docstring
-        organisation_key = organisation_by_code.get(code)
+        # THE DISPATCH IS ON THE KEY SPACE, not on a length test that falls through. All 230
+        # top-level keys are length 4 (a parent) or length 6 (a composite); a key of any
+        # other length resolves in neither map and becomes a `roster_without_committee`
+        # finding, which is what the previous `continue` silently did to 181 real rosters.
+        organisation_key = (
+            organisation_by_code.get(code)
+            if len(code) == _PARENT_CODE_LENGTH
+            else subcommittee_by_code.get(code)
+        )
         if organisation_key is None:
             findings.append(
                 Finding(
                     kind="roster_without_committee",
                     detail=(
                         f"the membership file has a roster for {code!r}, which "
-                        f"committees-current.yaml does not declare. The roster is NOT "
+                        f"committees-current.yaml does not declare — as a parent committee "
+                        f"if the code is {_PARENT_CODE_LENGTH} characters, or as a nested "
+                        f"subcommittee if it is {_COMPOSITE_CODE_LENGTH}. The roster is NOT "
                         f"ingested: an organisation minted from a bare code would carry no "
                         f"name the source stated."
+                    ),
+                    locator=f"membership:{code}",
+                )
+            )
+            continue
+
+        if not rosters[code]:
+            findings.append(
+                Finding(
+                    kind="empty_roster",
+                    detail=(
+                        f"the membership file publishes roster {code!r} as an EMPTY LIST, "
+                        f"not as an absent key. No observation is proposed, and the "
+                        f"difference matters on the read side: a published empty roster is "
+                        f"'the publisher listed nobody', which ADR-0014 requires render as "
+                        f"unknown rather than as a body with no members."
                     ),
                     locator=f"membership:{code}",
                 )
@@ -413,6 +591,70 @@ def _committees(loaded: LoadedSnapshot) -> dict[str, tuple[int, dict[str, Any]]]
     return committees
 
 
+def _subcommittees(code: str, record: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """One committee's nested subcommittee subtrees, in document order.
+
+    Absent is NORMAL — 18 of 49 committees carry no `subcommittees` key, and a joint
+    committee having none is a fact about the committee rather than a defect. A key present
+    but not a list is NOT normal: it is a shape the publisher does not produce, and reading
+    it as empty would report "this committee has no subcommittees" from data that says
+    something else entirely.
+    """
+    nested = record.get("subcommittees")
+    if nested is None:
+        return []
+    if not isinstance(nested, list):
+        raise IntakeError(
+            f"committee {code!r}: `subcommittees` is "
+            f"{type(nested).__name__}, not a list. Treating it as empty would propose a "
+            f"committee with no components from a snapshot that states otherwise."
+        )
+    for index, item in enumerate(nested):
+        if not isinstance(item, Mapping):
+            raise IntakeError(f"committee {code!r}: subcommittees[{index}] is not a mapping")
+    return [dict(item) for item in nested]
+
+
+def composite_code(parent_code: str, record: Mapping[str, Any]) -> str:
+    """The publisher's own six-character key for a subcommittee: parent code + local suffix.
+
+    **THE ONE NAMED STEP THAT JOINS THE TWO FILES.** `committees-current.yaml` gives a
+    subcommittee `thomas_id` of `15`; `committee-membership-current.yaml` keys that
+    subcommittee's roster `HSAG15`. This function is the join, and ADR-0008 §2 is why it is
+    a named function with its own tests rather than an inline f-string: it is an added
+    assumption, and an added assumption belongs to a layer step someone can review.
+
+    REFUSES RATHER THAN BUILDING A KEY IT CANNOT VOUCH FOR. Both lengths are checked, and
+    the asymmetry is deliberate — a composite of the wrong length does not merely fail to
+    match a roster, it could in principle match the WRONG one (a three-character suffix on
+    a four-character parent produces a seven-character string, but a one-character suffix
+    on a five-character parent produces a six-character string that is some other
+    subcommittee's key). A wrong roster attached to a real body is worse than no roster.
+
+    The suffix is used EXACTLY AS PUBLISHED, with no zero-padding and no case folding.
+    `'03'` is `03`, never `3`: the publisher quotes these values precisely because they are
+    opaque strings, and normalising one would silently stop matching its own roster.
+    """
+    if len(parent_code) != _PARENT_CODE_LENGTH:
+        raise IntakeError(
+            f"committee code {parent_code!r} is {len(parent_code)} characters, not "
+            f"{_PARENT_CODE_LENGTH}. A composite built on it would not be a key the "
+            f"membership file uses, so its roster could not be found — or could be found "
+            f"under some other subcommittee's key."
+        )
+    suffix = str(record.get(COMMITTEE_NAMESPACE, "")).strip()
+    if len(suffix) != _LOCAL_SUFFIX_LENGTH:
+        raise IntakeError(
+            f"subcommittee of {parent_code!r} has {COMMITTEE_NAMESPACE} {suffix!r}, which is "
+            f"{len(suffix)} characters rather than {_LOCAL_SUFFIX_LENGTH}. Verified across "
+            f"the retrieved snapshot: 181 of 181 local suffixes are two characters, and the "
+            f"membership file's keys are all {_COMPOSITE_CODE_LENGTH}. A composite of any "
+            f"other length is a source change this adapter has not been shown, not a value "
+            f"to pad or truncate."
+        )
+    return f"{parent_code}{suffix}"
+
+
 def _membership(loaded: LoadedSnapshot) -> dict[str, list[Mapping[str, Any]]]:
     """The rosters, by committee code. A MAPPING at the top level, unlike the other files."""
     document = _load(loaded)
@@ -494,17 +736,132 @@ def _organisation(code: str, record: Mapping[str, Any], position: int) -> Propos
                 namespace=COMMITTEE_NAMESPACE,
                 value=code,
                 identifies_entity=True,
-                # NOT cross-source resolvable, and the reason is in this module's own
-                # docstring: a SUBCOMMITTEE's `thomas_id` is a two-digit LOCAL suffix,
-                # unique only under its parent code. A key on `(namespace, value)` alone
-                # would merge subcommittee `27` of one committee with subcommittee `27` of
-                # another the day a subcommittee adapter lands — a silent merge of two
-                # organisations, set up now and sprung later.
+                # NOT cross-source resolvable. `thomas_id` is a Library of Congress code
+                # space whose issuing system was RETIRED — the same argument that makes the
+                # legislators file's `thomas` namespace `False` — so a second publisher
+                # using the string would be copying this one rather than speaking as an
+                # independent authority, and the capability would buy nothing.
+                #
+                # It is NO LONGER the subcommittee argument, which used to be stated here:
+                # a bare two-digit suffix merging subcommittee `27` of one committee with
+                # subcommittee `27` of another. That hazard was real and is now closed by
+                # CONSTRUCTION rather than by abstention — subcommittees never enter this
+                # namespace at all. They are keyed in `SUBCOMMITTEE_NAMESPACE` on the
+                # publisher's own six-character composite, which is unique across all 181.
                 cross_source_resolvable=False,
             ),
         ),
         slug=slug(name),
         record=committee_record(code, record, position),
+    )
+
+
+def _subcommittee(
+    composite: str, record: Mapping[str, Any], source_record: SourceRecord
+) -> ProposedEntity:
+    """One subcommittee as an `UNRESOLVED` Organization, keyed on the composite.
+
+    `UNRESOLVED` for the same reason its parent is, and the reason is if anything stronger
+    here: a subcommittee exists because the parent committee's rules constitute it at the
+    start of a Congress, and no committee rule has been retrieved. A community-maintained
+    YAML file listing it establishes that the file listed it. ADR-0016 §2's 24 unresolved
+    Seats are the precedent, and SPEC §11.2 keeps an unresolved entity inspectable and
+    unpublished — so these 181 bodies are in the database, nameable, joinable, and not
+    published.
+
+    `canonical_name` is the source's own `name` string VERBATIM — "Forestry and
+    Horticulture", not "House Committee on Agriculture Subcommittee on Forestry and
+    Horticulture". The composed form would be this adapter's sentence rather than the
+    publisher's, and a composed display name is exactly the value that later reads as
+    something a source said. A consequence worth naming because it lands on the read side:
+    29 of 181 subcommittee names are shared with at least one other subcommittee, so a flat
+    list of `canonical_name` is genuinely ambiguous and a reader has to render the parent
+    alongside it. That is a display decision, and it is not this adapter's to make.
+
+    THE SLUG IS THE ONE PLACE THE COMPOSITE APPEARS IN A READABLE IDENTIFIER, and it has to.
+    A non-person URN is minted from the slug; `entities` inserts with
+    `ON CONFLICT (id) DO NOTHING`; and "Oversight and Investigations" is the name of five
+    different subcommittees. Without the code in the slug, those five would resolve to ONE
+    entity row with five composite identifiers attached and nothing raised — a silent merge
+    of five unrelated bodies, which is the same failure as the bare-suffix key one level up.
+    """
+    name = str(record.get("name", "")).strip()
+    if not name:
+        raise IntakeError(
+            f"subcommittee {composite!r} has no `name`; nothing else states one, and a body "
+            f"named only by its code would carry no name the source stated"
+        )
+    return ProposedEntity(
+        key=EntityKey(
+            entity_type=EntityType.ORGANIZATION,
+            namespace=SUBCOMMITTEE_NAMESPACE,
+            value=composite,
+        ),
+        canonical_name=name,
+        lifecycle_status=LifecycleStatus.UNRESOLVED,
+        external_ids=(
+            ProposedExternalId(
+                namespace=SUBCOMMITTEE_NAMESPACE,
+                value=composite,
+                identifies_entity=True,
+                # NOT cross-source resolvable. The composite is unique across all 181 — so
+                # the merge hazard that kills a bare suffix does not apply — but it is
+                # BUILT BY THIS ADAPTER out of two fields, and `cross_source_resolvable`
+                # narrows the identity triple to `(namespace, value)` for EVERY source. A
+                # second publisher using the string `thomas_subcommittee_id` would have to
+                # mean this same construction over this same retired code space, and
+                # nothing establishes that. SPEC §3.1's bar for `True` is a permanent
+                # government-assigned id, and "unsure" resolves to `False` — the direction
+                # whose failure mode is a duplicate URN rather than two bodies merged.
+                cross_source_resolvable=False,
+            ),
+        ),
+        slug=slug(f"{composite} {name}"),
+        record=source_record,
+    )
+
+
+def _subcommittee_record(
+    composite: str,
+    parent_code: str,
+    record: Mapping[str, Any],
+    parent_position: int,
+    position: int,
+) -> SourceRecord:
+    """One nested subcommittee subtree as a versioned source record.
+
+    `source_record_id` is `subcommittee:HSAG15` — LOGICAL, keyed on the composite, so a
+    subcommittee that moves from the third position in its parent's list to the first is the
+    same record. A positional id would mint a new record for every reordering of a list the
+    publisher keeps in no particular order.
+
+    THE EXCERPT CARRIES THE PARENT CODE, which is what makes this record evidence for the
+    PARENTAGE and not only for the name. `{"committee": ..., "subcommittee": ...}` mirrors
+    `_membership_record`'s shape deliberately: a reviewer opening either sees the containing
+    body named alongside the contained thing, rather than a subtree whose context is only
+    recoverable from an RFC 6901 pointer.
+
+    `address`, `phone` and `wikipedia` are digested and retained with everything else. None
+    becomes a claim — there is no predicate for a committee's room number — and SPEC §5.1
+    requires the source's own text be kept regardless, so they stay inspectable and asserted
+    by nobody.
+    """
+    return SourceRecord(
+        source_record_id=f"subcommittee:{composite}",
+        source_version=_version(
+            {"committee": parent_code, "subcommittee": dict(record)},
+            key=f"subcommittee:{composite}",
+        ),
+        excerpt=canonical_payload(_plain({"committee": parent_code, "subcommittee": record})),
+        locator={
+            "snapshot": COMMITTEES_KEY,
+            "adapter": SOURCE_ID,
+            # RFC 6901 into the parsed committees document: the parent's index, the field
+            # name, the subtree's index. ADR-0008 requires RFC 6901 locators, and a pointer
+            # into a sequence is an index — so this one moves when the file is reordered
+            # and the identity above does not.
+            "pointer": f"/{parent_position}/subcommittees/{position}",
+        },
     )
 
 

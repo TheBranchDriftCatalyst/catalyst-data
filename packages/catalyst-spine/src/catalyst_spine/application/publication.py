@@ -210,6 +210,12 @@ EVENT_TYPE_BY_PREDICATE: Final[Mapping[Predicate, str | None]] = {
     Predicate.PROCEEDING_OUTCOME: PROCEEDING_EVENT,
     # ── No SPEC §9.4 type names a change to any of these. ────────────────────────
     Predicate.COMPONENT_OF: None,
+    # The observation half of containment, for COMPONENT_OF's reason and one more: an
+    # observation is not an institutional change at all. A file nesting one body under
+    # another on the day we fetched it changes no published state — what would is the
+    # derived COMPONENT_OF above, and that is already `None` because SPEC §9.4 names no
+    # type for a structural change.
+    Predicate.REPORTED_COMPONENT_OF: None,
     Predicate.IN_SCOPE: None,
     Predicate.SEAT_OF: None,
     Predicate.MEMBER_OF: None,

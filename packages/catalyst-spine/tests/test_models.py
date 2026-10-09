@@ -903,10 +903,17 @@ def test_the_frozen_migration_vocabularies_match_the_live_enums() -> None:
     by this test instead, exactly as `test_the_sql_date_ceiling_matches_the_domain_constant`
     keeps the date ceiling in step.
 
-    What this catches is the real failure: a 26th `Predicate` member added with no migration.
+    What this catches is the real failure: a 27th `Predicate` member added with no migration.
     `enum_check` would regenerate both `predicate` CHECKs in the MODELS, every offline test
     would pass, and a migrated database would then refuse the new predicate at INSERT —
     model and schema disagreeing, with nothing naming the enum.
+
+    THE COMPARISON IS AGAINST THE LATEST PREDICATE REVISION, AND THE CHAIN IS CHECKED TOO.
+    Each revision that widens the vocabulary freezes its own `before` list, so the LAST one's
+    `at this revision` list is the only one that can equal the live enum — but a `before` list
+    that did not continue the previous revision's `at` list would let a predicate hide in the
+    gap between two migrations, passing both halves while no CHECK ever admitted it. So the
+    two frozen lists are joined here rather than each checked against the enum alone.
 
     Read as TEXT rather than imported, for the same reason `_ENUMS_SOURCE` is in
     `test_predicates.py`: importing the migration module would couple this assertion to
@@ -924,9 +931,27 @@ def test_the_frozen_migration_vocabularies_match_the_live_enums() -> None:
     assert frozen_predicates, "the revision no longer composes its predicate list as expected"
     before = re.search(r"_PREDICATES_BEFORE_THIS_REVISION = \((.*?)\)\n", source, re.S)
     assert before is not None
-    listed = (*re.findall(r'"([^"]+)"', before.group(1)), "RECORDED_POSITION")
+    at_recorded_position = (*re.findall(r'"([^"]+)"', before.group(1)), "RECORDED_POSITION")
+
+    # The revision after it, which widened the vocabulary again.
+    later = (
+        migrate.MIGRATIONS_DIR / "versions" / "a9d3c5e71f24_reported_component_of_predicate.py"
+    ).read_text()
+    assert re.search(
+        r"_PREDICATES_AT_THIS_REVISION = \(\s*\*_PREDICATES_BEFORE_THIS_REVISION,\s*"
+        r"_REPORTED_COMPONENT_OF_AT_THIS_REVISION,\s*\)",
+        later,
+    ), "a9d3c5e71f24 no longer composes its predicate list as expected"
+    later_before = re.search(r"_PREDICATES_BEFORE_THIS_REVISION = \((.*?)\)\n", later, re.S)
+    assert later_before is not None
+    assert tuple(re.findall(r'"([^"]+)"', later_before.group(1))) == at_recorded_position, (
+        "a9d3c5e71f24's frozen `before` list does not continue e4f7a1c92b30's `at this "
+        "revision` list. A predicate added between the two revisions would be admitted by "
+        "neither CHECK while both halves of this test still passed."
+    )
+    listed = (*at_recorded_position, "REPORTED_COMPONENT_OF")
     assert listed == enums.values(enums.Predicate), (
-        f"the migration freezes {listed} but Predicate now declares "
+        f"the migrations freeze {listed} but Predicate now declares "
         f"{list(enums.values(enums.Predicate))}. A predicate was added without a migration: "
         f"the generated CHECKs in the models have moved and the schema has not."
     )

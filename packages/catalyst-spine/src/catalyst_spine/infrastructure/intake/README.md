@@ -75,7 +75,16 @@ observation endpoint is refused. The design reasoning is in
 
 | `SOURCE_ID` | Files | Produces |
 | --- | --- | --- |
-| `congress-legislators` | `committees-current.yaml`, `legislators-current.yaml`, `committee-membership-current.yaml` | 49 Organization entities (`unresolved`), 531 Person entities, 1,340 `REPORTED_MEMBER_OF` observations |
+| `congress-legislators` | `committees-current.yaml`, `legislators-current.yaml`, `committee-membership-current.yaml` | 230 Organization entities (`unresolved`) — 49 parent committees keyed on `thomas_id` and 181 subcommittees keyed on the publisher's 6-character composite `thomas_subcommittee_id` — 531 Person entities, 3,895 `REPORTED_MEMBER_OF` observations and 181 `REPORTED_COMPONENT_OF` observations |
 
-The counts are of the full retrieved snapshot. The committed fixture is a trimmed subset:
-3 committees, 18 member rows, 17 legislator records.
+The counts are of the full retrieved snapshot: 761 entities, 4,076 observations, 4,656 source
+records, and 2 findings (the two rosters the publisher states as empty lists). The committed
+fixture is a trimmed subset: 3 parent committees with their 11 nested subcommittees, 23 member
+rows across 5 rosters, 17 legislator records.
+
+A subcommittee's own `thomas_id` is a two-digit LOCAL suffix and 31 of the 36 distinct
+suffixes are reused across parents, so the entity key is the composite the membership file
+itself uses (`HSAG` + `15` = `HSAG15`) and the URN slug carries it too — 12 subcommittee name
+groups cover 29 bodies, so a name-derived slug would merge them. The parentage enters as
+`REPORTED_COMPONENT_OF`, an observation; the institutional `COMPONENT_OF` is not derived here
+and requires a `scope` qualifier this source does not state.

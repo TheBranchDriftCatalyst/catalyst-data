@@ -248,7 +248,11 @@ def test_broader_than_records_its_export_direction() -> None:
 
 @pytest.mark.parametrize(
     "predicate",
-    [Predicate.REPORTED_OCCUPANT, Predicate.REPORTED_MEMBER_OF],
+    [
+        Predicate.REPORTED_OCCUPANT,
+        Predicate.REPORTED_MEMBER_OF,
+        Predicate.REPORTED_COMPONENT_OF,
+    ],
     ids=lambda p: p.value,
 )
 def test_reported_predicates_cannot_express_an_interval(predicate: Predicate) -> None:
@@ -275,6 +279,78 @@ def test_tenure_predicates_never_accept_a_bare_observation(predicate: Predicate)
     tenure predicate and the distinction would exist only in documentation.
     """
     assert TemporalKind.OBSERVED_ON not in spec(predicate).temporal_forms
+
+
+def test_the_structural_half_has_exactly_one_observation_form() -> None:
+    """gov_os-5tl's decision, pinned: ONE `REPORTED_COMPONENT_OF`, not a general flavour.
+
+    The measurement that prompted it: there are eight organisation→organisation predicates
+    and, before this one, NONE was admissible at intake — so the spine could ingest facts
+    about people and no fact whatsoever about how organisations relate. The fix is the pair
+    shape used twice already, added once.
+
+    This test fails in BOTH directions and both failures are the point. Deleting the
+    predicate takes the structural half's only intake route with it. Adding a second
+    REPORTED_* twin for `OWNS` or `FUNDS` fails too — not because a second is wrong forever,
+    but because SPEC §4 requires an evidence note and tests per predicate, and a twin minted
+    before any retrieved source states that relation has an evidence note nobody could have
+    written honestly.
+    """
+    org_to_org = {
+        predicate
+        for predicate, entry in PREDICATES.items()
+        if entry.subject_types == {EntityType.ORGANIZATION}
+        and entry.object_types == {EntityType.ORGANIZATION}
+    }
+    assert Predicate.COMPONENT_OF in org_to_org
+    assert Predicate.REPORTED_COMPONENT_OF in org_to_org
+
+    observation_forms = {
+        p for p in org_to_org if spec(p).temporal_forms == {TemporalKind.OBSERVED_ON}
+    }
+    assert observation_forms == {Predicate.REPORTED_COMPONENT_OF}
+
+    # Everything else org→org still carries intervals and is therefore still out of intake.
+    for predicate in org_to_org - observation_forms:
+        assert TemporalKind.DATED_INTERVAL in spec(predicate).temporal_forms, predicate
+
+
+def test_the_containment_pair_differs_only_where_it_must() -> None:
+    """The observation twin mirrors `COMPONENT_OF`'s domain and range, and differs in three
+    places — each one because mirroring it there would assert something the source cannot.
+
+    1. TEMPORAL FORM. `observed_on` only, which is what makes it admissible at intake while
+       its twin stays out.
+    2. REQUIRED QUALIFIERS. `COMPONENT_OF` REQUIRES `scope`; the observation form requires
+       nothing, because a file that nests one body under another states no scope and a
+       qualifier the source did not state re-identifies every derived fact (SPEC §7.2).
+    3. ACYCLICITY. `COMPONENT_OF` is acyclic; the observation form is NOT — and this is the
+       subtle one. `validation.predicate_cycles` partitions an acyclic predicate's graph by
+       that predicate's own `required_qualifiers` before walking it, precisely so a path
+       assembled from two sources describing containment under DIFFERENT scopes is not
+       reported as a contradiction. A predicate that requires no scope has an empty
+       partition key, so marking it acyclic would reintroduce exactly that false positive.
+       The acyclicity claim belongs to the predicate that has a scope to partition by.
+    """
+    institutional, observed = spec(Predicate.COMPONENT_OF), spec(Predicate.REPORTED_COMPONENT_OF)
+
+    assert observed.subject_types == institutional.subject_types
+    assert observed.object_types == institutional.object_types
+    assert observed.value_kind == institutional.value_kind
+    assert observed.allowed_qualifiers == institutional.allowed_qualifiers
+
+    assert observed.temporal_forms == {TemporalKind.OBSERVED_ON}
+    assert "scope" in institutional.required_qualifiers
+    assert observed.required_qualifiers == frozenset()
+    assert institutional.acyclic
+    assert not observed.acyclic
+    assert Predicate.REPORTED_COMPONENT_OF not in acyclic_predicates()
+
+    # Unmapped, for the reason both other REPORTED_* predicates are: exporting an
+    # observation as `org:subOrganizationOf` would assert the containment it cannot support.
+    assert institutional.alignment.target == "org:subOrganizationOf"
+    assert observed.alignment.kind is MappingKind.NONE
+    assert observed.alignment.target is None
 
 
 def test_serves_on_requires_a_dated_authority_not_a_roster() -> None:

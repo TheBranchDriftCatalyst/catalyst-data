@@ -185,6 +185,21 @@ class Predicate(StrEnum):
     # `application/publication.EVENT_TYPE_BY_PREDICATE`.
     RECORDED_POSITION = "RECORDED_POSITION"
 
+    # The OBSERVATION half of structural containment — the first structural predicate that
+    # can enter through intake. APPENDED for `RECORDED_POSITION`'s reason: `values()` is
+    # declaration order and both generated predicate CHECKs are rebuilt from it.
+    #
+    # It exists because every one of the eight organisation→organisation predicates
+    # (COMPONENT_OF, MEMBER_OF, REVIEWS_DECISIONS_OF, ADVISES, REGULATES, FUNDS, OWNS,
+    # GOVERNS) carries interval forms and is therefore inadmissible at intake, so the spine
+    # could ingest facts about PEOPLE and no fact whatsoever about how organisations relate
+    # — while `committees-current.yaml` states the subcommittee hierarchy verbatim. The fix
+    # is the pair shape the system already uses twice (REPORTED_OCCUPANT/OCCUPIES,
+    # REPORTED_MEMBER_OF/SERVES_ON) rather than widening the intake gate: see
+    # `predicates.REPORTED_COMPONENT_OF` for why this is ONE predicate and not a general
+    # observation flavour over the structural half of the vocabulary.
+    REPORTED_COMPONENT_OF = "REPORTED_COMPONENT_OF"
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Claims — SPEC §5.2's four INDEPENDENT dimensions

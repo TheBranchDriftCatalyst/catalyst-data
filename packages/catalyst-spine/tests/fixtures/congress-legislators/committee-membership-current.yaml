@@ -85,3 +85,27 @@ JSTX:
   rank: 3
   bioguide: S001172
   chamber: house
+HSAG15:
+- name: Jim Costa
+  party: minority
+  rank: 2
+  bioguide: C001059
+SSAF15:
+- name: Joni Ernst
+  party: majority
+  rank: 1
+  title: Chairman
+  bioguide: E000295
+- name: Chuck Grassley
+  party: majority
+  rank: 3
+  bioguide: G000386
+- name: Mitch McConnell
+  party: majority
+  rank: 6
+  bioguide: M000355
+- name: John Boozman
+  party: majority
+  rank: 7
+  title: Ex Officio
+  bioguide: B001236
