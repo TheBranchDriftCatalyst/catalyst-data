@@ -1,5 +1,5 @@
 {
-  description = "gov-os — Catalyst Spine: PostgreSQL-authoritative institutional map + Neo4j projection + React explorer, with a Dagster ingestion plane";
+  description = "catalyst-data — Dagster ingestion plane, knowledge graph, media and leaks pipelines, and the gov-os Catalyst Spine (PostgreSQL-authoritative institutional map + Neo4j projection + React explorer)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -26,12 +26,15 @@
             # python313 is here to be the INTERPRETER uv builds the venv from;
             # the venv's own site-packages is what code imports, so there is no
             # withPackages env to maintain. Matches requires-python = ">=3.13"
-            # in both packages' pyproject.toml.
+            # across every package in the repo, and the 3.13 in .python-version
+            # -- which is the pin that actually binds, since requires-python is
+            # only a floor.
             #
             # Chosen over 3.14 (the host's default) because Dagster, psycopg and
             # the Neo4j driver all carry proven 3.13 wheels; 3.14 risks turning
-            # `uv sync` into a source build. Chosen over 3.12 (catalyst-data's
-            # pin) because nothing here needs to match that venv.
+            # `uv sync` into a source build, and uv WILL take 3.14 unmolested --
+            # measured 3.14.7 here before .python-version existed. The whole
+            # repo moved off 3.12 on 2026-10-09, when gov-os merged in.
             python313
             uv # the resolver — uv.lock, `uv sync`, `uv run`
 
