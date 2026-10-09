@@ -223,7 +223,8 @@ Reconciling it against the roster gives 106 reconcile / 30 fail / 94 with no rat
   was still the first blocking MVP decision (since resolved by **ADR-0016**, which sets the
   distinguished-office-versus-cardinality policy; the minting itself stays deferred on the
   `SCNC` collision and the response bound). 496 new Seats also approaches §17.3's 500-node
-  response bound.
+  response bound. *(`ROADMAP.md` now schedules this as C0 work while this ADR still defers it —
+  `gov_os-mok` holds that tension.)*
 - **`ex_officio` as one flag.** The source's header text carries **six** distinct rules on
   only 10 of 27 committees, two of which are attendance rights ("may attend … except for
   voting and being counted for a quorum"), not membership. §3.2 forbids that collapse.
@@ -233,15 +234,18 @@ Reconciling it against the roster gives 106 reconcile / 30 fail / 94 with no rat
 
 ## P0 versus P1 — ADR-0004's reasoning applied
 
-| | P0 (schema — expensive to retrofit) | P1 (data — needs live ingestion) |
-|---|---|---|
-| `SERVES_ON` / `REPORTED_MEMBER_OF` registered with full §4 entries | ✓ | |
-| `end_openness` on every interval-bearing relation | ✓ | |
-| `EffectiveMembership` rule with the qualification condition | ✓ | |
-| Timeline read endpoint, effective-ordered, both revisions labelled | ✓ | |
-| Roster review queue in `congress-wtf` | ✓ (empty) | populated |
-| Actual committee memberships | | ✓ |
-| Iron layer | — type-blocked — | if specified |
+A tick is this ADR's **plan**, not a claim that the thing exists. The third column is the verified
+state, so the two cannot drift apart silently.
+
+| | P0 (schema — expensive to retrofit) | P1 (data — needs live ingestion) | Built? |
+|---|---|---|---|
+| `SERVES_ON` / `REPORTED_MEMBER_OF` registered with full §4 entries | ✓ | | **Done** — `domain/predicates.py:458`, `:489` |
+| `end_openness` on every interval-bearing relation | ✓ | | **Done** — `domain/enums.py:541-543` |
+| `EffectiveMembership` rule with the qualification condition | ✓ | | No — `gov_os-53l` |
+| Timeline read endpoint, effective-ordered, both revisions labelled | ✓ | | No — `gov_os-wqg` |
+| Roster review queue in `congress-wtf` | ✓ (empty) | populated | No — `gov_os-e61` |
+| Actual committee memberships | | ✓ | Blocked on ingestion — `gov_os-zq2` |
+| Iron layer | — type-blocked — | if specified | Deliberately unspecified (ADR-0012 §1) |
 
 The P0 gate has no live ingestion, so the **shape** ships and almost none of the **data**
 does. That is the honest split, and it is the same asymmetry ADR-0010 relies on.
@@ -256,7 +260,8 @@ the canvas reads the projection and the panel reads PostgreSQL, both labelled.
 action must not regress a later known outcome (§8.1), and two same-day events render at
 day precision rather than implying an invented sequence (§6.1).
 
-**UI honesty constraints**, specific to this view: absence of activity is not inactivity —
+**UI honesty constraints**, specific to this view (`gov_os-mri` for the two rendering ones):
+absence of activity is not inactivity —
 we may simply not have ingested it; a gap is not a departure; an unassessed claim must not
 render identically to an accepted one; and a roster observation must be *visually distinct*
 from a dated tenure.

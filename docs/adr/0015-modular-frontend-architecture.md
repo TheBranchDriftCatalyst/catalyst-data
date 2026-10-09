@@ -141,7 +141,7 @@ rather than inherited from a sibling repo's manifest or a machine-local corepack
 
 Accepted cost: a module cannot declare its own dependencies, and the shell's manifest carries tooling
 whose output lands in a module (the OpenAPI generator, §6). The shell owns the bundle, so the shell
-owning the dependency list is at least coherent. **Triggers to revisit:** a third UI module; a module
+owning the dependency list is at least coherent. *(§9 is unadopted — `gov_os-9dy`.)* **Triggers to revisit:** a third UI module; a module
 needing a dependency the shell must not ship; or a module that must be versioned or published
 independently.
 
@@ -277,6 +277,10 @@ the repo rather than two.
 |---|---|---|
 | Editor-speed, direct | eslint flat config + `no-restricted-imports` | a module importing a sibling's alias or the shell's `src`; a banned `catalyst-ui` specifier |
 | Graph, indirect | `dependency-cruiser` 18.5.0 | the same violations reached through an intermediate file — the case eslint cannot see |
+
+**Neither layer exists yet — `gov_os-wpl`.** There is no eslint config or dependency, and
+`dependency-cruiser` appears nowhere outside `docs/`. The absence is invisible today for the reason
+R2 is vacuous today: with one module there is no boundary to cross, so nothing fails.
 | Textual invariants | `grep` guards in `make check` | things that are not imports: the `/v1/` carve-out, a runtime export in `contract/`, `localStorage` in either tree |
 
 `dependency-cruiser` is the direct analogue of `import-linter`: whole-graph, path-regex rules, one
@@ -308,7 +312,8 @@ $(MAKE) openapi && git diff --exit-code -- packages/catalyst-spine/openapi.json 
                                            packages/catalyst-spine/web/src/api/schema.d.ts
 ```
 
-and `make test` gains `make test-web` (`vitest run`, offline, no databases).
+and `make test` gains `make test-web` (`vitest run`, offline, no databases). *(Not present —
+`gov_os-z0r`; there is no frontend test execution of any kind, only `tsc --noEmit`.)*
 
 ### 9. `catalyst-ui` comes from the npm registry, at an exact version, via subpaths only
 

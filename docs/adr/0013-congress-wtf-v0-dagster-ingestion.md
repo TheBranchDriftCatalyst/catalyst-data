@@ -206,6 +206,12 @@ shows a seeded graph. **No Dagster, no API key, no network, no object store.**
 Make it a CI check rather than an intention: the gate test runs with `congress-wtf` uninstalled. If
 the spine cannot start without it, the boundary has been violated and the build fails.
 
+**Status: still an intention.** The check exists as `make test-spine-isolated` (`Makefile:147`) and
+the import contract is enforced (`tests/test_import_contracts.py:47`), but there is no CI pipeline in
+this repository at all — so "the build fails" means "a human running `make check` sees it fail"
+(`gov_os-720`). The acquisition assets this section's triggers would drive are `gov_os-zq2`; the
+all-nine-or-quarantine rule is `gov_os-fz5`.
+
 ## Consequences
 
 **Capture starts accruing immediately**, which is the entire point — the senate.gov buckets are

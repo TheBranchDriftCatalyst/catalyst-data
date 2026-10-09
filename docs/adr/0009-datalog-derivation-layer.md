@@ -477,6 +477,7 @@ reasons would lead a rule to behave differently?** If yes, it needs a discrimina
   emits no tuple. Add an inverted-interval row to the golden fixture.
 - Containment closure needs `DISTINCT`, a cycle filter, and `child <> ancestor` — its raw output is
   a multiset. `COMPONENT_OF` is marked as the **only** transitively closable predicate.
+  *(Neither the closure artifact nor the bound below exists — `gov_os-a6t`.)*
 - Bound derivation depth and fanout per SPEC §7.3. An unbounded fixpoint is not a feature to
   preserve.
 

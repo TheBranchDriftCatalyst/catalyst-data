@@ -151,7 +151,8 @@ volume" to "fires on the first real change", which is a better place for it to h
 in production.
 
 The `01/01/0001` sentinel finding is unaffected: **49 rows** carry it, the schema refuses sentinel
-dates outright, and they must become `started_date_unrecorded`.
+dates outright, and they must become `started_date_unrecorded` (`gov_os-2bm` — the enum value ships
+at `migrations/versions/7589d912a344_baseline_domain_schema.py:469`; the rows were never converted).
 
 ## Context
 
@@ -398,7 +399,7 @@ was a live defect until 2026-10-07 and would otherwise have blocked a successor 
 position that has ever changed hands. **Those rows are now out of scope**, so that volume claim is
 withdrawn; the shape still arrives on the first succession after first capture, which is why the fix
 is still required. The second example stands unchanged: **49 rows carry a `01/01/0001` begin date**,
-a sentinel the schema refuses outright, which must become `started_date_unrecorded`.
+a sentinel the schema refuses outright, which must become `started_date_unrecorded` (`gov_os-2bm`).
 
 **2,838 sourced vacancies are a genuinely new capability.** This is the first legitimate source for
 `explicitly_vacant` rather than `unknown`. The project's most emphasised invariant — unknown is

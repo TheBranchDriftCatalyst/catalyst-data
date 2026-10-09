@@ -198,14 +198,17 @@ fact.
 
 ### P0 versus P1 — the split that makes this cheap
 
-| | P0 | P1 |
-|---|---|---|
-| `Proceeding` / `ProceedingItem` tables and identity | yes | |
-| `ACTED_ON` predicate registered, with domain/range and tests | yes | |
-| Stage derived by rules from the eligible action set | yes | |
-| `proceeding_kind = nomination` implemented, with synthetic fixtures | yes | |
-| `proceeding_kind = bill` — action vocabulary, reducer rules, ingestion | | yes |
-| Treaty, impeachment, rulemaking, case kinds | | yes |
+A `yes` is this ADR's **plan**. The third column is the verified state, so the plan cannot be read
+as a claim about the code.
+
+| | P0 | P1 | Built? |
+|---|---|---|---|
+| `Proceeding` / `ProceedingItem` tables and identity | yes | | Entity types exist — `domain/enums.py:58-59` |
+| `ACTED_ON` predicate registered, with domain/range and tests | yes | | No — `gov_os-jlj` |
+| Stage derived by rules from the eligible action set | yes | | No — `gov_os-jlj` |
+| `proceeding_kind = nomination` implemented, with synthetic fixtures | yes | | No — the `proceeding_kind` vocabulary itself does not exist (`gov_os-jlj`) |
+| `proceeding_kind = bill` — action vocabulary, reducer rules, ingestion | | yes | Deferred by this ADR |
+| Treaty, impeachment, rulemaking, case kinds | | yes | Deferred by this ADR |
 
 P0 implements exactly what SPEC §1 and ADR-0004 already scope: nomination reducers as synthetic
 fixtures. Nothing about bills is built. What changes is that the **table shape and the predicate

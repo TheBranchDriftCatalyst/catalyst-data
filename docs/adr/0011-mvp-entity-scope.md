@@ -49,8 +49,11 @@ every one is a federal body or a federally chartered or sponsored entity. The ne
 association is chart 06 — `federal-national-mortgage-association`,
 `federal-home-loan-mortgage-corporation`, `national-railroad-passenger-corporation`,
 `corporation-for-public-broadcasting` — and this ADR **deferred that chart**, with the reason stated
+<!-- The inline operator note below contests this deferral; the contradiction is held by gov_os-g2k. -->
 in its own table: *"Chartered or sponsored entities, not organs of government. Several are **not
 federal agencies at all**, which is why their `us-federal` namespace segment was flagged."*
+
+| operator note: we a re goign to want to include these above
 
 A party sits further outside that boundary than anything chart 06 contains. So this amendment is the
 first time an `ORGANIZATION` in this repository is not an organ of government, and the convention it
@@ -113,7 +116,8 @@ total and `test_every_predicate_has_an_event_decision` fails if a predicate is a
 code, and SPEC §3.1 forbids resolving an entity by name — §6 of ADR-0018 states the rule for this
 project as *"use the circle's own key, never a name."* No retrieved authority supplies a party
 identifier at all. So the party entities are a **small reviewed minting decision**, each with its
-own `authority_ref`, plus a declared code→URN crosswalk that is itself a recorded assumption. This
+own `authority_ref`, plus a declared code→URN crosswalk that is itself a recorded assumption
+(`gov_os-8fz` — no party entity has been minted, so this decision is not yet load-bearing). This
 is the opposite of the bioguide join that makes circle C0 cheap, and ADR-0018 §6's table gains a row
 it cannot fill from a source.
 
@@ -140,6 +144,9 @@ in full, because the schema named a vocabulary in a comment and the data ignores
 
 ### Required follow-up, in code, which this ADR does not make
 
+Tracked as `gov_os-8uy`. The reasoning below stays here because it is the reason the follow-up is
+narrow — the docstring it amends is *correct*, and the amendment must not be mistaken for a reversal.
+
 `infrastructure/intake/congress_legislators.py:30-34` states that the adapter *"does not read
 `title`, `party` or `rank` into a claim"*, because *"`REPORTED_MEMBER_OF`'s registered qualifiers are
 `scope`, `authority_ref` and `condition`; none of the three fits, and qualifiers are part of fact
@@ -148,7 +155,7 @@ identity (SPEC §7.2)."*
 **That reasoning is correct and this amendment does not overturn it.** `party` is still not a
 qualifier, and putting it there would still shatter fact identity. What changes is that `party`
 becomes an **object** of its own separate assertion — a case that docstring does not contemplate,
-and which needs its own paragraph there rather than silently contradicting the existing one.
+and which therefore reads as a silent contradiction of this ADR until it is amended.
 
 `legislators-current.yaml` then becomes a second party-membership source, with a scope limit
 attached: it carries **2,791** `party:` values over its 539 members because the value sits on every
@@ -225,7 +232,9 @@ Two consequences worth stating:
   `U.S. Courts of Appeals`, `U.S. District Courts`, `Territorial Courts` — are **court-type
   classifications inside the judicial machinery**. Deferring the *taxonomy structure* must not
   silently delete them. They stay in MVP as whatever the §4 decision concludes they are; what is
-  deferred is `BROADER_THAN` hierarchy and parallel legal-purpose schemes.
+  deferred is `BROADER_THAN` hierarchy and parallel legal-purpose schemes. The §4 decision about
+  what the eight `Taxon` nodes *are* is still outstanding, and `domain/predicates.py:708-712`
+  blocks on it (`gov_os-adn`).
 - ADR-0005's SKOS alignment is unaffected. It reserves the mapping; it never required P0 to populate
   a concept scheme.
 

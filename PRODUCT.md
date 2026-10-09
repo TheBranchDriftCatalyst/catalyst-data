@@ -235,23 +235,47 @@ some of it is genuinely a PDF of a fax. Later. But it's the point.
 
 ## 6. The anti-roadmap
 
-Things we will not build, written down so nobody has to relitigate them in a meeting.
+Two lists, because they are different kinds of claim. **Operator direction, 2026-10-08**, has moved
+three items off the first list and onto the second — recorded here rather than argued in a meeting.
 
-- ❌ **A feed.** No engagement loop. No notifications about politicians you hate. Not the business.
-- ❌ **Scores, grades, ratings.** "Integrity: B−" is editorializing with a number glued on. Serve
-  facts; let people do the arithmetic in public where it can be argued with.
-- ❌ **Predictions.** "Likely to vote yes" is a different product with a different liability profile.
-- ❌ **An LLM that asserts.** It may propose. A human or a policy accepts. **A submitter cannot
-  accept its own claim** — that's enforced in the schema, not in a code review.
-- ❌ **Participation rates.** See §2. No honest denominator exists.
+### 7a. Never — these are correctness floors, not taste
+
+- ❌ **An LLM that asserts.** It may *propose*. A human or a declared policy accepts. **A submitter
+  cannot accept its own claim** — enforced in the schema, not in a code review.
 - ❌ **Merging people by name similarity.** Two Donald Ts are two Donald Ts. The sibling repo did
-  this and our identifier module cites it *by name* as the thing it was written to prevent.
-- ❌ **Historical backfill.** History accrues forward from first capture. We don't reconstruct what
-  we didn't witness.
-- ❌ **A number we can't source.** If the denominator is unknown it's published as **unknown**, not
-  as a figure somebody remembers being roughly right.
+  this and `identifiers.py` cites it *by name* as the thing it was written to prevent.
+- ❌ **A number we cannot source.** Unknown denominators publish as **unknown**, never as a figure
+  somebody remembers being roughly right.
+- ❌ **Historical reconstruction.** History accrues forward from first capture (ADR-0018 §0).
 
----
+Those four are not preferences. Break any one and the product's only differentiator is gone, because
+the single thing it sells is that you can check it.
+
+### 7b. Yes, later — and the condition that makes each one survivable
+
+> **OPERATOR DIRECTION:** *"we want a feed, we want to memeify this, we want hate to drive open
+> disclosure"* and, on predictions, *"we can add that shit when we have the data, it's not MVP."*
+
+Taken, and it's a better read than the blanket refusal it replaces. **Distribution and epistemics are
+separable, and the original list conflated them.** Fenno's paradox is already in §4: "Congress is
+corrupt" is a mood, "this person chairs the subcommittee that oversees the industry that employed
+their last two chiefs of staff" is a fact that *travels*. Outrage is the attention mechanism that
+makes anyone pay the monitoring cost at all. Refusing to be shareable is refusing to work.
+
+So the question was never *whether* to be loud. It is **what the loud thing is allowed to say.**
+
+| Wanted | The one condition |
+|---|---|
+| **A feed. Memeified. Shareable.** | It may only emit **facts already published with resolvable evidence**. The feed is a *view over the spine*, never a second write path — so the worst case is boring, not wrong. A shareable card carries its citation or it does not render. |
+| **Scores and rankings.** | Only over a **sourced denominator**. "Missed 14 of 20 recorded votes, here they are" is a fact and ships. "Integrity: B−" is a composite nobody can check and never ships. The line is not score-vs-no-score, it is *derived-and-checkable* vs *invented*. |
+| **Predictions.** | Post-MVP, as directed. Needs the data first, and a stated model with a public error rate — a prediction without one is a vibe with a percentage attached. |
+
+**The asymmetry that makes this safe:** being loud about a *true* thing costs nothing if the claim
+is checkable, because the argument lands on the government's own records rather than on us. Being
+loud about a *wrong* thing is the end of the project. That is why 7a stays rigid while 7b is open —
+the first list is what earns the right to do the second.
+
+And the thing that actually goes viral here is not a score. It is **a receipt.**
 
 ## 7. Where it actually is, no spin
 
@@ -289,6 +313,10 @@ Pre-mortem, because the failure modes are more informative than the plan.
    to a government document so the argument is with the government's own records rather than with
    us. **Reproducibility isn't only a scientific virtue here. It's armor.**
 
+    
+6. - AUTOMATED FOIFA REQUESTS AND KEYWORD HARVESTING TO PROPERLY TARGET THOSE REQUESTS as the government hides behind the unknown here, you have to be very good at asking for waht you want.
+6. - automatic email local congress/senate people
+6. - eventualy show suspicious deaths, people related to high power figures who seem to die alot tbh.  liek right now its 20 epstein whistle blower,s howard fucking lutnik...
 ---
 
 ## 9. One paragraph, no jokes

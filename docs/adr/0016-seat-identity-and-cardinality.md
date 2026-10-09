@@ -278,7 +278,8 @@ silently throwing conflicts on its second occupant.
 
 ### 4. Apply §4.11's disposition
 
-Withdraw the singular Associate Justice URN from chart-04's two assertions. The Chief Justice
+Withdraw the singular Associate Justice URN from chart-04's two assertions (`gov_os-0mx` — still
+present at `docs/grounding/proposals/chart-04.json:1002` and `:1079`). The Chief Justice
 remains a real Seat under §3 above. The Associate Justice seat becomes one Seat with
 `cardinality_openness = unknown` until **28 U.S.C. §1 is actually retrieved** — the GOVMAN
 sentence *"Currently, the total number of Associate Justices has been fixed at eight"* was verified

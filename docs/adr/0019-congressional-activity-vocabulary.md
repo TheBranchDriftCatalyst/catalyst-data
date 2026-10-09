@@ -528,20 +528,19 @@ documents.
 
 ### Required follow-up, in code, which this ADR does not make
 
-1. A `Seat` for the Speaker of the House, with `authority_ref` = Art. I §2 cl. 5, sourced from
-   `chart-07:line-819` where the clause is already quoted verbatim. Until it exists, Decision 6's
-   observation has nowhere to land.
-2. The House-volume range in `PREDICATES[Predicate.RECORDED_POSITION]`'s note reads
-   "220k–300k House rows a year"; the measured spread is ~155k–315k (§4). A one-line correction.
-3. The corpus-scan test of Decision 3, keyed on observed values with the roll number in its failure
-   message. `PositionKind` closes the spine's level; nothing yet guards the **mapping** from the
-   clerk's spellings into it, which is where a seventh spelling would land silently.
-4. A `ProceedingItem` per roll-call question, since `proceeding_item` is a required qualifier on
-   `RECORDED_POSITION` and nothing mints one from a roll call today.
-5. `infrastructure/intake/congress_legislators.py:30-34` explains that the adapter does not read
-   `party` into a claim because no qualifier fits. ADR-0011 §0 makes `party` an **object** rather
-   than a qualifier, which that docstring does not contemplate; it needs a paragraph rather than a
-   contradiction.
+Tracked as beads, not here — an ADR names a follow-up and points at it; it is not the tracker.
+
+| # | Follow-up | Bead |
+|---|---|---|
+| 1 | A `Seat` for the Speaker of the House, `authority_ref` = Art. I §2 cl. 5, sourced from `chart-07:line-819`. Until it exists, Decision 6's observation has nowhere to land | `gov_os-zp6` |
+| 2 | The House-volume range in `PREDICATES[Predicate.RECORDED_POSITION]`'s note reads "220k–300k House rows a year"; the measured spread is ~155k–315k (§4) | `gov_os-72y` |
+| 3 | The corpus-scan test of Decision 3, keyed on observed values with the roll number in its failure message | `gov_os-8tv` |
+| 4 | A `ProceedingItem` per roll-call question, since `proceeding_item` is a required qualifier on `RECORDED_POSITION` | `gov_os-e9v` |
+| 5 | `infrastructure/intake/congress_legislators.py` needs a party-as-object paragraph rather than a contradiction of ADR-0011 §0 | `gov_os-8uy` |
+
+Item 3's reason is the one worth keeping in front of a reader: `PositionKind` closes the spine's
+level of the vocabulary, and a members test already pins it. Nothing guards the **mapping** from the
+clerk's spellings into it, which is where a seventh spelling would land silently.
 
 ## Alternatives considered
 

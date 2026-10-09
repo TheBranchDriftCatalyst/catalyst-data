@@ -455,19 +455,27 @@ and redistributing responses (the page 403s — **needs a human read before any 
 published**); and the govinfo GOVMAN/CDIR schemas, never inspected and plausibly **more on-point
 for an institutional map than bills are**.
 
+**Update — GOVMAN has since been inspected, and the guess was right.** It is retrieved and in use as
+an authority at `docs/grounding/authorities/govman/GOVMAN-2025-12-31.xml`, cited from
+`docs/grounding/coverage-ledger-relations.csv:129`. **CDIR is still never inspected** (`gov_os-2o5`).
+The action-code and CRS vocabularies named above are tracked as `gov_os-b5n`; the three questions
+needing a real key are `gov_os-dy8`; the terms-of-use read is `gov_os-3dr`.
+
 ## Open items — status after verification
 
-Items 1–8 were raised when this ADR was Proposed. Current status:
+Items 1–8 were raised when this ADR was Proposed. Current status. **The still-open ones name
+their bead; the reason each matters stays here, because that is reasoning rather than an
+instruction.**
 
 | # | Item | Status |
 |---|---|---|
-| 1 | `updateDate` semantics — monotonic? ever backdated? | **Still open.** Only an accrued archive answers it, and a watermark past a backdated record skips it permanently |
+| 1 | `updateDate` semantics — monotonic? ever backdated? | **Still open** (`gov_os-dy8`). Only an accrued archive answers it, and a watermark past a backdated record skips it permanently |
 | 2 | Are action-code systems enumerable, citable vocabularies? | **Answered** — LoC list is authoritative but HTTP 403 to automated fetch; no House list exists; nomination actions carry no `sourceSystem` at all. See item 4 below |
 | 3 | Are CRS subject terms a hierarchical authority file? | **Answered: no hierarchy.** Three flat facets. Correction in item 3 below |
-| 4 | Bulk data vs REST for provable completeness; nominations bulk | **Partly answered** — bulk exists for BILLSTATUS/BILLS/PLAW; nominations bulk **unconfirmed** |
+| 4 | Bulk data vs REST for provable completeness; nominations bulk | **Partly answered** — bulk exists for BILLSTATUS/BILLS/PLAW; nominations bulk **unconfirmed** (`gov_os-dy8`) |
 | 5 | Real rate limit; backfill feasibility | **Answered** — the whole 119th BILLSTATUS corpus is 245 MB; backfill is 8 ZIP requests, ~33 min |
-| 6 | Does Congress.gov return `ETag`/`Last-Modified`? | **Still open** — needs a real API key. Separately verified: senate.gov serves an ETag but **does not honour it**, so use `If-Modified-Since` |
-| 7 | Terms of use for archival and redistribution | **Still open and gating.** The page 403s; needs a human read before anything is published |
+| 6 | Does Congress.gov return `ETag`/`Last-Modified`? | **Still open** (`gov_os-dy8`) — needs a real API key. Separately verified: senate.gov serves an ETag but **does not honour it**, so use `If-Modified-Since` — and that half is implemented at `packages/congress-wtf/src/congress_wtf/fetch.py:138-140` |
+| 7 | Terms of use for archival and redistribution | **Still open and gating** (`gov_os-3dr`). The page 403s; needs a human read before anything is published |
 | 8 | Is USLM XML served, and does parsing it beat text? | **Answered** — USLM 2.1.0 is live for bills; it is a **document-text schema only**, modelling no status, actions, sponsors, votes, or nominations |
 
 ## Alternatives considered

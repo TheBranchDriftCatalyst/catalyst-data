@@ -5,6 +5,8 @@ aliases:
   - "ADR-0007"
 status: Accepted
 date: 2026-10-05
+corrected:
+  - 2026-10-08
 tags:
   - adr
   - interface
@@ -52,7 +54,7 @@ surface it as a first-class per-node panel rather than leaving it to be reconstr
 | Per-seat freshness: `fresh`, `stale`, `not_checked` | §6.2 |
 | Pending nomination items targeting its seats, with proceeding stage | §8 `NominationCase` / `NominationItem` reducer state |
 | Open conflicts — incompatible occupancy claims awaiting a decision | §5.5 |
-| Evidence coverage and unresolved source-inventory items for this subtree | §11.2 coverage ledger |
+| Evidence coverage and unresolved source-inventory items for this subtree | §11.2 coverage ledger (`gov_os-9ai`) |
 | Component organizations and distinct leadership roles | `COMPONENT_OF`, `LEADS` with `leadership_kind` |
 | Source and asset bindings, with last-observation status | §12.1, §12.2 |
 | Claims in review, by assessment and publication mode | §5.2 |
@@ -99,7 +101,8 @@ These follow from the spec's grounding rules and are non-negotiable in the UI la
 - An unresearched seat shows **`unknown`**, never vacant, and never an invented name.
 - A roster observation is labelled as a dated observation, not a tenure interval.
 - An institution with `leadership_mapping_status=unreviewed` says so rather than showing a
-  fabricated head.
+  fabricated head. *(The field does not exist, so this constraint is currently inert —
+  `gov_os-7xh`.)*
 - Evidence-backed inference shows its **method and support**, not a generic "verified" badge.
 - Counts and statuses are actual — no invented agent activity, no synthetic research metrics.
 - Demo datasets carry a permanent **SYNTHETIC DEMO DATA** banner.
@@ -113,6 +116,24 @@ These follow from the spec's grounding rules and are non-negotiable in the UI la
 state-panel read** for a selected entity — one call that assembles occupancy, conflicts,
 coverage, freshness, and pending process state — rather than new authority or a new store.
 Adding one canonical read endpoint is well inside P0's shape.
+
+> **Correction, 2026-10-08 — the sufficiency claim above was false when written, and is kept
+> visible rather than rewritten.** Four of the five routes it names do not exist. The API serves
+> `/v1/projection-status` (`api/main.py:127`) plus `/v1/seats`, `/v1/seats/{seat_id}`,
+> `/v1/officials`, `/v1/organizations`, `/v1/organizations/{organization_id}` and `/v1/findings`
+> (`api/main.py:273,333,397,478,534,585`). There is no `/v1/entities/{id}`, no
+> `/v1/seats/{id}/occupancy`, no `/v1/facts/{id}` and no `/v1/graph` — `/health/graph` is a probe,
+> not a graph read.
+>
+> **Why the error matters rather than being a typo:** the paragraph's whole argument is that the
+> composite panel is a cheap *extension* of a surface that already exists. With four of five routes
+> absent, it is not an extension — the surface has to be built underneath it, and `/v1/graph` in
+> particular cannot exist until there is a projection to read (the projector is a scaffold:
+> `gov_os-dhe`). The conclusion "well inside P0's shape" may still hold, but it no longer follows
+> from this premise.
+>
+> Tracked: `gov_os-llf` (the composite state-panel read), `gov_os-dfh` (the route names disagree
+> with SPEC §13.1), `gov_os-dhe` (no projection to serve a graph read from).
 
 **Process state becomes visible early, which raises its priority.** ADR-0004 keeps the
 nomination reducers as synthetic fixtures in P0. That stays true, but the UI must render

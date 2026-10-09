@@ -91,9 +91,15 @@ Four layers, each with one owner:
   - `EvidenceRecord` / `InterpretationRun` / producers → `prov:Entity` / `prov:Activity` /
     `prov:Agent`, with `prov:wasDerivedFrom` and `prov:wasGeneratedBy`.
 - **Mapping tests.** Each alignment is asserted in a test, so a predicate added later without
-  an alignment decision fails CI rather than drifting.
+  an alignment decision fails CI rather than drifting. **Done** —
+  `packages/catalyst-spine/tests/test_predicates.py:161-200`. The three alignment *prohibitions*
+  are enforced too: `test_predicates.py:571-574` (`org:holds` refused at construction), `:213-215`
+  (`LEADS` is not `org:headOf`), `:240` (`skos:narrower`).
 
 ### First validation milestone
+
+**Not reached — tracked as `gov_os-ayu`.** Neither `rdflib` nor `pyshacl` is a dependency and no
+export code exists. The reasoning below is the specification for it, not a description of it.
 
 - **RDF export of a selected snapshot, plus SHACL validation against that export.** No RDF
   database, no triplestore, no SPARQL endpoint. Validation runs over an exported artifact, not
@@ -104,7 +110,8 @@ Four layers, each with one owner:
 
 ### Evaluate, bounded, with a hard stop
 
-- **LinkML** as the declarative registry of entity types, predicates, enums and alignments —
+- **LinkML** *(evaluation still outstanding — `gov_os-0u2`)* as the declarative registry of entity
+  types, predicates, enums and alignments —
   generating **SHACL shapes, a JSON-LD context, and a CI-only JSON Schema cross-check**. Narrowed
   on evidence: **never `gen-pydantic`**, which silently drops `exactly_one_of` and `rules` and
   erases reference ranges — the three constructs SPEC §5.2 and §4 are built on. Pydantic stays

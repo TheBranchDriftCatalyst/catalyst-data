@@ -10,7 +10,7 @@ Why anything in this repository is the way it is. **Read these rather than re-de
 — several record alternatives that look obviously right and are not, with the evidence that
 settled them.
 
-Nineteen records, `0001`–`0019`. Each one opens with YAML frontmatter, which Obsidian renders
+Twenty records, `0001`–`0020`. Each one opens with YAML frontmatter, which Obsidian renders
 as properties and GitHub renders as a table, so the number, title, status, dates and
 relationships are both human-readable and queryable.
 
@@ -96,7 +96,7 @@ Static, so this file stays useful without any plugin.
 | [[0004-domain-full-protocol-thin-p0\|ADR-0004]] | Accepted | 2026-10-05 | — | P0 is domain-full and protocol-thin | foundational, scope, domain-model |
 | [[0005-standards-aligned-semantic-layer\|ADR-0005]] | Accepted | 2026-10-05 | — | Standards-aligned semantic layer, not a standards-based runtime | semantics |
 | [[0006-deployment-k8s-argocd\|ADR-0006]] | Proposed | 2026-10-05 | — | Deployment: colocated `k8s/`, ArgoCD to talos-homelab, Tilt for development | deployment |
-| [[0007-spine-as-view-layer\|ADR-0007]] | Accepted | 2026-10-05 | — | The spine is also the view layer: an institutional state explorer | interface |
+| [[0007-spine-as-view-layer\|ADR-0007]] | Accepted | 2026-10-05 | corrected 2026-10-08 | The spine is also the view layer: an institutional state explorer | interface |
 | [[0008-source-archive-cdc\|ADR-0008]] | Accepted | 2026-10-05 | — | Source acquisition is change-data-capture over an immutable response archive | ingestion |
 | [[0009-datalog-derivation-layer\|ADR-0009]] | Accepted | 2026-10-05 | — | Declarative Datalog-style derivation layer | foundational, derivation |
 | [[0010-proceedings-are-cross-institutional\|ADR-0010]] | Proposed | 2026-10-05 | — | Proceedings are first-class and cross-institutional | domain-model |
@@ -109,6 +109,7 @@ Static, so this file stays useful without any plugin.
 | [[0017-per-directory-documentation-system\|ADR-0017]] | Accepted | 2026-10-07 | — | Per-directory documentation, driven by a declared registry | documentation, repository |
 | [[0018-scope-expansion-in-concentric-circles\|ADR-0018]] | Proposed | 2026-10-07 | amended 2026-10-07; corrected 2026-10-08 | Scope expansion in concentric circles, with gates between them | scope |
 | [[0019-congressional-activity-vocabulary\|ADR-0019]] | Proposed | 2026-10-08 | — | The congressional activity vocabulary: a two-level position, and what a roll call refuses to support | domain-model |
+| [[0020-the-support-ledger-is-authoritative\|ADR-0020]] | Accepted | 2026-10-08 | — | The support ledger is authoritative for support; the explanation is authoritative for a publication | derivation, interface |
 
 ### The same index, live
 
@@ -135,10 +136,10 @@ SORT adr ASC
 
 - **storage** — [[0001-postgres-authority-neo4j-projection|ADR-0001]], [[0003-dedicated-spine-neo4j|ADR-0003]]
 - **semantics** — [[0005-standards-aligned-semantic-layer|ADR-0005]], [[0012-layer-vocabulary|ADR-0012]]
-- **derivation** — [[0009-datalog-derivation-layer|ADR-0009]]
+- **derivation** — [[0009-datalog-derivation-layer|ADR-0009]], [[0020-the-support-ledger-is-authoritative|ADR-0020]]
 - **domain-model** — [[0004-domain-full-protocol-thin-p0|ADR-0004]], [[0010-proceedings-are-cross-institutional|ADR-0010]], [[0011-mvp-entity-scope|ADR-0011]], [[0014-event-kinds-and-person-activity|ADR-0014]], [[0016-seat-identity-and-cardinality|ADR-0016]], [[0019-congressional-activity-vocabulary|ADR-0019]]
 - **ingestion** — [[0008-source-archive-cdc|ADR-0008]], [[0012-layer-vocabulary|ADR-0012]], [[0013-congress-wtf-v0-dagster-ingestion|ADR-0013]]
-- **interface** — [[0007-spine-as-view-layer|ADR-0007]], [[0015-modular-frontend-architecture|ADR-0015]]
+- **interface** — [[0007-spine-as-view-layer|ADR-0007]], [[0015-modular-frontend-architecture|ADR-0015]], [[0020-the-support-ledger-is-authoritative|ADR-0020]]
 - **repository** — [[0002-gov-os-monorepo-strangler-fig|ADR-0002]], [[0017-per-directory-documentation-system|ADR-0017]]
 - **deployment** — [[0006-deployment-k8s-argocd|ADR-0006]]
 - **documentation** — [[0017-per-directory-documentation-system|ADR-0017]]
@@ -167,7 +168,7 @@ amendment and two numbered corrections, kept *as corrections* because the shape 
 worth more than a clean rule. When a decision changes, say what the ADR used to claim, why it was
 wrong, and what replaces it — do not silently rewrite it. A dated amendment or correction also
 gets an `amended` or `corrected` entry in the frontmatter, which is what makes
-"what changed since the first draft?" answerable without reading all nineteen.
+"what changed since the first draft?" answerable without reading all twenty.
 
 **A retracted argument stays recorded.** ADR-0009 keeps an argument it later found false, under
 the heading "One argument deliberately NOT made", because it is superficially convincing and would
@@ -181,14 +182,36 @@ today — [[0005-standards-aligned-semantic-layer|ADR-0005]], [[0008-source-arch
 Alternatives. The reasoning above it is left standing, annotated with pointers into the findings,
 not rewritten to match them.
 
-**None of the conventions above is machine-checked.** They are held by hand. The only automated
-check touching this directory is the documentation-system gate in
-`packages/catalyst-spine/tests/test_documentation_system.py`, which verifies that a declared
-README exists, is not a placeholder, and names no file that does not exist. It never opens the
-ADRs themselves, so nothing verifies that this index lists every ADR in the directory, that the
-frontmatter `adr` number matches the filename, or that the two duplications above have not
-drifted. Its file-reference check reads backtick-quoted paths only and has no notion of the
-`[[...]]` form, so a wikilink pointing at a note that does not exist would not fail the build
-either — every one of them was checked by hand when they were written. ADR-0017 is the record that
-created that gate, and it is cited by the gate three times as the authority for the
-component-and-README convention it enforces.
+**Open work belongs in a bead, not in an ADR.** An ADR records a DECISION. A follow-up is not a
+decision — it is work, and work buried in a document is work nobody does. An ADR may **name** a
+follow-up and point at its bead id; it must not **be** the tracker. Anything already done says so,
+with the commit or the `file:line` that proves it, rather than lingering as "still needed". The
+worked examples are [[0016-seat-identity-and-cardinality|ADR-0016]] §2, which cites `gov_os-77f`
+inline for the 24 unsourced seats, and
+[[0019-congressional-activity-vocabulary|ADR-0019]]'s follow-up table, which is five one-line
+entries each naming its bead. What stays in the ADR is the *reason* a follow-up is narrow or urgent, because that is
+reasoning; what moves to the bead is the instruction.
+
+**Most follow-up-shaped language in these records is not a work item.** A named revisit trigger
+(ADR-0009's "Revisit triggers", ADR-0015 §4) is a *decision criterion* — it says what evidence would
+reopen the question, and it is as much a decision as the choice it guards. A "Deferred, with
+reasons" entry (ADR-0014) is likewise the decision: the deferral is the ruling, and the reason is
+why. Neither becomes a bead merely for sounding like one. Only an instruction to build, fix,
+correct, source or write something does.
+
+**One convention is now machine-checked; the rest are held by hand.** The automated check touching
+this directory is the documentation-system gate in
+`packages/catalyst-spine/tests/test_documentation_system.py`. It verifies that a declared README
+exists, is not a placeholder, and names no file that does not exist — and, since the ADRs began
+navigating by `[[...]]` rather than by path, that **every wikilink in `docs/adr` resolves to a note
+that exists** (`test_every_adr_wikilink_resolves`, which accepts either a filename stem or an
+`ADR-NNNN` alias). That extractor skips code spans, which is the fourth time this repository has hit
+ADR-0017's lesson that *a guard matching the vocabulary of the thing it forbids will fire on the
+documentation of its own rule* — the sentence you are reading is exactly why.
+
+Still unchecked, and held by hand: that this index lists every ADR in the directory, that the
+frontmatter `adr` number matches the filename, and that the two duplications above have not drifted.
+The gate does not open ADR bodies for the file-reference check either — that walks only the
+`README`/`ARCHITECTURE` docs a registry entry declares. ADR-0017 is the record that created the
+gate, and it is cited by the gate three times as the authority for the component-and-README
+convention it enforces.
