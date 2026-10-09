@@ -47,6 +47,12 @@ spec:
           volumeMounts:
             - { name: dagster-home, mountPath: /dagster-home }
             - { name: stone, mountPath: /app/.local/stone }
+            # The PUBLISHED SEAM (ADR-0013 §5). Separate from `stone` on purpose: the
+            # stone store is an append-only content-addressed archive, while a snapshot
+            # directory carries a `current` symlink that MOVES. A moving link inside
+            # cas/ would cost that tree the property that makes it trustworthy by
+            # inspection.
+            - { name: snapshots, mountPath: /app/.local/snapshots }
       volumes:
         # SHARED with congress-wtf-daemon via a PVC, not a per-pod emptyDir.
         #
@@ -62,6 +68,7 @@ spec:
         # the UI cannot see is not a cosmetic defect.
         - { name: dagster-home, persistentVolumeClaim: { claimName: dagster-home } }
         - { name: stone, persistentVolumeClaim: { claimName: stone } }
+        - { name: snapshots, persistentVolumeClaim: { claimName: snapshots } }
 ---
 apiVersion: v1
 kind: Service
@@ -109,10 +116,17 @@ spec:
           volumeMounts:
             - { name: dagster-home, mountPath: /dagster-home }
             - { name: stone, mountPath: /app/.local/stone }
+            # The PUBLISHED SEAM (ADR-0013 §5). Separate from `stone` on purpose: the
+            # stone store is an append-only content-addressed archive, while a snapshot
+            # directory carries a `current` symlink that MOVES. A moving link inside
+            # cas/ would cost that tree the property that makes it trustworthy by
+            # inspection.
+            - { name: snapshots, mountPath: /app/.local/snapshots }
       volumes:
         # Same PVC as the webserver — see the note on its volumes block.
         - { name: dagster-home, persistentVolumeClaim: { claimName: dagster-home } }
         - { name: stone, persistentVolumeClaim: { claimName: stone } }
+        - { name: snapshots, persistentVolumeClaim: { claimName: snapshots } }
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -123,6 +137,9 @@ data:
   DAGSTER_CODE_LOCATION: congress_wtf
   GOVOS_ARTIFACT_STORE: local
   GOVOS_ARTIFACT_ROOT: /app/.local/stone
+  # Where `congress_legislators_snapshot` publishes. Read by nothing in this namespace
+  # YET — see the note on the `snapshots` PVC below.
+  GOVOS_SNAPSHOT_ROOT: /app/.local/snapshots
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -132,6 +149,28 @@ metadata:
 spec:
   accessModes: [ReadWriteOnce]
   resources: { requests: { storage: 2Gi } }
+---
+# The published snapshot directories: bytes plus `intake-manifest.json`, which is the
+# ADR-0013 §5 seam. ~1.4MB per DISTINCT snapshot, and the directory is content-keyed on
+# the digests plus as_of, so a day on which upstream did not change writes nothing at
+# all. 1Gi is therefore ~700 distinct upstream states, not 700 days.
+#
+# ReadWriteOnce, AND THAT IS A KNOWN LIMIT, not an oversight. Both consumers today are
+# congress-wtf pods and local-path pins them to one node, so RWO is correct for them.
+# What it does NOT yet support is the spine pod reading this volume to run
+# `spine intake` — that needs ReadWriteMany or an object store, and choosing between
+# them is the production follow-up rather than something to guess at here. Until then
+# the snapshot is consumed by an operator pointing `spine intake --snapshot` at the
+# directory, which is exactly the "separate act by a separate operator" the ADR
+# describes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: snapshots
+  labels: { app.kubernetes.io/part-of: gov-os }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
 ---
 # Dagster's own instance storage. ReadWriteOnce is fine and is what local-path
 # provides: both consumers are scheduled onto the node the volume pins to, because

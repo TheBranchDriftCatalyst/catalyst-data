@@ -162,10 +162,60 @@ HOST_POLICIES: Final[Mapping[str, HostPolicy]] = {
     "raw.githubusercontent.com": HostPolicy(
         min_interval_seconds=0.5,
         max_concurrency=2,
-        conditional=ConditionalMode.BOTH,
+        # IF_NONE_MATCH, not BOTH, and the correction is a measurement.
+        #
+        # RE-MEASURED 2026-10-09 against
+        # `main/committees-current.yaml`, four requests:
+        #
+        #   unconditional                -> 200, 63,366 bytes,
+        #                                   etag: "f5b85eff5b21c463...",
+        #                                   cache-control: max-age=300,
+        #                                   NO `last-modified` header AT ALL
+        #   if-none-match: <that etag>   -> 304, size_download=0, x-cache: HIT
+        #   if-none-match: <wrong etag>  -> 200, full 63,366-byte body
+        #   if-modified-since: <a date>  -> 200, full 63,366-byte body
+        #
+        # So the ETag is served and HONOURED, and `last-modified` is never served —
+        # which means `If-Modified-Since` has no validator to be built from and was
+        # ignored when sent anyway. BOTH was therefore not wrong in effect (the
+        # acquirer only sends validators it holds, and it would never hold a
+        # `last_modified` for this host) but it was wrong as a RECORD: it read as
+        # "this host honours two mechanisms" when it honours exactly one.
+        #
+        # `max-age=300` is also recorded on purpose: a 300-second CDN TTL puts a floor
+        # under the usable poll interval. Combined with the change rate — 23 of 8,928
+        # hourly slots over 372 days, 0.258% — it is the measurement behind the DAILY
+        # schedule in `definitions.py` rather than an hourly one.
+        conditional=ConditionalMode.IF_NONE_MATCH,
         note=(
-            "MEASURED 2026-10-08: serves a strong ETag and honours If-None-Match — a "
-            "real 304 with a zero-byte body was captured and is committed as a fixture."
+            "MEASURED 2026-10-08, re-measured 2026-10-09: serves a strong ETag and "
+            "honours If-None-Match (a real 304 with a zero-byte body is committed as a "
+            "fixture). Serves NO Last-Modified, and ignores If-Modified-Since. "
+            "cache-control: max-age=300. A missing path is a genuine 404 with a "
+            "14-byte `404: Not Found` body — NOT clerk.house.gov's 200-with-an-error-page."
+        ),
+    ),
+    "api.github.com": HostPolicy(
+        min_interval_seconds=1.0,
+        max_concurrency=1,
+        # MEASURED 2026-10-09 on
+        # `/repos/unitedstates/congress-legislators/commits?path=...&per_page=1`:
+        # serves a WEAK etag (`W/"bbb12110..."`) and honours it with a 304 and a
+        # zero-byte body. No `last-modified`.
+        #
+        # THE 304 STILL COSTS A RATE-LIMIT UNIT. Measured: `x-ratelimit-remaining`
+        # fell 58 -> 57 across the conditional request that returned 304. So the
+        # conditional saves ~4KB of body and nothing else, and the unauthenticated
+        # budget (`x-ratelimit-limit: 60` per hour per IP) is the real constraint. At
+        # three paths once a day that is 3 of 1,440 daily units — which is why this
+        # host can be polled with no token at all.
+        conditional=ConditionalMode.IF_NONE_MATCH,
+        timeout_seconds=20.0,
+        note=(
+            "MEASURED 2026-10-09: weak ETag, honoured (304, zero-byte body), but a 304 "
+            "still consumes one of the 60 unauthenticated requests/hour/IP. No "
+            "Last-Modified. Used ONLY to read the last commit date for a path, which is "
+            "the only trustworthy `as_of` this source publishes."
         ),
     ),
 }

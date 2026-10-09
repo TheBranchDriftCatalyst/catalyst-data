@@ -19,6 +19,13 @@ docs/grounding/authorities/*.zip
 docs/grounding/authorities/opm-plum-all.csv
 docs/grounding/authorities/govman/
 
+# Local runtime state: the stone store and the published snapshot directories a
+# Dagster materialisation writes. Re-fetchable, content-addressed, and already
+# skipped by the Tiltfile's build context and by the documentation registry's
+# _NEVER_WALK list — but NOT by git until now, so a local `dagster job execute`
+# left 1.4MB of fetched YAML showing up as untracked files.
+.local/
+
 # Python / Node
 __pycache__/
 *.py[cod]

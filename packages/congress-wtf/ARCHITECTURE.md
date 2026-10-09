@@ -97,12 +97,32 @@ Stated honestly: for the literal v0 scope — nine URLs on a timer — a cron jo
 because bronze, iron and silver genuinely are a lineage and partition problem, and migrating a cron
 job's accrued state into an asset system later is work with no payoff.
 
-Today: one asset, one job, and one hourly schedule **that is stopped and has never executed**. The
-asset is deliberately offline — it stores a fixed scaffold payload and records one observation
-against it, so a clean checkout is green with no API key and no network. The live sweep replaces the
-payload, not the path.
+Today: **three assets, two jobs, two schedules — and one of the two schedules runs.**
 
-**Corrected against the code.** This section previously said "one hourly schedule", which a reader
+| | |
+| --- | --- |
+| `stone_capture_smoke` | Offline. Stores a fixed byte literal and records one observation against it, so a clean checkout is green with no network, no object store and no API key. Driven by `stone_hourly`, which is **STOPPED and has never executed**, permanently. |
+| `congress_legislators_stone` | The network half of the live pipeline. Three conditional GETs against `raw.githubusercontent.com`, plus one GitHub-commits lookup per file for `as_of`. Archives content-addressed; writes an observation per attempt that returned something and a finding per attempt that did not. |
+| `congress_legislators_snapshot` | The filesystem half. Publishes the acquired bytes as a snapshot directory plus an `intake-manifest.json` in exactly the shape `spine intake` consumes. Touches no network. |
+
+The two live assets are driven by `congress_legislators_daily`, cron `17 11 * * *`, UTC,
+`default_status=DefaultScheduleStatus.RUNNING`.
+
+**Daily, and the cadence is a measurement rather than a preference.** `legislators-current.yaml`
+changed in **23 of 8,928 hourly slots over 372 days — 0.258%**. `raw.githubusercontent.com` answers
+`cache-control: max-age=300`, so polling faster than five minutes asks an edge cache the same
+question twice. An hourly schedule would issue 8,760 conditional GETs a year to observe ~23 changes,
+for a worst-case staleness improvement of under a day against a source whose own publication
+latency — a human opening a pull request — is larger than that.
+
+**The pipeline ENDS at a directory.** Nothing in this package imports, calls or knows about the
+spine. ADR-0013 §5 as amended makes the seam a PUBLISHED ARTIFACT: congress-wtf writes bytes plus a
+versioned `intake-manifest.json`, the spine PULLS that directory and hash-verifies every declared
+digest before an evidence row may cite the bytes, and `spine intake congress-legislators --snapshot
+<dir>` is a separate act by a separate operator. The import-linter `independence` contract makes
+anything closer unbuildable.
+
+**How `stone_hourly` came to be stopped, and why that history is still here.** This section previously said "one hourly schedule", which a reader
 takes as a running one, and that reading was wrong. `stone_hourly.default_status` is
 `DefaultScheduleStatus.STOPPED` and Dagster's daemon ticks only schedules whose instigator state is
 running, so cron `7 * * * *` has never fired once. Before this correction, a repo-wide grep for
@@ -114,16 +134,32 @@ This is the same failure class as a Tilt sync reporting green while writing into
 serves. A document asserting a capability that has never once executed is worse than no document,
 because it is a green signal for work that did not happen.
 
-The remedy is a declared decision rather than a started schedule. `default_status` is now passed
-explicitly, with the value it already had, so the grep finds it; `tests/test_definitions.py` asserts
-it, and the assertion's failure message names the three documents that must change alongside it. It
-stays stopped because the only asset here stores a fixed byte literal — an hourly tick would accrue
-8,760 observations a year about a payload that cannot change.
+The remedy was a declared decision rather than a started schedule. `default_status` is now passed
+explicitly on BOTH schedules, so a grep for it returns a decision per schedule rather than nothing;
+`tests/test_definitions.py` asserts both values, in the source text as well as in the object model.
 
-## Fetching exists; triggering it does not
+`stone_hourly` stays stopped **permanently**. The old note said it "should start when it polls
+something real" — that condition was met by adding `congress_legislators_daily`, not by starting
+this one, because `stone_hourly`'s job materialises the byte-literal asset and an hourly tick would
+accrue 8,760 observations a year about bytes that cannot change. It keeps earning its place as the
+P0 proof in executable form.
+
+## Fetching, and what now triggers it
 
 `src/congress_wtf/fetch.py` is the acquirer, and it is the only module here that touches the
-network. It is reached from the CLI and from tests, and **from no schedule and no sensor.**
+network. **Corrected:** it is no longer reached only from the CLI and from tests. It is now called
+by `congress_wtf.congress_legislators`, which `congress_legislators_stone` runs, which
+`congress_legislators_daily` ticks. There are still **no sensors at all**, which is the loop
+prohibition (SPEC §9.4) holding: no trigger here is driven by spine projection state.
+
+**Measured conditional-request support, per host, because hosts differ in what they honour:**
+
+| host | serves | honours | recorded as |
+| --- | --- | --- | --- |
+| `raw.githubusercontent.com` | strong `ETag`; **no `Last-Modified`**; `max-age=300` | `If-None-Match` → 304, zero-byte body. `If-Modified-Since` ignored (200, full body). | `IF_NONE_MATCH` |
+| `api.github.com` | weak `ETag`; no `Last-Modified` | `If-None-Match` → 304, zero-byte body — **but the 304 still costs one of the 60 unauthenticated requests/hour/IP** (measured: remaining 58 → 57) | `IF_NONE_MATCH` |
+| `clerk.house.gov` | neither validator; `cache-control: no-store` | nothing — a 304 is unobtainable | `NONE` |
+| `senate.gov` | `ETag`, not honoured; `Last-Modified` | `If-Modified-Since` only | `IF_MODIFIED_SINCE` |
 
 Its design is driven by one invariant: **ABSENCE MAY ONLY EVER WITHHOLD, NEVER GRANT.** Every
 measured failure mode of a government source manifests downstream as *fewer records*, and fewer

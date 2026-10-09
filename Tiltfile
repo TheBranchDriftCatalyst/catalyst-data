@@ -10,9 +10,22 @@
 #
 #   data       postgres (authoritative)        neo4j (disposable projection)
 #   spine      spine-api :8000                 spine-projector (the only Neo4j writer)
-#   ingestion  congress-wtf-webserver :3000    congress-wtf-daemon (no live schedule:
-#                                              stone_hourly is STOPPED and has never run)
+#   ingestion  congress-wtf-webserver :3000    congress-wtf-daemon (ticks the schedule)
 #   ui         web :5173
+#
+# THE INGESTION LINE IS NOW TRUE, and it was not before. It previously read "no live
+# schedule: stone_hourly is STOPPED and has never run", which was accurate while one
+# schedule existed. There are now two:
+#
+#   stone_hourly                 STOPPED, permanently — its job materialises the offline
+#                                smoke asset, whose payload is a byte literal.
+#   congress_legislators_daily   RUNNING, 11:17 UTC — three conditional GETs against
+#                                raw.githubusercontent.com, archived content-addressed,
+#                                then published as a snapshot directory the spine pulls.
+#
+# The daemon is what ticks it, which is why congress-wtf-daemon is a resource at all,
+# and the three manual `3-ingestion` resources near the bottom are that pipeline on
+# demand — fetch, read the manifest, hand it to `spine intake --dry-run`.
 #
 # Port-forwards bind 127.0.0.1 — that is Tilt's default and it is what satisfies
 # SPEC §15's loopback requirement for the dev loop. Nothing here is LAN-reachable.
@@ -318,7 +331,16 @@ k8s_resource(
     links=[
         link('http://localhost:3000', 'Dagster UI'),
         link('http://localhost:3000/server_info', 'server_info'),
-        link('http://localhost:3000/asset-groups/stone', 'stone asset group'),
+        # The live pipeline first, because it is the one with runs to look at. Deep
+        # links, not just the root: the Dagster UI opens on an overview that shows
+        # neither the lineage nor the schedule, so "watch a run" means three clicks
+        # unless the link lands on the page.
+        link('http://localhost:3000/asset-groups/congress_legislators',
+             'congress-legislators lineage (the live pipeline)'),
+        link('http://localhost:3000/automation',
+             'schedules — congress_legislators_daily is RUNNING'),
+        link('http://localhost:3000/runs', 'runs (a materialisation is watchable here)'),
+        link('http://localhost:3000/asset-groups/stone', 'stone asset group (offline smoke)'),
     ],
 )
 
@@ -352,6 +374,7 @@ k8s_resource(
     objects=[
         'gov-os:namespace',
         'stone:persistentvolumeclaim',
+        'snapshots:persistentvolumeclaim',
         'dagster-home:persistentvolumeclaim',
         'spine-config:configmap',
         'wtf-config:configmap',
@@ -423,9 +446,87 @@ local_resource(
     trigger_mode=TRIGGER_MODE_MANUAL,
 )
 
+# ══════════════════════════════════════════════════════════════════════════════
+# The live pipeline, as three clickable steps.
+#
+# These exist because "the schedule is RUNNING" is not something a person can see
+# until the next 11:17 UTC. Each of these is the thing the schedule does, on demand,
+# in the pod where the volumes are actually mounted — and the three together are the
+# whole seam: fetch, look at what landed, hand it to the spine.
+# ══════════════════════════════════════════════════════════════════════════════
+
+local_resource(
+    name='materialize-congress-legislators',
+    labels=['3-ingestion'],
+    # The CLI equivalent of clicking Materialize on the congress_legislators group, or
+    # of waiting for the daily tick. Watch it in the UI at /runs while it goes.
+    cmd=(
+        'kubectl --context ' + DEV_CONTEXT + ' -n gov-os exec ' +
+        'deploy/congress-wtf-webserver -- ' +
+        'dagster job execute -m congress_wtf.definitions -j congress_legislators_intake'
+    ),
+    auto_init=False,
+    trigger_mode=TRIGGER_MODE_MANUAL,
+    resource_deps=['congress-wtf-webserver'],
+)
+
+local_resource(
+    name='snapshot-manifest',
+    labels=['3-ingestion'],
+    # What the last materialisation published. `current` is a symlink repointed with
+    # os.replace, so this always reads a COMPLETE snapshot or fails outright — it can
+    # never show a half-written one.
+    cmd=(
+        'kubectl --context ' + DEV_CONTEXT + ' -n gov-os exec ' +
+        'deploy/congress-wtf-webserver -- ' +
+        'cat /app/.local/snapshots/congress-legislators/current/intake-manifest.json'
+    ),
+    auto_init=False,
+    trigger_mode=TRIGGER_MODE_MANUAL,
+    resource_deps=['congress-wtf-webserver'],
+)
+
+local_resource(
+    name='spine-intake-dry-run',
+    labels=['3-ingestion'],
+    # THE SEAM, EXERCISED. Copies the published directory out of the ingestion pod and
+    # runs `spine intake --dry-run` against it on the HOST.
+    #
+    # Out of the pod and not between pods, and that is the honest shape today: the
+    # `snapshots` PVC is ReadWriteOnce, so the spine pod cannot mount the volume
+    # congress-wtf writes. Making it ReadWriteMany (or putting the seam in an object
+    # store) is the production follow-up; this resource is the dev-loop stand-in for it
+    # and says so rather than implying the cross-pod path exists.
+    #
+    # `--dry-run` opens no database connection at all, so this is clickable with the
+    # whole data tier down.
+    #
+    # `tar -ch`, not `kubectl cp`, for two separate reasons:
+    #   - `kubectl cp` takes a POD name, not a Deployment, so it needs the pod resolved
+    #     anyway — and a hard-coded pod name is wrong after the first restart;
+    #   - `current` is a SYMLINK. `-h` dereferences it, so what lands on the host is the
+    #     snapshot's files and not a dangling link into a path that does not exist here.
+    cmd=(
+        'set -eu; ' +
+        'pod=$(kubectl --context ' + DEV_CONTEXT + ' -n gov-os get pod ' +
+        '-l app.kubernetes.io/name=congress-wtf-webserver ' +
+        '-o jsonpath="{.items[0].metadata.name}"); ' +
+        'd=$(mktemp -d); ' +
+        'kubectl --context ' + DEV_CONTEXT + ' -n gov-os exec "$pod" -c webserver -- ' +
+        'tar -C /app/.local/snapshots/congress-legislators -chf - current | tar -C "$d" -xf -; ' +
+        'cd packages/catalyst-spine && ' +
+        'uv run spine intake congress-legislators --snapshot "$d/current" --dry-run'
+    ),
+    auto_init=False,
+    trigger_mode=TRIGGER_MODE_MANUAL,
+    resource_deps=['congress-wtf-webserver'],
+)
+
 print('')
 print('  spine API    http://localhost:8000/health/live')
 print('  Dagster UI   http://localhost:3000')
+print('   ingestion   http://localhost:3000/asset-groups/congress_legislators')
+print('   schedule    http://localhost:3000/automation   (congress_legislators_daily, RUNNING)')
 print('  explorer     http://localhost:5173')
 print('  Neo4j        http://localhost:17474   (bolt://localhost:17687)')
 print('  PostgreSQL   127.0.0.1:55432          (compose keeps 5432)')

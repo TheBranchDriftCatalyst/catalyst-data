@@ -4,55 +4,96 @@ Source acquisition. Its charter is to fetch, archive and normalise what official
 to **propose** — it never writes the spine's canonical tables.
 
 **Corrected against the code:** of those three verbs *archive* and *fetch* exist today; nothing
-normalises, because bronze and silver are unbuilt. Fetching is implemented but **nothing invokes it
-on a schedule** — see "The schedule does not run" below. The previous version of this line said
-there was no HTTP call anywhere in the package and that `httpx` was declared but unused; that was
-true before `src/congress_wtf/fetch.py` existed and is no longer.
+normalises, because bronze and silver are unbuilt. Fetching **is now invoked on a schedule** —
+`congress_legislators_daily`, RUNNING, cron `17 11 * * *` UTC. The two previous corrections on this
+line, kept because the drift they record is the point: the first said there was no HTTP call
+anywhere in the package (true before `fetch.py` existed); the second said nothing invoked it on a
+schedule (true until `congress_legislators_daily` landed).
 
 | Module | Role |
 | --- | --- |
 | `src/congress_wtf/layers.py` | The closed medallion layer vocabulary. |
 | `src/congress_wtf/store.py` | The stone layer: content-addressed storage, the observation log, and the finding log. |
 | `src/congress_wtf/fetch.py` | The acquirer — the only thing here that touches the network. Conditional requests, content validation, per-host politeness. |
+| `src/congress_wtf/congress_legislators.py` | The one wired source: the three `unitedstates/congress-legislators` URLs, the `as_of` lookup, and the snapshot/`intake-manifest.json` publisher. |
 | `src/congress_wtf/definitions.py` | Dagster definitions — the trigger layer. |
 | `src/congress_wtf/cli.py` | The `wtf` CLI. One command today: `stone-stat`. |
 
 ## Current state
 
-A scaffold: one asset, one job, and one hourly schedule **that is stopped and has never once
-executed**. Measured here, a `dagster materialize` of `stone_capture_smoke` ran the stone path
-end-to-end with no network, writing one content-addressed object plus one line in a plain
-append-only per-UTC-day observation log.
+**Three assets, two jobs, two schedules; one schedule runs.**
 
-### The schedule does not run
+```
+stone_capture_smoke                                 offline, byte literal, stone_hourly STOPPED
+congress_legislators_stone  ──▶  congress_legislators_snapshot    congress_legislators_daily RUNNING
+```
 
-**Corrected.** This section previously described a live hourly schedule. It is not live and never
-has been. `stone_hourly.default_status` is `DefaultScheduleStatus.STOPPED`; Dagster's daemon ticks
-only schedules whose instigator state is running, so the cron expression (`7 * * * *`, minute 7 to
-miss the top-of-hour herd) has never fired. Before this correction a repo-wide grep for
-`default_status` returned **zero hits** — the stopped state was an accident of Dagster's default,
-nothing in the tree recorded it, and nothing started it, while this file, `ARCHITECTURE.md` and the
-root `Tiltfile` all described a running schedule.
+MEASURED on 2026-10-09, `dagster job execute -j congress_legislators_intake` against the live URLs:
 
-`default_status` is now passed explicitly with that same value, so the decision is greppable, and
-`tests/test_definitions.py` asserts it. Starting the schedule means deliberately changing a test
-whose failure message names the three documents that have to change with it.
+- 6 requests, 6 observations, **0 findings** — three GitHub-commits lookups for `as_of` and three
+  conditional GETs for the content;
+- 5 content-addressed artifacts: the three YAML files (zstd, all above the 4KB threshold) and two
+  distinct commits responses — the committees and membership lookups returned byte-identical bodies
+  because one commit touched both files, so the store deduped them to one artifact;
+- a snapshot directory `a49ded5101f83715/` plus a `current` symlink, holding the three files and an
+  `intake-manifest.json`;
+- `spine intake congress-legislators --snapshot <dir> --dry-run` reported **761 entities, 4,076
+  observations, 4,656 source records and the same 2 `empty_roster` findings** as the committed
+  hand-made seed — identical shape, with real `as_of` values where the seed had `null`.
+- A **second** execution: 6 more observations, all `304`, each referencing the prior artifact;
+  **0 new artifacts, 0 new snapshot directories**, and the manifest's `retrieved_at` untouched.
 
-It stays stopped on purpose: the only asset in this code location stores a fixed byte literal, so
-an hourly tick would accrue 8,760 observations a year about a payload that cannot change. It should
-start when it polls something real.
+### The schedule does run — one of them
+
+**Corrected, twice, and both corrections are kept because the drift is the point.**
+
+`stone_hourly.default_status` is `DefaultScheduleStatus.STOPPED` and the schedule has never once
+fired. This file, `ARCHITECTURE.md` and the root `Tiltfile` once all described it as live; before
+the first correction a repo-wide grep for `default_status` returned **zero hits**, so the stopped
+state was an accident of Dagster's default that nothing in the tree recorded.
+
+It stays stopped **permanently**. Its job materialises `stone_capture_smoke`, whose payload is an
+inline byte literal, so an hourly tick would accrue 8,760 observations a year about bytes that
+cannot change. The earlier note said it "should start when it polls something real" — that condition
+was met by adding a second schedule, not by starting this one.
+
+`congress_legislators_daily` is `DefaultScheduleStatus.RUNNING`, cron `17 11 * * *`,
+`execution_timezone="UTC"`. **Daily and not hourly, from measurements:** upstream changed in 23 of
+8,928 hourly slots over 372 days (0.258%); `raw.githubusercontent.com` answers
+`cache-control: max-age=300`, so sub-five-minute polling asks an edge cache the same question twice.
+Both schedules pass `default_status` explicitly, so the grep now returns a decision per schedule,
+and `tests/test_definitions.py` asserts both — in the object model and in the source text.
+
+### The seam to the spine is a directory, not a call
+
+`congress_legislators_snapshot` writes `<GOVOS_SNAPSHOT_ROOT>/congress-legislators/<id>/` containing
+the bytes and an `intake-manifest.json` in exactly the shape
+`catalyst_spine.infrastructure.intake.snapshot` consumes, then repoints a `current` symlink with
+`os.replace`. **Nothing here calls the spine.** ADR-0013 §5 as amended makes the seam a PUBLISHED
+ARTIFACT that the spine pulls and hash-verifies; the import-linter `independence` contract makes
+anything closer unbuildable in either direction.
+
+`<id>` is a digest over every `(source_key, content_sha256, as_of)` triple, so a day on which
+upstream did not change resolves to the directory that is already there and writes nothing — which
+is what keeps a 0.258%-change-rate source from accruing 1.4MB a day.
 
 ### What is and is not covered by a gate
 
 The smoke asset's payload is an **inline byte literal in the asset**, not a committed fixture file;
 the `fixture://` scheme in the recorded request URL is a label, not a path. No automated test
-*materialises* the asset, but `tests/test_definitions.py` now calls
+*materialises* either Dagster asset, but `tests/test_definitions.py` calls
 `Definitions.validate_loadable`, so the code location failing to import — the PEP 563 failure mode
 documented at the top of `definitions.py` — is a gate rather than something noticed in the UI.
 
-The live sweep is next, and `src/congress_wtf/fetch.py` is the part of it that exists: a conditional,
-content-validating acquirer with a per-host politeness policy, exercised entirely against committed
-fixtures. **Nothing calls it on a timer**, by design — see the section above.
+The live pipeline's logic IS covered end to end, offline: `tests/test_congress_legislators.py`
+drives acquire → store → publish through `httpx.MockTransport` over committed byte-exact prefixes of
+the three real files, and `tests/conftest.py` patches `socket.socket.connect` to raise so the whole
+congress-wtf suite is offline by construction rather than by convention.
+
+The one figure that is NOT checkable from the wheel is the record counts against the full files —
+49 / 3,895 / 539. `test_the_record_counters_reproduce_the_hand_written_seed_manifest` is marked
+`repo_tree` and recomputes all of them, plus every number in the three population-scope sentences,
+from the committed seed bytes and compares them to the hand-written seed manifest.
 
 Bronze, iron and silver are **named and not built**: `bronze` and `silver` exist here only as enum
 members in `src/congress_wtf/layers.py`, every other mention being prose. Iron cannot be quietly
