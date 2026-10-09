@@ -38,8 +38,29 @@ import pytest
 
 pytestmark = pytest.mark.repo_tree
 
+#: THE ROOT THIS LINTER GOVERNS — `packages/govos/`, NOT the catalyst-data repo root.
+#:
+#: Scoped deliberately. gov-os merged into catalyst-data on 2026-10-09, and
+#: `test_every_directory_is_classified` requires EVERY directory under this root to carry a
+#: registry entry. catalyst-data has ~122 further git-tracked directories that nobody has
+#: classified yet, and inventing 122 descriptions for code the author has not read is exactly
+#: the guess this registry exists to prevent. So the linter governs govos today and expands
+#: outward one subsection at a time.
+#:
+#: `parents[3]` landed on the right directory BY ACCIDENT of the move: it used to mean the
+#: gov-os repo root and now means the govos subtree root. The assertion below makes that
+#: explicit, so relocating this file fails loudly here instead of silently re-scoping the
+#: whole linter to a tree it was never meant to walk.
 REPO = Path(__file__).resolve().parents[3]
 REGISTRY_PATH = REPO / "docs" / "components.toml"
+
+if not (REPO / "docs" / "components.toml").is_file() or REPO.name != "govos":
+    raise RuntimeError(
+        f"the documentation linter resolved its root to {REPO}, which is not the govos "
+        f"subtree. REPO is computed by directory depth, so moving this file silently "
+        f"re-points it. Fix the depth, or re-scope the linter deliberately and update "
+        f"this check with it."
+    )
 
 #: Directory names never walked, whoever owns them. Build output, tool caches, VCS.
 #: Separate from the registry's `[excluded]`, which is about PRODUCT trees we chose not to
