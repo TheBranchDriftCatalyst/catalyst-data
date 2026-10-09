@@ -71,6 +71,8 @@ export type FindingItem = components["schemas"]["FindingItem"];
 export type Official = components["schemas"]["Official"];
 export type SourcedOrganizationPage = components["schemas"]["SourcedOrganizationPage"];
 export type OrganizationSummary = components["schemas"]["OrganizationSummary"];
+export type OrganizationDetail = components["schemas"]["OrganizationDetail"];
+export type ReportedMembership = components["schemas"]["ReportedMembership"];
 export type OrganizationEstablishment = OrganizationSummary["establishment"];
 export type EvidenceSummary = components["schemas"]["EvidenceSummary"];
 export type WireCanonicalProvenance = components["schemas"]["CanonicalProvenance"];
@@ -106,5 +108,6 @@ export const OWNED_PATHS = [
   "/v1/seats/{seat_id}",
   "/v1/officials",
   "/v1/organizations",
+  "/v1/organizations/{organization_id}",
   "/v1/findings",
 ] as const satisfies readonly (keyof paths)[];

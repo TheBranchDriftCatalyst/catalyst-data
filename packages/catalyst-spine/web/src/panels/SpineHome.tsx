@@ -34,7 +34,7 @@
  * kind of empty it is.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 
 import type { ModuleHost } from "@gov-os/web-contract";
 
@@ -43,6 +43,7 @@ import {
   type Exclusivity,
   type FindingItem,
   type Official,
+  type OrganizationDetail,
   type OrganizationEstablishment,
   type OrganizationSummary,
   type SeatCardinality,
@@ -55,6 +56,7 @@ import {
 } from "../api/client";
 import {
   readFindings,
+  readOrganization,
   readOrganizations,
   readOfficials,
   readSeats,
@@ -238,6 +240,8 @@ export function SpineHome({ client, host }: { client: SpineClient; host: ModuleH
   const [officials, setOfficials] = useState<Loaded<Page<Official>>>(null);
   const [organizations, setOrganizations] = useState<Loaded<Page<OrganizationSummary>>>(null);
   const [findings, setFindings] = useState<Loaded<Page<FindingItem>>>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [roster, setRoster] = useState<Loaded<OrganizationDetail>>(null);
 
   const load = useCallback(() => {
     let cancelled = false;
@@ -253,6 +257,21 @@ export function SpineHome({ client, host }: { client: SpineClient; host: ModuleH
   }, [client]);
 
   useEffect(load, [load]);
+
+  // The roster is read ON DEMAND rather than with the list: 49 committees would otherwise
+  // mean 49 detail requests for rosters nobody has asked to see.
+  useEffect(() => {
+    if (selected === null) {
+      setRoster(null);
+      return;
+    }
+    let cancelled = false;
+    setRoster(null);
+    void readOrganization(client, selected).then((r) => !cancelled && setRoster(r));
+    return () => {
+      cancelled = true;
+    };
+  }, [client, selected]);
 
   return (
     <section>
@@ -286,7 +305,14 @@ export function SpineHome({ client, host }: { client: SpineClient; host: ModuleH
         result={organizations}
         empty="This dataset contains no organization rows. That is an absence of data, not a finding that no such bodies exist."
       >
-        {(page) => <OrganizationTable page={page} />}
+        {(page) => (
+          <OrganizationTable
+            page={page}
+            selected={selected}
+            onSelect={(id) => setSelected((current) => (current === id ? null : id))}
+            roster={roster}
+          />
+        )}
       </Resulting>
 
       <h3 style={S.h3}>Review queue — oldest outstanding first</h3>
@@ -588,12 +614,23 @@ function OfficialTable({ page }: { page: Page<Official> }) {
   );
 }
 
-function OrganizationTable({ page }: { page: Page<OrganizationSummary> }) {
+function OrganizationTable({
+  page,
+  selected,
+  onSelect,
+  roster,
+}: {
+  page: Page<OrganizationSummary>;
+  selected: string | null;
+  onSelect: (organizationId: string) => void;
+  roster: Loaded<OrganizationDetail>;
+}) {
   return (
     <table style={S.table}>
       <caption style={S.caption}>
-        {page.returned} organization(s). The count is of membership OBSERVATIONS held, not of
-        members — no source retrieved so far states a body&rsquo;s full roster.
+        {page.returned} organization(s). Select one to read the memberships observed for it.
+        The count is of OBSERVATIONS held, not of members — no source retrieved so far states
+        a body&rsquo;s full roster.
       </caption>
       <thead>
         <tr>
@@ -611,28 +648,86 @@ function OrganizationTable({ page }: { page: Page<OrganizationSummary> }) {
       <tbody>
         {page.items.map((organization) => {
           const establishment = establishmentView(organization.establishment);
+          const open = selected === organization.organization_id;
           return (
-            <tr key={organization.organization_id}>
-              <td style={S.td}>
-                {organization.canonical_name}
-                <div style={S.sub}>
-                  <code>{organization.organization_id}</code>
-                </div>
-              </td>
-              <td style={S.td}>
-                <span aria-hidden>{establishment.glyph} </span>
-                {establishment.word}
-                <div style={S.sub}>{establishment.meaning}</div>
-              </td>
-              <td style={S.td}>
-                {organization.observed_member_count}
-                <div style={S.sub}>observed, not the roster size</div>
-              </td>
-            </tr>
+            <Fragment key={organization.organization_id}>
+              <tr>
+                <td style={S.td}>
+                  <button
+                    type="button"
+                    style={S.disclose}
+                    aria-expanded={open}
+                    onClick={() => onSelect(organization.organization_id)}
+                  >
+                    <span aria-hidden>{open ? "\u25be" : "\u25b8"} </span>
+                    {organization.canonical_name}
+                  </button>
+                  <div style={S.sub}>
+                    <code>{organization.organization_id}</code>
+                  </div>
+                </td>
+                <td style={S.td}>
+                  <span aria-hidden>{establishment.glyph} </span>
+                  {establishment.word}
+                  <div style={S.sub}>{establishment.meaning}</div>
+                </td>
+                <td style={S.td}>
+                  {organization.observed_member_count}
+                  <div style={S.sub}>observed, not the roster size</div>
+                </td>
+              </tr>
+              {open ? (
+                <tr>
+                  <td style={S.td} colSpan={3}>
+                    <Roster result={roster} />
+                  </td>
+                </tr>
+              ) : null}
+            </Fragment>
           );
         })}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * The memberships observed for one body. THREE STATES, as everywhere else: reading, a read
+ * that failed, and a read that succeeded with nothing. A spinner that never resolves and an
+ * empty roster are different claims.
+ */
+function Roster({ result }: { result: Loaded<OrganizationDetail> }) {
+  if (result === null) return <p style={S.sub}>Reading the roster\u2026</p>;
+  if (!result.ok) {
+    return (
+      <p style={S.sub}>
+        {"\u2298"} Could not read this roster
+        {result.status === null ? "" : ` (HTTP ${result.status})`}: {result.reason}. Nothing is
+        listed, because an empty list would claim the body has no observed members.
+      </p>
+    );
+  }
+  const detail = result.value.data;
+  if (detail.reported_members.length === 0) {
+    return (
+      <p style={S.sub}>
+        No membership is published for this body. That is an absence of published facts, not a
+        finding that nobody serves on it.
+      </p>
+    );
+  }
+  return (
+    <ul style={S.ul}>
+      {detail.reported_members.map((member) => (
+        <li key={member.fact_id}>
+          {member.person_name}{" "}
+          <span style={S.sub}>
+            reported {member.observed_on} {"\u00b7"} {member.evidence.length} evidence record
+            {member.evidence.length === 1 ? "" : "s"}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -694,6 +789,16 @@ const S: Record<string, React.CSSProperties> = {
   muted: { margin: ".2rem 0 0", color: "#6b6b73", fontSize: ".85rem" },
   error: { margin: ".2rem 0 0", color: "#8a3d2b", fontSize: ".85rem" },
   sub: { color: "#6b6b73", fontSize: ".76rem", marginTop: ".15rem" },
+  disclose: {
+    background: "none",
+    border: "none",
+    padding: 0,
+    font: "inherit",
+    color: "inherit",
+    cursor: "pointer",
+    textAlign: "left" as const,
+    textDecoration: "underline dotted",
+  },
   ul: { margin: ".35rem 0 0", paddingLeft: "1.1rem", fontSize: ".8rem" },
   provenance: {
     background: "#f4f4f6",
