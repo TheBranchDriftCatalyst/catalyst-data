@@ -31,7 +31,14 @@ Everything below is in service of those three.
 ### Current state, not history
 
 **The scope is who holds office now, and when their tenure began.** Not who held it before, and not
-what they did in it — no ended tenures, no voting records, no past proceedings (ADR-0018 §0).
+what they did in it BEFORE we were watching — no ended tenures, no reconstructed voting records, no
+past proceedings (ADR-0018 §0).
+
+**Corrected 2026-10-08, with ADR-0018 §0.** This line used to read "no voting records" flat. That
+was withdrawn in part: CURRENT activity, observed as it happens, is in scope — a vote cast from now
+on is a present fact about an officeholder. What stays out is RECONSTRUCTION: a member's prior
+voting record, ended tenures, past proceedings. Observing and reconstructing are not the same
+operation, and the original line promoted one example into a category.
 
 That is a scope decision, not a schema one: bitemporality stays non-negotiable (ADR-0004), and
 **history accrues forward from first capture — it is never reconstructed.** The same discipline this
