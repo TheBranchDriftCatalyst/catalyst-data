@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "congress-data"
 version = "0.1.0"
 description = "Congress.gov data pipeline — Dagster code location"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "dagster>=1.13",
     "dagster-k8s>=0.29",

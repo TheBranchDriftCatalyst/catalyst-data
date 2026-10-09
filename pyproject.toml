@@ -2,7 +2,7 @@
 name = "catalyst-data-tests"
 version = "0.1.0"
 description = "Test harness for catalyst-data Dagster pipelines"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = []
 
 [project.optional-dependencies]
