@@ -9,10 +9,18 @@ Derivation rules as version-controlled SQL artifacts, loaded with bound paramete
 | `errors.py` | Six distinct refusal types. |
 | `artifacts/` | The `.sql` files themselves. |
 
-**Nothing in the shipping code imports this package yet.** The only callers of `read`, `load`
-and `run` are in `packages/catalyst-spine/tests/test_rule_artifacts.py`; no command or
-publication path reaches them. What follows describes tested mechanisms, not a path
-production traffic currently walks.
+**Two of the three entry points are now on the shipping path; `run` is not.**
+
+| Entry point | Who calls it in production |
+| --- | --- |
+| `read` | `packages/catalyst-spine/src/catalyst_spine/infrastructure/db/migrate.py`'s `register_packaged_rules`, from `spine migrate postgres` — it digests each packaged artifact to register it. |
+| `load` | `packages/catalyst-spine/src/catalyst_spine/application/publication.py`'s `_certify_rule`, before any `derivations` row cites a rule version. |
+| `run` | NOBODY. Only `packages/catalyst-spine/tests/test_rule_artifacts.py`. R1's artifact is a premise fetch that takes the eligible set as a parameter, and publication computes eligibility inside the planner — see that module's docstring. |
+
+So a registered `rule_version` on a derivation means: the file was present, its bytes still
+hash to the digest reviewed at registration, and the version is active. It does NOT mean the
+SQL produced the derivation — the Python reducer did, and the artifact's own header is blunt
+that `rule_version` "certifies PREMISE SELECTION ONLY".
 
 ```mermaid
 flowchart TD

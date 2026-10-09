@@ -121,20 +121,47 @@ validation error or a conflict does not become true on the second try, and a cli
 one is in a loop. The final attempt re-raises rather than retrying, so the loop cannot
 silently exhaust.
 
-## What publication does NOT write, and why
+## The support ledger — what publication writes, and what it used to not write
 
-Stated here as well as in `publication.py`'s docstring, because a reader looking for the
-support ledger needs to find the answer from either direction:
+`derivations` and `derivation_premises` ARE written, as of the fix for the P0 below. They were
+not, and the reason was real at the time: `derivations` carries a composite foreign key onto
+`rule_registry` and nothing anywhere registered a rule (`gov_os-svz`), so writing the ledger
+would have made every publication fail on that key.
 
-- **`derivations` and `derivation_premises`.** They carry a composite foreign key onto
-  `rule_registry` and nothing registers a rule yet (`gov_os-svz`), so writing them would make
-  every publication fail on that key in any database that has not been hand-seeded. No
-  dangling reference results: `fact_versions.explanation` carries the rule, premises and
-  derivation ids as JSONB and nothing points at `derivations`.
+**What the omission cost.** `api/reads.py::evidence_for_facts` resolves `published fact →
+derivation → premise assertions → evidence`, and that is the only chain the schema has —
+`assertion_evidence` links evidence to ASSERTIONS, so no shortcut from a fact to its evidence
+exists. With `derivations` empty every published fact served `evidence: []`: on the dev
+cluster, 346 facts reporting zero evidence over 1,340 live `assertion_evidence` links, and the
+UI rendering each as "0 evidence record(s)". An absence rendering as a finding.
+
+**What closed it.** `infrastructure/db/migrate.py::register_packaged_rules`, called by `spine
+migrate postgres` beside `initialise_dataset`, registers each packaged artifact under the
+digest of its own bytes — so the foreign key is satisfiable on any migrated database.
+`publish()` then diffs the ledger alongside the facts: new paths are inserted, paths the plan
+no longer produces are UPDATEd `eligible = false` (SPEC §7.4 — never deleted), and an unchanged
+recompute writes nothing because a `derivation_id` is a content digest.
+
+**Which record is authoritative.** `derivations` / `derivation_premises` is authoritative for
+what supports a published fact NOW; `fact_versions.explanation` is authoritative for how one
+publication was explained AT THE TIME. The ledger is the only one of the two that can change
+when a premise is retracted — `fact_versions` is append-only — so a reader asking "is this
+still supported" must read the ledger, and a reader asking "what supported publication X" must
+read that publication's explanation. They are written from the same values in the same
+transaction, and a test asserts they agree.
+
+## What publication still does NOT write, and why
+
+Stated here as well as in `publication.py`'s docstring, because a reader looking for one of
+these needs to find the answer from either direction:
+
 - **The R1 rule artifact is not executed.** `r1_publication.v1.sql` takes the eligible
   assertion set as a bound parameter and omits `claim_kind`, so it cannot serve a path where
   eligibility is computed inside the planner. The assertions are read by a reviewed SELECT in
-  `publication.py` instead of by a digested artifact.
+  `publication.py` instead of by a digested artifact. The artifact IS now verified before any
+  derivation cites it (`_certify_rule` → `loader.load`): registered, digest unmoved, active.
+  Verification is a smaller claim than execution and the artifact's own header says how much
+  smaller — a `rule_version` "certifies PREMISE SELECTION ONLY".
 - **Two SPEC §9.4 event types are unreachable** from a published-fact diff —
   `spine.assertion.assessed.v1` and `spine.assertion.conflicted.v1` — and nineteen predicates
   have no event type at all. Both are declared gaps counted on `PublicationOutcome`, not

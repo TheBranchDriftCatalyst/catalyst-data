@@ -38,6 +38,31 @@ export interface ModuleHost {
   fetch: (input: Request) => Promise<Response>;
 
   /**
+   * Open a SAME-ORIGIN websocket on a path the module names.
+   *
+   * A second seam rather than a stretch of the first, because `fetch` cannot carry a
+   * socket: the browser's `WebSocket` constructor takes a URL and nothing else, and in
+   * particular accepts no `Authorization` header. There is no way to compose it with
+   * `ModuleHost.fetch`, so the host supplies the ORIGIN and the module supplies the PATH
+   * — which keeps both of ADR-0015's directions intact. The shell still owns URL space
+   * and never learns a `/v1/` path (`make check` greps for exactly that), and the module
+   * still never hard-codes a host.
+   *
+   * NO TOKEN IS ATTACHED, AND THAT IS A DECISION RATHER THAN AN OVERSIGHT. SPEC §15
+   * forbids embedding the admin token in frontend assets, and a query parameter is worse
+   * than an asset: it lands in proxy logs and in `Referer`. The token exists to gate
+   * MUTATIONS; the canonical reads this socket belongs to are ungated, exactly as their
+   * HTTP counterparts are. A stream that needed authentication would need a different
+   * mechanism — a short-lived ticket minted over `fetch` — and would be a different
+   * change.
+   *
+   * The returned socket is the caller's to close. A module that opens one in an effect
+   * must close it in the teardown, or a long-lived tab accumulates sockets the same way
+   * `host.ts` describes a `setTimeout` pair accumulating timers.
+   */
+  socket: (path: string) => WebSocket;
+
+  /**
    * SERVER-REPORTED, never build-time. Drives the permanent SYNTHETIC DEMO DATA banner
    * (SPEC §13.3). A build-time flag would let a production bundle claim it was demo data or
    * — far worse — let a demo deployment render as real.

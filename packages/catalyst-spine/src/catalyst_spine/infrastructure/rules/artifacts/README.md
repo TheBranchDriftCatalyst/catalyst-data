@@ -7,8 +7,11 @@ and accepts the entry whose decomposed name equals the requested `(rule_id, rule
 refuse a file the loader already found.
 
 Current: `r1_publication.v1.sql` — the only artifact here, and the only entry in the test suite's
-`DECLARED_PARAMETERS` table. Nothing in the shipped code path runs it yet: `loader.run` is called
-only from the integration tests, and no command writes a `derivations` row.
+`DECLARED_PARAMETERS` table. Nothing in the shipped code path RUNS it: `loader.run` is called only
+from the integration tests. It is however LOADED on the publication path —
+`application/publication.py::_certify_rule` calls `loader.load` before writing any `derivations`
+row, so the registry row, the digest and the active flag are all checked against the rule every
+derivation cites.
 
 ## Adding a rule
 
@@ -22,12 +25,32 @@ only from the integration tests, and no command writes a `derivations` row.
 2. Use **named bind parameters only** — no interpolation of any kind — and `--` line comments
    only: the comment-stripping guard in the test suite asserts the file contains no `/* … */`, because a block
    comment would make its body/comment split silently wrong.
-3. Register it: a `rule_registry` row carrying the file's SHA-256. `shasum -a 256` on the file is
-   authoritative, because the digest is taken over the file's BYTES rather than decoded text.
-   **No command writes or activates that row today** — `CommandKind.ACTIVATE_CONFIGURATION` is
-   declared with no handler, and nothing outside the tests inserts into `rule_registry`, so
-   SPEC §3.4's "activate it through a reviewed configuration command" is the intention here, not
-   yet a code path. What the table does enforce is real: a non-empty note, an activation
+3. Nothing to do — registration is automatic, and this step used to be the gap that broke the
+   product. `spine migrate postgres` calls `infrastructure/db/migrate.py::register_packaged_rules`,
+   which enumerates THIS DIRECTORY and registers each artifact under the SHA-256 of its own bytes,
+   active. `shasum -a 256` on the file is authoritative, because the digest is taken over the
+   file's BYTES rather than decoded text, so an operator can reproduce the registered value with a
+   standard tool.
+
+   It lives in the migrate command and not in a migration for the reason `initialise_dataset`
+   gives: a migration must not depend on a value a later edit can change, and both inputs here are
+   such values — `dataset_id` is runtime configuration and the digest comes from a file in the
+   wheel.
+
+   **Create if absent, never modify.** An existing row whose digest has MOVED is a refusal, not an
+   update (`errors.DIGEST_MISMATCH`: re-register under a NEW `rule_version`), and an existing row
+   that is INACTIVE is a refusal too — re-activating it would let a deploy quietly undo a review.
+   Shipping two versions of one `rule_id` is also refused, because nothing here may decide which
+   is active; that decision is still SPEC §3.4's reviewed configuration command, and
+   `CommandKind.ACTIVATE_CONFIGURATION` still has no handler (`gov_os-svz`).
+
+   **The history, because it explains a P0.** For the whole life of this table nothing inserted a
+   row. `derivations` carries a composite FK onto it, so publication could not write the SPEC §5.5
+   support ledger; `evidence_for_facts` walks `fact → derivation → premise assertions → evidence`,
+   so with no derivations every published fact served an empty evidence list — 346 facts on the
+   dev cluster reporting zero evidence over 1,340 live `assertion_evidence` links.
+
+   What the table enforces is real: a non-empty note, an activation
    timestamp on any active row, at most one active version per rule (a partial unique index), and
    a trigger freezing `(dataset_id, rule_id, rule_version, artifact_digest, registered_at)` so
    nobody can edit an artifact and then edit the number it is checked against. A derivation
