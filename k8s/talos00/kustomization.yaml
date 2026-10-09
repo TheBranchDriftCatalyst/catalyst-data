@@ -47,6 +47,9 @@ resources:
   # PVCs stay in base, scaled to 0 by the replicas block above, as the rollback.
   - cnpg-postgres-knowledge.yaml
   - cnpg-dagster-postgres.yaml
+  # TEMPORARY — proves Argo CD honours Prune=false for a resource removed from git,
+  # before the two clusters above rely on it. Removed in the next commit. See the file.
+  - argocd-prune-canary.yaml
   # Secrets (consumed by base deployments — ExternalSecrets fed by 1Password
   # via ESO ClusterSecretStore. Local overlay generates equivalents from a
   # gitignored .env file.)
