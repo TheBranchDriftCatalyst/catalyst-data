@@ -1,7 +1,0 @@
-{
-  "database": "dolt",
-  "backend": "dolt",
-  "dolt_mode": "embedded",
-  "dolt_database": "gov_os",
-  "project_id": "0793f38b-b19e-4157-ad2b-748e7124c6c0"
-}
