@@ -1,0 +1,93 @@
+---
+# PostgreSQL for the spine, via the cluster's Crossplane composite rather than a
+# hand-written CNPG Cluster + ObjectStore + ScheduledBackup + ExternalSecret.
+# XRD: talos-homelab/infrastructure/base/catalyst-cnpg-appdb/
+#
+# This is the AUTHORITATIVE store (ADR-0001). Everything else in gov-os is
+# reconstructible from it: the Neo4j projection is disposable by design, and the stone
+# layer is content-addressed and re-fetchable. This cluster is the only thing here
+# whose loss is permanent, which is why it goes through the claim that refuses to let
+# backup be omitted.
+#
+# EVERY SERVER-SIDE-DEFAULTED FIELD IS WRITTEN OUT EXPLICITLY, and that is not
+# verbosity. ADR-0006 §1: the XRD defaults `instances`, `storageSize`, `storageClass`,
+# `retentionPolicy`, `encoding`, `localeCollate`, `localeCType` and the resource
+# requests. Omit any one and the live object differs from git, so the ArgoCD
+# Application reports OutOfSync forever with no failing resource to point at. Three
+# sister apps do this for exactly that reason.
+#
+# DELIBERATELY OMITTED, and safe to omit because the composition patches them with
+# `policy: {fromFieldPath: Optional}` — an unset field is skipped, not defaulted:
+#   credentialsSecret  unset so CNPG mints `spine-postgres-app` with a random password
+#                      (ADR-0006 §5). This is what replaces the pattern catalyst-data
+#                      is still unwinding — plaintext passwords committed to git in
+#                      every consumer Deployment. kustomization.yaml wires the spine
+#                      to it by secretKeyRef.
+#   imageName          the default operand image is correct; nothing here needs pgvector
+#   parameters         no postgresql.conf overrides yet
+#   resources.limitsMemory  no default, and CNPG sizing is driven by the request
+apiVersion: db.catalyst.io/v1alpha1
+kind: CatalystCNPGAppDB
+metadata:
+  name: spine-postgres
+  namespace: gov-os
+  labels:
+    app.kubernetes.io/name: spine-postgres
+    app.kubernetes.io/part-of: gov-os
+spec:
+  database: spine
+  owner: spine
+
+  # THREE — the XRD default, left explicit. Do not "optimise" this to 1.
+  # local-path is WaitForFirstConsumer, so each PV pins to the node that first mounts
+  # it; a single instance is stranded by one node loss with no copy anywhere else.
+  # Three instances plus CNPG's default pod anti-affinity means three copies on three
+  # nodes and a lost node becomes a promotion rather than a restore. ADR-0006 §2
+  # accepts an emptied *graph* on node loss because the projection is rebuildable —
+  # that argument does not extend to the authoritative store.
+  instances: 3
+
+  # 5Gi is the XRD default and is generous here: the MVP seed is 232 source node
+  # occurrences and 166 arrows (docs/grounding/). The growth is in append-only history
+  # — evidence records, assertions, fact versions — not in entity count.
+  storageSize: 64Gi
+  # local-path = the node's NVMe. Postgres never goes on NFS in this cluster: every
+  # commit is a WAL fsync, which on NFS is a network round trip to the Synology.
+  # Durability comes from streaming replication plus barman backups.
+  storageClass: local-path
+
+  encoding: UTF8
+  # C/C, PERMANENTLY. initdb runs exactly once, so the collation this database is
+  # created with is the collation it keeps forever — editing these fields later does
+  # nothing to an existing cluster.
+  #
+  # This is the available choice, not merely the preferred one: the claim exposes no
+  # `localeProvider` or `icuLocale`, so ICU is not reachable through it at all.
+  # Locale-correct ordering is therefore handled in the APPLICATION — NFKD + casefold
+  # search keys server-side, Intl.Collator in the UI — which also matches
+  # compose.yaml and k8s/base, so dev and prod sort identically (ADR-0006 §1).
+  # catalyst-data had to pin en_US.utf8 retroactively (commit ee0695e); C is byte-order
+  # and immune to the glibc-collation-version class of failure entirely.
+  localeCollate: C
+  localeCType: C
+
+  retentionPolicy: "30d"
+
+  # 03:20:00 — six-field cron (sec min hour dom mon dow). REQUIRED with no default,
+  # deliberately: the fleet is staggered across 02:00–04:30 so fourteen databases do
+  # not all stream to one MinIO in the same minute, and a default would quietly
+  # collapse that stagger.
+  #
+  # 03:20 is free. Occupied at the time of writing, from the actual manifests:
+  #   02:00 forgejo + dagster(†)   02:10 postgres-knowledge   02:15 authentik
+  #   02:30 crowdsec              02:45 linkwarden           03:00 homeassistant(†)
+  #   03:05 arr                   03:10 bookorbit            03:15 plausible
+  #   03:30 zipline               03:35 litellm              03:45 boomtime(†)
+  #   04:00 books + manyfold(†)   04:15 guacamole(†)         04:30 bt-radar
+  # († = a slot already carrying a known collision, per talos-homelab TALOS-2neg.)
+  # Also free if this one is ever taken: 02:05, 02:20, 02:35, 02:50, 03:50, 04:05.
+  backupSchedule: "0 20 3 * * *"
+
+  resources:
+    requestsCpu: 50m
+    requestsMemory: 4Gi

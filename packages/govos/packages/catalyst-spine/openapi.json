@@ -1,0 +1,4143 @@
+{
+  "components": {
+    "schemas": {
+      "CanonicalProvenance": {
+        "description": "Where an authoritative read came from, and as of when.\n\nDELIBERATELY CARRIES NO PROJECTION FIELDS. A canonical read's freshness is not a\nfunction of graph lag, and a `projection_revision` here would invite exactly the\nmerge SPEC \u00a713.1 prohibits: \"Never silently mix old graph edges with current\nPostgreSQL leadership fields into a supposedly single-revision result.\" Graph lag is\nanswered at `/v1/projection-status`, separately, by the shell.\n\n`authoritative_revision` and `dataset_epoch` are NULLABLE because an uninitialised\ndatabase has neither. A null revision means \"no `dataset_state` row was read\", which\nis a different statement from \"revision 0\" and must not render as one.",
+        "properties": {
+          "authoritative_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PostgreSQL's committed revision. Null when no dataset_state row exists.",
+            "title": "Authoritative Revision"
+          },
+          "dataset_epoch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UUID identifying this dataset incarnation. Null when uninitialised.",
+            "title": "Dataset Epoch"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "effective_on": {
+            "description": "The SERVER-CAPTURED date every temporal filter in this response was evaluated against. SPEC \u00a76.3 requires this rather than a stored `is_current` bit, 'which becomes wrong when a date boundary passes'.",
+            "format": "date",
+            "title": "Effective On",
+            "type": "string"
+          },
+          "store": {
+            "const": "canonical",
+            "description": "Always 'canonical'. PostgreSQL answered this read (ADR-0001).",
+            "title": "Store",
+            "type": "string"
+          }
+        },
+        "required": [
+          "store",
+          "dataset_id",
+          "dataset_epoch",
+          "authoritative_revision",
+          "effective_on"
+        ],
+        "title": "CanonicalProvenance",
+        "type": "object"
+      },
+      "Capacity": {
+        "description": "In what capacity a person occupies a seat.\n\nSPEC \u00a73.3: \"Acting service, substantive service, and delegated performance are\nnot silently collapsed.\" This enum is why they cannot be. An acting official is\nnot the officeholder, and `DELEGATED_PERFORMANCE` \u2014 someone performing the\nduties without holding the office at all \u2014 is a third thing again, common in\nthe executive branch and routinely rendered as the second.\n\nOccupancy exclusivity (ADR-0016 \u00a73) applies to `SUBSTANTIVE` occupancy. A\nsubstantive occupant and an acting one overlapping is not a conflict; two\nsubstantive occupants of a cardinality-1 seat is.",
+        "enum": [
+          "substantive",
+          "acting",
+          "delegated_performance",
+          "unknown"
+        ],
+        "title": "Capacity",
+        "type": "string"
+      },
+      "ChangeEntry": {
+        "description": "One event, WITH how it follows its predecessor.\n\nThe pairing is the design. A bare list of events lets a renderer draw a tidy sequence\nout of a discontinuous one; an event that arrives carrying its own continuity cannot be\ndrawn without the renderer having been handed the answer to \"did I miss anything?\".\nSame mechanism as `Sourced<T, P>`: the thing a reader must not forget travels with the\nthing they came for.",
+        "properties": {
+          "continuity": {
+            "discriminator": {
+              "mapping": {
+                "contiguous": "#/components/schemas/ContinuityContiguous",
+                "revisions_without_events": "#/components/schemas/ContinuityRevisionsWithoutEvents",
+                "undelivered": "#/components/schemas/ContinuityUndelivered"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ContinuityContiguous"
+              },
+              {
+                "$ref": "#/components/schemas/ContinuityRevisionsWithoutEvents"
+              },
+              {
+                "$ref": "#/components/schemas/ContinuityUndelivered"
+              }
+            ],
+            "title": "Continuity"
+          },
+          "event": {
+            "$ref": "#/components/schemas/ChangeEvent"
+          }
+        },
+        "required": [
+          "event",
+          "continuity"
+        ],
+        "title": "ChangeEntry",
+        "type": "object"
+      },
+      "ChangeEvent": {
+        "description": "One row of `domain_events`, read. Never written by this surface.\n\n`created_at` is the DATABASE's timestamp and is informational: every event in one\ntransaction shares it, so it cannot order the feed. The order is `position`, always\n(SPEC \u00a79.4).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "description": "`spine.<noun>.<verb>.v<N>`, enforced by a CHECK constraint on the table. A string rather than an enum for the same reason as `predicate`: the feed is append-only and must stay readable across vocabulary changes.",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "payload": {
+            "discriminator": {
+              "mapping": {
+                "published_fact_change": "#/components/schemas/PublishedFactChange",
+                "unrecognised": "#/components/schemas/UnrecognisedChange"
+              },
+              "propertyName": "shape"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublishedFactChange"
+              },
+              {
+                "$ref": "#/components/schemas/UnrecognisedChange"
+              }
+            ],
+            "title": "Payload"
+          },
+          "position": {
+            "$ref": "#/components/schemas/FeedPosition"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CloudEvents `subject` \u2014 the published PROPOSITION's `fact_id`, not the person. A person may be the subject of twenty facts this event did not touch.",
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "event_id",
+          "position",
+          "event_type",
+          "subject",
+          "created_at",
+          "payload"
+        ],
+        "title": "ChangeEvent",
+        "type": "object"
+      },
+      "ChangePage": {
+        "description": "One page of the change stream, OLDEST FIRST \u2014 the feed's own order.\n\nAscending, always. The feed is a stream and a consumer follows it forward from a\ncursor; a newest-first page would also make `ContinuityRevisionsWithoutEvents`\nunprovable for its last item, whose predecessor lies outside the page. A reader who\nwants recent activity opens the stream with a backfill window, which starts the socket\nat a position whose predecessor IS known.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque. Null means this is the last page. Binds the dataset epoch.",
+            "title": "Next Cursor"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          },
+          "window": {
+            "$ref": "#/components/schemas/ChangeWindow"
+          }
+        },
+        "required": [
+          "returned",
+          "limit",
+          "next_cursor",
+          "items",
+          "window"
+        ],
+        "title": "ChangePage",
+        "type": "object"
+      },
+      "ChangeStreamFrame": {
+        "discriminator": {
+          "mapping": {
+            "change": "#/components/schemas/StreamChange",
+            "heartbeat": "#/components/schemas/StreamHeartbeat",
+            "stream_closed": "#/components/schemas/StreamClosed",
+            "stream_opened": "#/components/schemas/StreamOpened"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/StreamOpened"
+          },
+          {
+            "$ref": "#/components/schemas/StreamChange"
+          },
+          {
+            "$ref": "#/components/schemas/StreamHeartbeat"
+          },
+          {
+            "$ref": "#/components/schemas/StreamClosed"
+          }
+        ]
+      },
+      "ChangeWindow": {
+        "description": "WHICH SLICE OF THE FEED this page covers, stated rather than inferred.\n\n`GET /v1/changes` can prove completeness over its own window: one contiguous keyset\nread, ordered by the feed's own key, with no filter that could drop a row. `after` and\n`through` are the bounds of that proof. What the endpoint CANNOT prove is that nothing\nhas been appended since, which is why the claim is scoped to a window and the current\nhead is reported separately in the provenance.",
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exclusive lower bound. Null means this page starts at the beginning of the feed for this epoch."
+          },
+          "revisions_without_events": {
+            "description": "Committed revisions inside this window that announced nothing. Reported at page level as well as per entry so the accounted silence is visible without walking every item \u2014 it is routinely most of the range.",
+            "minimum": 0.0,
+            "title": "Revisions Without Events",
+            "type": "integer"
+          },
+          "through": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Inclusive upper bound \u2014 the last position on this page. Null when empty."
+          }
+        },
+        "required": [
+          "after",
+          "through",
+          "revisions_without_events"
+        ],
+        "title": "ChangeWindow",
+        "type": "object"
+      },
+      "ConfigurationFingerprintRecorded": {
+        "description": "`dataset_state.configuration_digest`, with the revision it belongs to.\n\n`configuration_revision` is separate from the authoritative revision on purpose: it\n\"changes only when control configuration changes, so an ontology activation does not\nlook like a domain mutation to the change feed\".",
+        "properties": {
+          "configuration_digest": {
+            "title": "Configuration Digest",
+            "type": "string"
+          },
+          "configuration_revision": {
+            "minimum": 0.0,
+            "title": "Configuration Revision",
+            "type": "integer"
+          },
+          "state": {
+            "const": "recorded",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "configuration_digest",
+          "configuration_revision"
+        ],
+        "title": "ConfigurationFingerprintRecorded",
+        "type": "object"
+      },
+      "ConfigurationFingerprintUnavailable": {
+        "description": "No digest to report, and WHY. Not an empty string rendered as a digest.",
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "const": "unavailable",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ],
+        "title": "ConfigurationFingerprintUnavailable",
+        "type": "object"
+      },
+      "Containment": {
+        "description": "Whether an extent covers a day: THREE-valued, and that is the whole point.\n\nA boolean `contains()` was the first version of this and it was wrong in exactly\nthe way ADR-0009 warns about. For an interval whose end is `END_UNKNOWN`, a day\nafter the start is not covered and not uncovered \u2014 it is UNDETERMINED, and a\nboolean has to pick one. Picking `True` publishes a tenure nobody established;\npicking `False` erases one that may be real.\n\nSo the collapse the openness discriminators prevent in STORAGE was being\nreintroduced by the query. Found while writing the intersection property test:\n`intersect` can produce an `ENDED_DATE_UNRECORDED` result that a boolean\n`contains()` reported as covering days NEITHER input covered.\n\nOnly `YES` may support a published fact. `UNKNOWN` belongs in a review queue.",
+        "enum": [
+          "yes",
+          "no",
+          "unknown"
+        ],
+        "title": "Containment",
+        "type": "string"
+      },
+      "ContentByteDigests": {
+        "description": "`evidence_records.content_sha256` \u2014 are these the bytes the manifest declared?\n\nComputed at INTAKE, where `infrastructure/intake/snapshot.py` recomputes the digest\nfrom the bytes on disk and refuses a mismatch. Nothing recomputes it afterwards, which\nis what `recomputed_at_read` records: this endpoint reports what is stored.\n\nThe column is NULLABLE, so the counts are reported as two numbers rather than one.\n\"Every evidence record carries a digest\" and \"most of them do\" are different states of\nthe ledger and an operator needs to be able to tell which one holds.",
+        "properties": {
+          "algorithm": {
+            "const": "sha256",
+            "default": "sha256",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "evidence_records": {
+            "minimum": 0.0,
+            "title": "Evidence Records",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "content_sha256",
+            "title": "Kind",
+            "type": "string"
+          },
+          "recomputed_at_read": {
+            "const": false,
+            "default": false,
+            "description": "Always false. The spine stores an `artifact_ref` and does not resolve it (ADR-0013 \u00a75b), so the bytes are not re-fetched and the digest is not re-verified here. A true value would claim a check that did not happen.",
+            "title": "Recomputed At Read",
+            "type": "boolean"
+          },
+          "with_digest": {
+            "minimum": 0.0,
+            "title": "With Digest",
+            "type": "integer"
+          },
+          "without_digest": {
+            "minimum": 0.0,
+            "title": "Without Digest",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "algorithm",
+          "evidence_records",
+          "with_digest",
+          "without_digest",
+          "recomputed_at_read"
+        ],
+        "title": "ContentByteDigests",
+        "type": "object"
+      },
+      "ContentDerivedIdKind": {
+        "description": "One of the content-derived identifier families minted by `domain/fact_identity.py`.",
+        "properties": {
+          "permanence": {
+            "$ref": "#/components/schemas/ContentIdPermanence"
+          },
+          "segment": {
+            "description": "The URN type segment, e.g. `fact`.",
+            "title": "Segment",
+            "type": "string"
+          },
+          "urn_prefix": {
+            "description": "What an identifier of this kind starts with, up to the digest.",
+            "title": "Urn Prefix",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment",
+          "urn_prefix",
+          "permanence"
+        ],
+        "title": "ContentDerivedIdKind",
+        "type": "object"
+      },
+      "ContentDerivedIdentity": {
+        "description": "The content-derived ids \u2014 IDENTITY, NOT INTEGRITY. The distinction is the point.\n\nSPEC \u00a77.2: \"A fact's identity covers dataset, subject, predicate, object/literal,\nqualifiers, and temporal extent. ... Run timestamps are provenance, not semantic\nidentity.\" So the same proposition asserted twice, by two sources, a year apart, gets\nthe SAME `fact_id` \u2014 which is what makes `published_facts`' one-pointer-per-fact\nmeaningful, and is also why a matching id is not evidence that any bytes are intact.\n\n`establishes_integrity` is a required `false` for that reason. Rendered beside\n`content_sha256` in a generic \"hash\" column, these would read as the same kind of\nassurance, and they are opposites: one says \"this is the same claim\", the other says\n\"these are the same bytes\".",
+        "properties": {
+          "algorithm": {
+            "const": "sha256",
+            "default": "sha256",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "establishes_integrity": {
+            "const": false,
+            "default": false,
+            "description": "Always false. A content-derived id answers 'is this the same proposition?' and says nothing about whether any retrieved bytes are what they claimed.",
+            "title": "Establishes Integrity",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "content_derived_id",
+            "title": "Kind",
+            "type": "string"
+          },
+          "kinds": {
+            "description": "Every segment `domain/fact_identity.CONTENT_ID_SEGMENTS` names.",
+            "items": {
+              "$ref": "#/components/schemas/ContentDerivedIdKind"
+            },
+            "minItems": 1,
+            "title": "Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "algorithm",
+          "kinds",
+          "establishes_integrity"
+        ],
+        "title": "ContentDerivedIdentity",
+        "type": "object"
+      },
+      "ContentIdPermanence": {
+        "description": "Whether an identifier is a permanent promise or a recomputable surrogate.",
+        "enum": [
+          "permanent",
+          "recomputable"
+        ],
+        "title": "ContentIdPermanence",
+        "type": "string"
+      },
+      "ContinuityContiguous": {
+        "description": "Nothing sits between the previously delivered position and this one.",
+        "properties": {
+          "status": {
+            "const": "contiguous",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ContinuityContiguous",
+        "type": "object"
+      },
+      "ContinuityRevisionsWithoutEvents": {
+        "description": "The revision jumped, and the skipped revisions announced NOTHING.\n\nThis is a provable statement rather than a guess, and it is worth saying why. A\nrevision is allocated as `current + 1` inside the transaction that holds\n`SELECT ... FOR UPDATE` on `dataset_state` (SPEC \u00a79.2), so revision numbers are\ncontiguous and commit order equals revision order \u2014 a rolled-back command advances\nnothing. A reader that sees revision 351 is therefore guaranteed that 349 and 350\nhave committed, and a contiguous keyset read that returns no row for them has\nestablished that they emitted no event.\n\nWHY THAT IS THE EXPECTED CASE AND NOT AN ALARM: `EVENT_TYPE_BY_PREDICATE` maps\neighteen of the twenty-two predicates to `None`, and ADR-0014 Decision 5 is explicit\nthat a per-member recorded position must NOT emit one \u2014 \"~300k rows a year that change\nno published state is a feed nobody wants\" (PRODUCT.md, Stage 3). So most committed\nrevisions are silent by design, and rendering that silence as data loss would make the\nstream cry wolf until nobody reads it.",
+        "properties": {
+          "count": {
+            "description": "Committed revisions in the gap that announced nothing.",
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_revision": {
+            "description": "First revision in the gap, inclusive.",
+            "minimum": 1.0,
+            "title": "From Revision",
+            "type": "integer"
+          },
+          "status": {
+            "const": "revisions_without_events",
+            "title": "Status",
+            "type": "string"
+          },
+          "to_revision": {
+            "description": "Last revision in the gap, inclusive.",
+            "minimum": 1.0,
+            "title": "To Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "from_revision",
+          "to_revision",
+          "count"
+        ],
+        "title": "ContinuityRevisionsWithoutEvents",
+        "type": "object"
+      },
+      "ContinuityUndelivered": {
+        "description": "SOMETHING WAS MISSED, and this stream cannot say what.\n\nDistinct from `revisions_without_events` because the claims differ: that one accounts\nfor the interval, this one does not. `reason` is REQUIRED, for the same purpose as\n`ExclusivityNotEvaluated.note` \u2014 a state a reader cannot act on is not served without\nthe sentence that makes it actionable.\n\nOn a stream frame this value is STICKY: it turns the socket's completeness to\n`incomplete` for the rest of its life, because a hole cannot be un-made by the\narrival of later events.",
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/FeedPosition",
+            "description": "The last position this stream did deliver."
+          },
+          "reason": {
+            "description": "Why the interval cannot be accounted for. Required.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "const": "undelivered",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "after",
+          "reason"
+        ],
+        "title": "ContinuityUndelivered",
+        "type": "object"
+      },
+      "DigestInventory": {
+        "description": "The four digest families, each in its OWN SHAPE under its own name.\n\nNot a list. A list would have to be `{kind, value}`-shaped, and the moment the four\nshare a shape a renderer can put them in one column headed \"hash\" \u2014 which is the\ncollapse this model exists to prevent, because the four answer different questions and\nthree of them are not integrity claims about the same thing.",
+        "properties": {
+          "content_bytes": {
+            "$ref": "#/components/schemas/ContentByteDigests"
+          },
+          "content_derived_ids": {
+            "$ref": "#/components/schemas/ContentDerivedIdentity"
+          },
+          "rule_artifacts": {
+            "$ref": "#/components/schemas/RuleArtifactDigests"
+          },
+          "state_fingerprints": {
+            "$ref": "#/components/schemas/StateFingerprints"
+          }
+        },
+        "required": [
+          "content_bytes",
+          "rule_artifacts",
+          "content_derived_ids",
+          "state_fingerprints"
+        ],
+        "title": "DigestInventory",
+        "type": "object"
+      },
+      "EndOpenness": {
+        "description": "ADR-0009: why `valid_to` is null, when it is.\n\nThe general principle, stated once in ADR-0009 and instantiated three times:\n**when a value can be absent, the absence carries its own discriminator saying\nwhy.** A bare nullable `valid_to` collapses three epistemic states that a rule\nmust treat differently, so the rule would have to guess.\n\nOnly `CONTINUES` may support a current tenure. `END_UNKNOWN` supporting one is\n\"unknown is not vacancy\" inverted \u2014 it would publish a current officeholder on\nthe strength of not having looked.",
+        "enum": [
+          "continues",
+          "end_unknown",
+          "ended_date_unrecorded"
+        ],
+        "title": "EndOpenness",
+        "type": "string"
+      },
+      "EvidenceLinked": {
+        "description": "Evidence resolved through `fact \u2192 derivation \u2192 premise assertions \u2192 evidence`.\n\n`records` is NON-EMPTY by constraint (`min_length=1`), which is what makes the collapse\nthis union exists to prevent unrepresentable rather than merely discouraged: there is no\nway to spell \"linked, with nothing in it\".",
+        "properties": {
+          "records": {
+            "description": "Distinct evidence records. Two eligible derivations sharing a premise contribute one record, not two \u2014 repetition of one source is not independent corroboration (SPEC \u00a75.5).",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceSummary"
+            },
+            "minItems": 1,
+            "title": "Records",
+            "type": "array"
+          },
+          "resolution": {
+            "const": "linked",
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "records"
+        ],
+        "title": "EvidenceLinked",
+        "type": "object"
+      },
+      "EvidenceNoneLinked": {
+        "description": "The chain resolved, and no evidence record is linked to any premise.\n\nAn answer, and a weak claim: this fact has eligible support, and that support cites no\nretrieved source. `reason` is REQUIRED for the same purpose as\n`ExclusivityNotEvaluated.note` \u2014 a state a reader cannot act on is not served without the\nsentence that makes it actionable.",
+        "properties": {
+          "reason": {
+            "description": "Why the chain resolved to nothing. Required in this state.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolution": {
+            "const": "none_linked",
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "reason"
+        ],
+        "title": "EvidenceNoneLinked",
+        "type": "object"
+      },
+      "EvidenceSummary": {
+        "description": "Compact provenance for one evidence record. SPEC \u00a75.1.\n\n`source_url` is an UPSTREAM locator and is allowed here; ADR-0005's prohibition is on\npersisting a URL derived from our own URN. No credential, connection string or\nsettings value is ever included \u2014 `artifact_ref` is a content address\n(`eco://sha256/<hex>`) and is NOT resolved, which is what keeps the spine runnable\nwith no object store (ADR-0013 \u00a75b).",
+        "properties": {
+          "artifact_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Ref"
+          },
+          "artifact_resolved": {
+            "const": false,
+            "default": false,
+            "description": "Always false. The spine stores an artifact ref and does not resolve it; a true value here would claim a verification that did not happen.",
+            "title": "Artifact Resolved",
+            "type": "boolean"
+          },
+          "content_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Sha256"
+          },
+          "evidence_id": {
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "source_kind": {
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "source_system_id": {
+            "title": "Source System Id",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "source_system_id",
+          "source_kind",
+          "source_url",
+          "retrieved_at",
+          "excerpt",
+          "content_sha256",
+          "artifact_ref",
+          "artifact_resolved"
+        ],
+        "title": "EvidenceSummary",
+        "type": "object"
+      },
+      "EvidenceUnresolvable": {
+        "description": "NOBODY COULD LOOK. The support ledger does not resolve, so evidence is UNKNOWN.\n\nNot an error and not an absence of evidence \u2014 an absent answer. A consumer that renders\nthis as \"0 evidence records\" has made the exact mistake this union exists to prevent, and\nthe field is named `resolution` rather than `count` so that the mistake requires ignoring\na value rather than merely failing to read one.",
+        "properties": {
+          "reason": {
+            "description": "Why the chain could not be walked. Required in this state.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolution": {
+            "const": "unresolvable",
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "reason"
+        ],
+        "title": "EvidenceUnresolvable",
+        "type": "object"
+      },
+      "ExclusivityEnforcedByApplication": {
+        "description": "Checked by the application under the dataset lock, because the database cannot.",
+        "properties": {
+          "state": {
+            "const": "enforced_by_application",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "ExclusivityEnforcedByApplication",
+        "type": "object"
+      },
+      "ExclusivityEnforcedByDatabase": {
+        "description": "A `published_tenures` row exists and the partial exclusion constraint covers it.\n\nThe strongest state, and the only one PostgreSQL itself guarantees.",
+        "properties": {
+          "state": {
+            "const": "enforced_by_database",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "ExclusivityEnforcedByDatabase",
+        "type": "object"
+      },
+      "ExclusivityNotEvaluated": {
+        "description": "NOBODY LOOKED. Not an error and not a conflict \u2014 an absent assurance.\n\n`note` is REQUIRED, mirroring the database's own\n`an_unevaluated_exclusivity_states_why` biconditional: `not_evaluated` with no reason\nis the state a reader cannot act on. A consumer that renders this the same as\n`enforced_by_database` has made the exact mistake the three-valued enum exists to\nprevent.",
+        "properties": {
+          "note": {
+            "description": "Why nobody could check. Required in this state.",
+            "title": "Note",
+            "type": "string"
+          },
+          "state": {
+            "const": "not_evaluated",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "note"
+        ],
+        "title": "ExclusivityNotEvaluated",
+        "type": "object"
+      },
+      "FeedPosition": {
+        "description": "Where an event sits in the feed: `(revision, event_index)` within ONE epoch.\n\nTwo components, never one sequence. SPEC \u00a79.4 orders the public feed by\n`(dataset_epoch, revision, event_index)`, and POSTGRES_PROJECTION.md \u00a72 forbids\ncomparing revisions from unrelated epochs as though they were a single timeline \u2014 so\nthe epoch is a property of the STREAM (it is bound into every cursor and reported in\nthe provenance), and a position is only meaningful inside one.",
+        "properties": {
+          "event_index": {
+            "description": "Position within that revision's slice of the feed. Assigned by the command boundary under the dataset lock, contiguous from 0 inside one transaction.",
+            "minimum": 0.0,
+            "title": "Event Index",
+            "type": "integer"
+          },
+          "revision": {
+            "description": "The committed authoritative revision.",
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "event_index"
+        ],
+        "title": "FeedPosition",
+        "type": "object"
+      },
+      "FindingItem": {
+        "description": "One outstanding publication finding. SPEC \u00a711.2's inspectable-and-unpublished.\n\n`age_in_revisions` is why `first_seen_revision` exists: \"a finding that has been\noutstanding for two hundred revisions is a different problem from one raised by the\ncommand you just ran, and without the distinction a queue of a hundred items offers\nno way in\" (`models/meaning.py::PublicationFinding`). It is NULL rather than 0 when\nthe authoritative revision is unknown \u2014 an uncomputable age must not render as \"new\".",
+        "properties": {
+          "age_in_revisions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age In Revisions"
+          },
+          "assertion_id": {
+            "title": "Assertion Id",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "finding_id": {
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "first_seen_revision": {
+            "title": "First Seen Revision",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "The finding vocabulary (`domain/publication.py::FindingKind`). Typed as a string, not an enum, because `publication_findings.kind` carries no CHECK constraint \u2014 so a value outside the vocabulary is storable and must be reportable rather than crash the queue.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen_revision": {
+            "title": "Last Seen Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "finding_id",
+          "kind",
+          "assertion_id",
+          "detail",
+          "first_seen_revision",
+          "last_seen_revision",
+          "age_in_revisions"
+        ],
+        "title": "FindingItem",
+        "type": "object"
+      },
+      "FindingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque. Null means this is the last page. Binds the dataset epoch.",
+            "title": "Next Cursor"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "returned",
+          "limit",
+          "next_cursor",
+          "items"
+        ],
+        "title": "FindingPage",
+        "type": "object"
+      },
+      "Freshness": {
+        "description": "SPEC \u00a76.2. \"Stale data does not prove removal\" \u2014 this is reported alongside\noccupancy and never folded into it.",
+        "enum": [
+          "fresh",
+          "stale",
+          "not_checked"
+        ],
+        "title": "Freshness",
+        "type": "string"
+      },
+      "GraphFingerprintRecorded": {
+        "description": "`projection_checkpoints.graph_digest` and the revision the graph HAS.\n\n`applied_revision` is what Neo4j holds; the authoritative revision is what PostgreSQL\nowns, and SPEC \u00a76.3 makes neither an institutional effective date. They are reported\nin different blocks of this response for that reason.",
+        "properties": {
+          "applied_revision": {
+            "minimum": 0.0,
+            "title": "Applied Revision",
+            "type": "integer"
+          },
+          "graph_digest": {
+            "title": "Graph Digest",
+            "type": "string"
+          },
+          "state": {
+            "const": "recorded",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "graph_digest",
+          "applied_revision"
+        ],
+        "title": "GraphFingerprintRecorded",
+        "type": "object"
+      },
+      "GraphFingerprintUnavailable": {
+        "description": "No graph fingerprint, and WHY \u2014 never a null rendered as \"unchanged\".",
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "const": "unavailable",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ],
+        "title": "GraphFingerprintUnavailable",
+        "type": "object"
+      },
+      "GraphProbe": {
+        "description": "Neo4j reachability.\n\nDeliberately `available` rather than `ok`: this probe never gates readiness, and\nnaming it `ok` would invite someone to AND it into a health check. An unavailable\ngraph degrades the product; it does not break it (ADR-0001).",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Failure reason, credentials redacted.",
+            "title": "Error"
+          },
+          "projection_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectionState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "uri"
+        ],
+        "title": "GraphProbe",
+        "type": "object"
+      },
+      "GraphResponse": {
+        "description": "`/health/graph` \u2014 always 200, even when the graph is down.\n\nAn unavailable graph is a *reported condition*, not a failed request: the caller\nneeds to read \"unavailable\" without handling an error.",
+        "properties": {
+          "graph": {
+            "$ref": "#/components/schemas/GraphProbe"
+          }
+        },
+        "required": [
+          "graph"
+        ],
+        "title": "GraphResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LifecycleStatus": {
+        "description": "Whether the institution itself exists, independent of who occupies it.\n\n`UNRESOLVED` is load-bearing and not a synonym for \"draft\": ADR-0016 \u00a72 leaves\n24 referenced Seats unresolved because the organic statute establishing each\noffice was never retrieved. An unresolved entity is inspectable and is NOT\npublished \u2014 SPEC \u00a711.2 requires exactly that, and it is why a chart drawing a\nbox is not sufficient to mint a Seat.",
+        "enum": [
+          "active",
+          "inactive",
+          "abolished",
+          "superseded",
+          "proposed",
+          "unresolved"
+        ],
+        "title": "LifecycleStatus",
+        "type": "string"
+      },
+      "LiveResponse": {
+        "description": "`/health/live` \u2014 process liveness. Makes no dependency calls, by contract.",
+        "properties": {
+          "status": {
+            "description": "Always 'live' if the process is answering.",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "LiveResponse",
+        "type": "object"
+      },
+      "OccupancyDisputed": {
+        "description": "Published facts contradict each other at `effective_on`.\n\nKept as its own status rather than resolved, because SPEC \u00a75.5 forbids an undocumented\nconflict-resolution rule: \"Do not select the last-fetched webpage, a model's preferred\nanswer, or an arbitrary score.\"",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "occupants": {
+            "items": {
+              "$ref": "#/components/schemas/TenureFact"
+            },
+            "title": "Occupants",
+            "type": "array"
+          },
+          "sourced_vacancies": {
+            "items": {
+              "$ref": "#/components/schemas/SourcedVacancy"
+            },
+            "title": "Sourced Vacancies",
+            "type": "array"
+          },
+          "status": {
+            "const": "disputed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "detail",
+          "occupants",
+          "sourced_vacancies"
+        ],
+        "title": "OccupancyDisputed",
+        "type": "object"
+      },
+      "OccupancyExplicitlyVacant": {
+        "description": "Vacant, AND SOURCED AS SUCH.\n\n`sourced_by` is required and non-empty. There is no route to this state that does not\nname the published vacancy statement establishing it, which is what makes \"absence of\nan occupant\" structurally unable to produce it.",
+        "properties": {
+          "sourced_by": {
+            "items": {
+              "$ref": "#/components/schemas/SourcedVacancy"
+            },
+            "minItems": 1,
+            "title": "Sourced By",
+            "type": "array"
+          },
+          "status": {
+            "const": "explicitly_vacant",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "sourced_by"
+        ],
+        "title": "OccupancyExplicitlyVacant",
+        "type": "object"
+      },
+      "OccupancyInactive": {
+        "description": "The office itself does not currently exist, per a sourced lifecycle status.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "lifecycle_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "status": {
+            "const": "inactive",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "lifecycle_status",
+          "detail"
+        ],
+        "title": "OccupancyInactive",
+        "type": "object"
+      },
+      "OccupancyOccupied": {
+        "description": "A published tenure supports a current occupant at `effective_on`.",
+        "properties": {
+          "occupants": {
+            "items": {
+              "$ref": "#/components/schemas/TenureFact"
+            },
+            "minItems": 1,
+            "title": "Occupants",
+            "type": "array"
+          },
+          "status": {
+            "const": "occupied",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "occupants"
+        ],
+        "title": "OccupancyOccupied",
+        "type": "object"
+      },
+      "OccupancyReportedOccupied": {
+        "description": "A dated observation names an occupant; no tenure is established.\n\nRendered as an observation with its date, never as a tenure interval (ADR-0007's\nhonesty constraints).",
+        "properties": {
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ReportedOccupantFact"
+            },
+            "minItems": 1,
+            "title": "Observations",
+            "type": "array"
+          },
+          "status": {
+            "const": "reported_occupied",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "observations"
+        ],
+        "title": "OccupancyReportedOccupied",
+        "type": "object"
+      },
+      "OccupancyStatus": {
+        "description": "SPEC \u00a76.2, returned as a field separate from freshness.\n\n\"No occupant record means `unknown`, not `explicitly_vacant`.\" The two values\nexist precisely so that absence of evidence cannot render as evidence of\nvacancy \u2014 and `EXPLICITLY_VACANT` requires a supported vacancy statement or\ninterval, not the expiry of the last known term.",
+        "enum": [
+          "occupied",
+          "reported_occupied",
+          "explicitly_vacant",
+          "unknown",
+          "disputed",
+          "inactive"
+        ],
+        "title": "OccupancyStatus",
+        "type": "string"
+      },
+      "OccupancyUnknown": {
+        "description": "Nothing is known about who holds this office at `effective_on`.\n\n**THERE IS NO OCCUPANT FIELD ON THIS MODEL, AND THAT IS THE POINT.** A nullable\n`occupant` shared with `explicitly_vacant` would make silence and a sourced vacancy\nthe same wire value, and a reader would take the silence for a finding.",
+        "properties": {
+          "detail": {
+            "description": "Human-readable. Parse `reason`, not this.",
+            "title": "Detail",
+            "type": "string"
+          },
+          "prior_tenures": {
+            "items": {
+              "$ref": "#/components/schemas/TenureFact"
+            },
+            "title": "Prior Tenures",
+            "type": "array"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/UnknownOccupancyReason"
+          },
+          "status": {
+            "const": "unknown",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "detail",
+          "prior_tenures"
+        ],
+        "title": "OccupancyUnknown",
+        "type": "object"
+      },
+      "Official": {
+        "description": "A person with at least one published OCCUPIES fact.\n\n\"Published officeholder\" is the whole membership rule. A person named only by a roster\nobservation is NOT here, because an observation cannot establish a tenure (SPEC \u00a76.1)\n\u2014 they appear under the seat they were reported for, labelled as an observation.",
+        "properties": {
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/TenureFact"
+            },
+            "minItems": 1,
+            "title": "Holdings",
+            "type": "array"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "person_id",
+          "person_name",
+          "holdings"
+        ],
+        "title": "Official",
+        "type": "object"
+      },
+      "OfficialPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Official"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque. Null means this is the last page. Binds the dataset epoch.",
+            "title": "Next Cursor"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "returned",
+          "limit",
+          "next_cursor",
+          "items"
+        ],
+        "title": "OfficialPage",
+        "type": "object"
+      },
+      "OrganizationDetail": {
+        "description": "One organization in full: its establishment state and every membership observed.",
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "establishment": {
+            "discriminator": {
+              "mapping": {
+                "established": "#/components/schemas/OrganizationEstablished",
+                "unestablished": "#/components/schemas/OrganizationUnestablished"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationEstablished"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationUnestablished"
+              }
+            ],
+            "title": "Establishment"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "freshness_note": {
+            "title": "Freshness Note",
+            "type": "string"
+          },
+          "observed_member_count": {
+            "minimum": 0.0,
+            "title": "Observed Member Count",
+            "type": "integer"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "reported_members": {
+            "items": {
+              "$ref": "#/components/schemas/ReportedMembership"
+            },
+            "title": "Reported Members",
+            "type": "array"
+          }
+        },
+        "required": [
+          "organization_id",
+          "canonical_name",
+          "aliases",
+          "establishment",
+          "observed_member_count",
+          "freshness",
+          "freshness_note",
+          "reported_members"
+        ],
+        "title": "OrganizationDetail",
+        "type": "object"
+      },
+      "OrganizationEstablished": {
+        "description": "The organization's existence is backed by a retrieved establishing instrument.",
+        "properties": {
+          "lifecycle_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "state": {
+            "const": "established",
+            "default": "established",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "lifecycle_status"
+        ],
+        "title": "OrganizationEstablished",
+        "type": "object"
+      },
+      "OrganizationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque. Null means this is the last page. Binds the dataset epoch.",
+            "title": "Next Cursor"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "returned",
+          "limit",
+          "next_cursor",
+          "items"
+        ],
+        "title": "OrganizationPage",
+        "type": "object"
+      },
+      "OrganizationSummary": {
+        "description": "One organization, as the list view sees it.",
+        "properties": {
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "establishment": {
+            "discriminator": {
+              "mapping": {
+                "established": "#/components/schemas/OrganizationEstablished",
+                "unestablished": "#/components/schemas/OrganizationUnestablished"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationEstablished"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationUnestablished"
+              }
+            ],
+            "title": "Establishment"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "freshness_note": {
+            "title": "Freshness Note",
+            "type": "string"
+          },
+          "observed_member_count": {
+            "description": "How many membership observations THE SPINE HOLDS \u2014 not the organization's size. Nothing retrieved so far states a committee's full roster, so this is a count of what we have seen and never a claim of completeness. A reader must not infer that a committee with 12 observations has 12 members.",
+            "minimum": 0.0,
+            "title": "Observed Member Count",
+            "type": "integer"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "organization_id",
+          "canonical_name",
+          "establishment",
+          "observed_member_count",
+          "freshness",
+          "freshness_note"
+        ],
+        "title": "OrganizationSummary",
+        "type": "object"
+      },
+      "OrganizationUnestablished": {
+        "description": "NO establishing instrument was retrieved for this organization.\n\nThe 49 committees ingested from `congress-legislators` are all in this state. A public\ndataset naming a committee is not the instrument that created it, and `SEAT_OF`-class\npredicates require constitution/statute/EO/regulation evidence a roster cannot supply \u2014\nso the spine knows the committee is REPORTED and does not know it is ESTABLISHED.\n\nThis is its own union member rather than a nullable field for the same reason\n`ExclusivityNotEvaluated` is: **\"reported and never checked\" must not be\nbyte-indistinguishable from \"checked and established\"**. A reader who sees a populated\nroster will otherwise take the committee's existence as settled, which is the absence\ngranting a fact that the whole schema exists to prevent.",
+        "properties": {
+          "lifecycle_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "note": {
+            "description": "Why the organization is not established \u2014 mirrors the database's own `an_unevaluated_exclusivity_states_why` discipline: an absence must say why.",
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "state": {
+            "const": "unestablished",
+            "default": "unestablished",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "lifecycle_status",
+          "note"
+        ],
+        "title": "OrganizationUnestablished",
+        "type": "object"
+      },
+      "PostgresProbe": {
+        "description": "PostgreSQL reachability. `ok` gates readiness.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Failure reason, credentials redacted. Null when ok.",
+            "title": "Error"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "ok": {
+            "description": "True when a trivial query succeeded.",
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          }
+        },
+        "required": [
+          "ok",
+          "host"
+        ],
+        "title": "PostgresProbe",
+        "type": "object"
+      },
+      "ProjectionState": {
+        "description": "How the Neo4j projection stands relative to PostgreSQL.\n\nAn enum rather than a free string so a consumer can exhaustively switch, and so a\ntypo becomes a validation error instead of a silently-unhandled branch.",
+        "enum": [
+          "not_initialised",
+          "current",
+          "lagging",
+          "unavailable",
+          "epoch_mismatch"
+        ],
+        "title": "ProjectionState",
+        "type": "string"
+      },
+      "ProjectionStatus": {
+        "description": "`/v1/projection-status` \u2014 the two-revision contract, typed.\n\nThis is the model that makes ADR-0001 observable. Every consumer can tell \"saved\"\nfrom \"visible in the graph\" without guessing, which is what lets the UI say\n\"saved; graph updating\" instead of either lying or blocking.",
+        "properties": {
+          "authoritative_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PostgreSQL's committed revision. THE canonical one.",
+            "title": "Authoritative Revision"
+          },
+          "dataset_epoch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UUID identifying this dataset incarnation. A changed epoch invalidates cursors.",
+            "title": "Dataset Epoch"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Human-readable explanation. Never load-bearing \u2014 parse the fields, not this.",
+            "title": "Detail"
+          },
+          "lag": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "authoritative_revision - projection_revision, or null when either is unknown.",
+            "title": "Lag"
+          },
+          "projection_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The revision Neo4j has actually applied. May trail the authoritative one.",
+            "title": "Projection Revision"
+          },
+          "projection_state": {
+            "$ref": "#/components/schemas/ProjectionState"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "projection_state"
+        ],
+        "title": "ProjectionStatus",
+        "type": "object"
+      },
+      "PublicationMode": {
+        "description": "WHERE it may be shown. Determined by POLICY, not by the submitting agent.\n\nSPEC \u00a75.2: \"Accepting a hypothesis for exploratory display does not make it\ninstitutional fact.\" P0 ships only the institutional view; the other three\nexist now so the isolation rule is designed before there is anything to\nisolate \u2014 adding the field later would mean backfilling a mode onto facts\npublished without one.",
+        "enum": [
+          "institutional",
+          "exploratory",
+          "forecast",
+          "review_only"
+        ],
+        "title": "PublicationMode",
+        "type": "string"
+      },
+      "PublishedFactChange": {
+        "description": "The R4 diff's payload, as `application/publication.PublishedChange.data` writes it.\n\nIDENTIFIERS ONLY. The producer puts no display name and no timestamp in here (SPEC\n\u00a710.2), and this read adds none: a consumer resolves a `fact_id` against the canonical\nsurface, where the name is current by construction.",
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/PublishedFactChangeVerb"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "predicate": {
+            "description": "The SPEC \u00a74 predicate whose published state changed. A string rather than an enum because the feed is APPEND-ONLY: an event written under a predicate a later version renames or retires must still be readable, and a validation error on one historical row would take the whole page down with it.",
+            "title": "Predicate",
+            "type": "string"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "string"
+          },
+          "publication_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicationMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null on a withdrawal, which has no mode to report."
+          },
+          "shape": {
+            "const": "published_fact_change",
+            "title": "Shape",
+            "type": "string"
+          },
+          "subject_id": {
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shape",
+          "change",
+          "fact_id",
+          "publication_id",
+          "predicate",
+          "subject_id",
+          "publication_mode"
+        ],
+        "title": "PublishedFactChange",
+        "type": "object"
+      },
+      "PublishedFactChangeVerb": {
+        "description": "Which of the three things happened to a published fact.\n\nAn API-local vocabulary, like `EvidenceResolution` and `ProjectionState`: no CHECK\nconstraint carries these values. They mirror\n`application/publication.{PUBLISHED,REPUBLISHED,WITHDRAWN}`, and a test asserts the\ntwo spellings match \u2014 gov_os-9jj records that \"the 'changed' verb collapses publish\n/ withdraw / demote, so the payload must carry which\", and a consumer that reads\n`spine.occupancy.changed.v1` without the verb has been told nothing it can act on.",
+        "enum": [
+          "published",
+          "republished",
+          "withdrawn"
+        ],
+        "title": "PublishedFactChangeVerb",
+        "type": "string"
+      },
+      "ReadError": {
+        "description": "A refused canonical read, in FastAPI's `{\"detail\": ...}` shape.\n\nDeclared as a response model so the generated TypeScript client types the error\nbranch instead of leaving it `unknown`. Credentials are redacted before the text ever\nreaches here (`api/main.py::_redact`).\n\nAn unavailable PostgreSQL is a 503 and NEVER an empty page: an empty result claims\n\"we looked and there is nothing\", which is a finding the spine did not make.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ReadError",
+        "type": "object"
+      },
+      "ReadyResponse": {
+        "description": "`/health/ready` \u2014 readiness for canonical reads and commands.\n\nDepends on PostgreSQL ONLY. Neo4j is reported separately at `/health/graph` and\nmust never influence this answer.",
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "postgres": {
+            "$ref": "#/components/schemas/PostgresProbe"
+          },
+          "status": {
+            "description": "'ready' | 'not_ready'",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "postgres",
+          "note"
+        ],
+        "title": "ReadyResponse",
+        "type": "object"
+      },
+      "ReportedMembership": {
+        "description": "One published REPORTED_MEMBER_OF fact: a DATED OBSERVATION, never a tenure.\n\nThe same shape and the same reason as `ReportedOccupantFact`. A roster states who was\nlisted on a date; it cannot establish when the person joined, and it carries no end at\nall \u2014 so there is `observed_on` and no interval, and no `supports_current_tenure`,\nbecause there is no interval for that question to be asked of.\n\n**A person's ABSENCE from a later roster is not a departure.** It is a roster that does\nnot mention them, which has many causes \u2014 the member left, the committee was\nreconstituted, the file was trimmed, our fetch failed. Nothing here may be read as an\nending, and the API serves no field that could be.",
+        "properties": {
+          "evidence": {
+            "description": "Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.",
+            "discriminator": {
+              "mapping": {
+                "linked": "#/components/schemas/EvidenceLinked",
+                "none_linked": "#/components/schemas/EvidenceNoneLinked",
+                "unresolvable": "#/components/schemas/EvidenceUnresolvable"
+              },
+              "propertyName": "resolution"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceNoneLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnresolvable"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "observed_on": {
+            "format": "date",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "string"
+          },
+          "publication_mode": {
+            "$ref": "#/components/schemas/PublicationMode"
+          }
+        },
+        "required": [
+          "fact_id",
+          "publication_id",
+          "publication_mode",
+          "organization_id",
+          "person_id",
+          "person_name",
+          "observed_on",
+          "evidence"
+        ],
+        "title": "ReportedMembership",
+        "type": "object"
+      },
+      "ReportedOccupantFact": {
+        "description": "One published REPORTED_OCCUPANT fact: a DATED OBSERVATION, not a tenure.\n\nSPEC \u00a76.1: a roster \"cannot establish the legal appointment date or the beginning of\nthe person's tenure\". So this model has an `observed_on` and no interval at all, and\n`supports_current_tenure` is absent rather than false-by-convention \u2014 there is no\ninterval here for the question to be asked of.",
+        "properties": {
+          "evidence": {
+            "description": "Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.",
+            "discriminator": {
+              "mapping": {
+                "linked": "#/components/schemas/EvidenceLinked",
+                "none_linked": "#/components/schemas/EvidenceNoneLinked",
+                "unresolvable": "#/components/schemas/EvidenceUnresolvable"
+              },
+              "propertyName": "resolution"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceNoneLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnresolvable"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "observed_on": {
+            "format": "date",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "string"
+          },
+          "publication_mode": {
+            "$ref": "#/components/schemas/PublicationMode"
+          },
+          "seat_id": {
+            "title": "Seat Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "publication_id",
+          "publication_mode",
+          "seat_id",
+          "person_id",
+          "person_name",
+          "observed_on",
+          "evidence"
+        ],
+        "title": "ReportedOccupantFact",
+        "type": "object"
+      },
+      "RuleArtifactDigests": {
+        "description": "`rule_registry.artifact_digest` \u2014 is the rule that ran the rule that was reviewed?",
+        "properties": {
+          "algorithm": {
+            "const": "sha256",
+            "default": "sha256",
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "compared_to_disk_at_read": {
+            "const": false,
+            "default": false,
+            "description": "Always false. `infrastructure/rules/loader.py` compares the registered digest against the bytes on disk WHEN A RULE RUNS, and refuses to load a mismatch. This read lists what is registered; it opens no artifact.",
+            "title": "Compared To Disk At Read",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "artifact_digest",
+            "title": "Kind",
+            "type": "string"
+          },
+          "registrations": {
+            "items": {
+              "$ref": "#/components/schemas/RuleArtifactRegistration"
+            },
+            "title": "Registrations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "algorithm",
+          "registrations",
+          "compared_to_disk_at_read"
+        ],
+        "title": "RuleArtifactDigests",
+        "type": "object"
+      },
+      "RuleArtifactRegistration": {
+        "description": "One `rule_registry` row: the digest of the `.sql` artifact registered for a rule.\n\n`(dataset_id, rule_id, rule_version, artifact_digest, registered_at)` are FROZEN by a\ntrigger. Without that, `UPDATE rule_registry SET artifact_digest = ...` would let\nsomebody make the loader's comparison pass against a number they had just changed to\nmatch \u2014 a check that always succeeds, which is worse than no check.\n\nAn honest limit, because this digest is easy to over-read: for R1 the artifact is a\nPREMISE FETCH, so a matching digest certifies premise selection only. The Python that\ndecides the outcome is versioned by nothing the registry sees.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "artifact_digest": {
+            "title": "Artifact Digest",
+            "type": "string"
+          },
+          "registered_at": {
+            "format": "date-time",
+            "title": "Registered At",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "rule_version",
+          "artifact_digest",
+          "active",
+          "registered_at"
+        ],
+        "title": "RuleArtifactRegistration",
+        "type": "object"
+      },
+      "SeatCardinalityBasisUnretrieved": {
+        "description": "N is fixed, but the authority fixing it has not been retrieved.\n\n\"Eight, per a statute we have not retrieved\" is a real state and not the same as\n\"we have no idea how many\" \u2014 the first supports eight published occupants with a\nrecorded gap in the citation (ADR-0016 \u00a73).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "openness": {
+            "const": "fixed_basis_unretrieved",
+            "title": "Openness",
+            "type": "string"
+          }
+        },
+        "required": [
+          "openness",
+          "count"
+        ],
+        "title": "SeatCardinalityBasisUnretrieved",
+        "type": "object"
+      },
+      "SeatCardinalityFixed": {
+        "description": "N is fixed AND the instrument fixing it has been retrieved.",
+        "properties": {
+          "basis": {
+            "description": "The retrieved instrument. Required in this state.",
+            "title": "Basis",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "openness": {
+            "const": "fixed",
+            "title": "Openness",
+            "type": "string"
+          }
+        },
+        "required": [
+          "openness",
+          "count",
+          "basis"
+        ],
+        "title": "SeatCardinalityFixed",
+        "type": "object"
+      },
+      "SeatCardinalityUnknown": {
+        "description": "Nobody has sourced how many people this seat holds.\n\n**NO `count` FIELD.** `seats.cardinality` is NOT NULL with a server default of 1, so\na row in this state carries a 1 that means nothing. Serving it would be ADR-0016 \u00a73's\nnamed failure: \"defaulting to 1 and silently throwing conflicts on its second\noccupant\". The field is absent so a consumer cannot read a number that was never\nestablished.",
+        "properties": {
+          "openness": {
+            "const": "unknown",
+            "title": "Openness",
+            "type": "string"
+          }
+        },
+        "required": [
+          "openness"
+        ],
+        "title": "SeatCardinalityUnknown",
+        "type": "object"
+      },
+      "SeatDetail": {
+        "description": "One office in full: its occupancy, every published fact about it, and the evidence.",
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "cardinality": {
+            "discriminator": {
+              "mapping": {
+                "fixed": "#/components/schemas/SeatCardinalityFixed",
+                "fixed_basis_unretrieved": "#/components/schemas/SeatCardinalityBasisUnretrieved",
+                "unknown": "#/components/schemas/SeatCardinalityUnknown"
+              },
+              "propertyName": "openness"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SeatCardinalityFixed"
+              },
+              {
+                "$ref": "#/components/schemas/SeatCardinalityBasisUnretrieved"
+              },
+              {
+                "$ref": "#/components/schemas/SeatCardinalityUnknown"
+              }
+            ],
+            "title": "Cardinality"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "freshness_note": {
+            "title": "Freshness Note",
+            "type": "string"
+          },
+          "lifecycle_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "occupancy": {
+            "discriminator": {
+              "mapping": {
+                "disputed": "#/components/schemas/OccupancyDisputed",
+                "explicitly_vacant": "#/components/schemas/OccupancyExplicitlyVacant",
+                "inactive": "#/components/schemas/OccupancyInactive",
+                "occupied": "#/components/schemas/OccupancyOccupied",
+                "reported_occupied": "#/components/schemas/OccupancyReportedOccupied",
+                "unknown": "#/components/schemas/OccupancyUnknown"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OccupancyOccupied"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyReportedOccupied"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyExplicitlyVacant"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyUnknown"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyDisputed"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyInactive"
+              }
+            ],
+            "title": "Occupancy"
+          },
+          "published_tenures": {
+            "items": {
+              "$ref": "#/components/schemas/TenureFact"
+            },
+            "title": "Published Tenures",
+            "type": "array"
+          },
+          "reported_observations": {
+            "items": {
+              "$ref": "#/components/schemas/ReportedOccupantFact"
+            },
+            "title": "Reported Observations",
+            "type": "array"
+          },
+          "seat_id": {
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "selection_method": {
+            "$ref": "#/components/schemas/SelectionMethod"
+          },
+          "sourced_vacancies": {
+            "items": {
+              "$ref": "#/components/schemas/SourcedVacancy"
+            },
+            "title": "Sourced Vacancies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seat_id",
+          "canonical_name",
+          "aliases",
+          "lifecycle_status",
+          "selection_method",
+          "cardinality",
+          "occupancy",
+          "freshness",
+          "freshness_note",
+          "published_tenures",
+          "reported_observations",
+          "sourced_vacancies"
+        ],
+        "title": "SeatDetail",
+        "type": "object"
+      },
+      "SeatPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SeatSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque. Null means this is the last page. Binds the dataset epoch.",
+            "title": "Next Cursor"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "returned",
+          "limit",
+          "next_cursor",
+          "items"
+        ],
+        "title": "SeatPage",
+        "type": "object"
+      },
+      "SeatSummary": {
+        "description": "One office, as the list view sees it.",
+        "properties": {
+          "canonical_name": {
+            "title": "Canonical Name",
+            "type": "string"
+          },
+          "cardinality": {
+            "discriminator": {
+              "mapping": {
+                "fixed": "#/components/schemas/SeatCardinalityFixed",
+                "fixed_basis_unretrieved": "#/components/schemas/SeatCardinalityBasisUnretrieved",
+                "unknown": "#/components/schemas/SeatCardinalityUnknown"
+              },
+              "propertyName": "openness"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SeatCardinalityFixed"
+              },
+              {
+                "$ref": "#/components/schemas/SeatCardinalityBasisUnretrieved"
+              },
+              {
+                "$ref": "#/components/schemas/SeatCardinalityUnknown"
+              }
+            ],
+            "title": "Cardinality"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness",
+            "description": "SPEC \u00a76.2 returns freshness as a field SEPARATE from occupancy: 'stale data does not prove removal'. No staleness policy is configured in P0, so the honest answer is `not_checked` \u2014 see `freshness_note`."
+          },
+          "freshness_note": {
+            "title": "Freshness Note",
+            "type": "string"
+          },
+          "lifecycle_status": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "occupancy": {
+            "discriminator": {
+              "mapping": {
+                "disputed": "#/components/schemas/OccupancyDisputed",
+                "explicitly_vacant": "#/components/schemas/OccupancyExplicitlyVacant",
+                "inactive": "#/components/schemas/OccupancyInactive",
+                "occupied": "#/components/schemas/OccupancyOccupied",
+                "reported_occupied": "#/components/schemas/OccupancyReportedOccupied",
+                "unknown": "#/components/schemas/OccupancyUnknown"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OccupancyOccupied"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyReportedOccupied"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyExplicitlyVacant"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyUnknown"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyDisputed"
+              },
+              {
+                "$ref": "#/components/schemas/OccupancyInactive"
+              }
+            ],
+            "title": "Occupancy"
+          },
+          "seat_id": {
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "selection_method": {
+            "$ref": "#/components/schemas/SelectionMethod"
+          }
+        },
+        "required": [
+          "seat_id",
+          "canonical_name",
+          "lifecycle_status",
+          "selection_method",
+          "cardinality",
+          "occupancy",
+          "freshness",
+          "freshness_note"
+        ],
+        "title": "SeatSummary",
+        "type": "object"
+      },
+      "SelectionMethod": {
+        "description": "How a seat is filled. DESCRIPTIVE METADATA, and sourced when it drives behaviour.\n\nSPEC \u00a73.2: \"Do not assume every seat uses presidential nomination and Senate\nconsent.\" Most federal positions do not \u2014 the 18,051 PLUM positions are\noverwhelmingly career and Schedule C appointments, not PAS.\n\n`UNKNOWN` is a real value, not a default to avoid. A seat whose selection\nmethod has not been sourced must be able to say so rather than inheriting\n`PRESIDENTIAL_NOMINATION_SENATE_CONSENT` by convenience.",
+        "enum": [
+          "presidential_nomination_senate_consent",
+          "presidential_appointment",
+          "agency_head_appointment",
+          "popular_election",
+          "chamber_election",
+          "career_appointment",
+          "ex_officio",
+          "designation",
+          "unknown"
+        ],
+        "title": "SelectionMethod",
+        "type": "string"
+      },
+      "SourcedChangePage": {
+        "description": "`GET /v1/changes`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ChangePage"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedChangePage",
+        "type": "object"
+      },
+      "SourcedDigestInventory": {
+        "description": "`GET /v1/digests`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DigestInventory"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedDigestInventory",
+        "type": "object"
+      },
+      "SourcedFindingPage": {
+        "description": "`GET /v1/findings`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FindingPage"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedFindingPage",
+        "type": "object"
+      },
+      "SourcedOfficialPage": {
+        "description": "`GET /v1/officials`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OfficialPage"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedOfficialPage",
+        "type": "object"
+      },
+      "SourcedOrganizationDetail": {
+        "description": "`GET /v1/organizations/{organization_id}`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrganizationDetail"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedOrganizationDetail",
+        "type": "object"
+      },
+      "SourcedOrganizationPage": {
+        "description": "`GET /v1/organizations`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrganizationPage"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedOrganizationPage",
+        "type": "object"
+      },
+      "SourcedSeatDetail": {
+        "description": "`GET /v1/seats/{seat_id}`.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SeatDetail"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedSeatDetail",
+        "type": "object"
+      },
+      "SourcedSeatPage": {
+        "description": "`GET /v1/seats`. ADR-0015 \u00a77's `Sourced<T, P>`, server side.\n\nEvery served value arrives with the provenance of the store that produced it, so a\nrenderer cannot display data without having been handed where it came from.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SeatPage"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          }
+        },
+        "required": [
+          "data",
+          "provenance"
+        ],
+        "title": "SourcedSeatPage",
+        "type": "object"
+      },
+      "SourcedVacancy": {
+        "description": "A published VACANCY_STATUS fact asserting this office is vacant.\n\nSPEC \u00a76.2: \"Vacancy requires a supported vacancy statement or interval. Known\ndeparture of the last recorded occupant alone does not establish an indefinitely\nvacant current office.\" This model is the only thing that can put a seat into\n`explicitly_vacant`, and it carries its own evidence.",
+        "properties": {
+          "covers_effective_on": {
+            "$ref": "#/components/schemas/Containment"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "dated": "#/components/schemas/TenureEndDated",
+                    "open": "#/components/schemas/TenureEndOpen"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TenureEndDated"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TenureEndOpen"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "evidence": {
+            "description": "Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.",
+            "discriminator": {
+              "mapping": {
+                "linked": "#/components/schemas/EvidenceLinked",
+                "none_linked": "#/components/schemas/EvidenceNoneLinked",
+                "unresolvable": "#/components/schemas/EvidenceUnresolvable"
+              },
+              "propertyName": "resolution"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceNoneLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnresolvable"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "observed_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed On"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "string"
+          },
+          "publication_mode": {
+            "$ref": "#/components/schemas/PublicationMode"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "dated": "#/components/schemas/TenureStartDated",
+                    "open": "#/components/schemas/TenureStartOpen"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/TenureStartDated"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TenureStartOpen"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "status_asserted": {
+            "$ref": "#/components/schemas/OccupancyStatus"
+          }
+        },
+        "required": [
+          "fact_id",
+          "publication_id",
+          "publication_mode",
+          "status_asserted",
+          "start",
+          "end",
+          "observed_on",
+          "covers_effective_on",
+          "evidence"
+        ],
+        "title": "SourcedVacancy",
+        "type": "object"
+      },
+      "StartOpenness": {
+        "description": "Why `valid_from` is null, when it is. ADR-0009's third instance.\n\nThe two values are not the same claim. A statute with a contingent effective\ndate (\"upon confirmation of the first Director\") has a start that is *defined\nand not yet determined*; a roster observation has a start that was simply\n*never observed*. A derivation that needs an interval start must be able to\nrefuse the second without refusing the first.",
+        "enum": [
+          "started_date_unrecorded",
+          "start_contingent",
+          "start_unknown"
+        ],
+        "title": "StartOpenness",
+        "type": "string"
+      },
+      "StateFingerprints": {
+        "description": "`configuration_digest` and `graph_digest` \u2014 is the state the one I last saw?\n\nTwo fields, never one. A configuration fingerprint and a projection fingerprint are\nfingerprints of different things at different revisions, and SPEC \u00a713.1 forbids\nmerging a graph revision and a canonical one into an apparently-single answer.",
+        "properties": {
+          "configuration": {
+            "discriminator": {
+              "mapping": {
+                "recorded": "#/components/schemas/ConfigurationFingerprintRecorded",
+                "unavailable": "#/components/schemas/ConfigurationFingerprintUnavailable"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConfigurationFingerprintRecorded"
+              },
+              {
+                "$ref": "#/components/schemas/ConfigurationFingerprintUnavailable"
+              }
+            ],
+            "title": "Configuration"
+          },
+          "graph": {
+            "discriminator": {
+              "mapping": {
+                "recorded": "#/components/schemas/GraphFingerprintRecorded",
+                "unavailable": "#/components/schemas/GraphFingerprintUnavailable"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GraphFingerprintRecorded"
+              },
+              {
+                "$ref": "#/components/schemas/GraphFingerprintUnavailable"
+              }
+            ],
+            "title": "Graph"
+          },
+          "kind": {
+            "const": "state_fingerprint",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "configuration",
+          "graph"
+        ],
+        "title": "StateFingerprints",
+        "type": "object"
+      },
+      "StreamChange": {
+        "description": "One event, with its continuity and the socket's completeness at that moment.",
+        "properties": {
+          "completeness": {
+            "discriminator": {
+              "mapping": {
+                "complete_since_origin": "#/components/schemas/StreamCompleteSinceOrigin",
+                "incomplete": "#/components/schemas/StreamIncomplete"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StreamCompleteSinceOrigin"
+              },
+              {
+                "$ref": "#/components/schemas/StreamIncomplete"
+              }
+            ],
+            "title": "Completeness"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/ChangeEntry"
+          },
+          "type": {
+            "const": "change",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "entry",
+          "completeness"
+        ],
+        "title": "StreamChange",
+        "type": "object"
+      },
+      "StreamClosed": {
+        "description": "The server is closing the socket, ON PURPOSE, and says why.\n\nA terminal frame rather than a bare close code, so a client can tell a deliberate\nclose \u2014 an epoch change, an uninitialised dataset, a refused cursor \u2014 from a dropped\nconnection. The two demand different handling: one is re-readable from\n`GET /v1/changes`, the other is a reconnect.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "completeness": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "complete_since_origin": "#/components/schemas/StreamCompleteSinceOrigin",
+                    "incomplete": "#/components/schemas/StreamIncomplete"
+                  },
+                  "propertyName": "status"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/StreamCompleteSinceOrigin"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StreamIncomplete"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Null when the socket closed before it ever opened a window.",
+            "title": "Completeness"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "type": {
+            "const": "stream_closed",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "at",
+          "reason",
+          "completeness"
+        ],
+        "title": "StreamClosed",
+        "type": "object"
+      },
+      "StreamCompleteSinceOrigin": {
+        "description": "Every event after the origin, up to `delivered_through`, was delivered here.\n\nTHE STRONGEST CLAIM THIS STREAM CAN MAKE, and it is explicitly relative. It says\nnothing about events before the origin and nothing about events appended since the\nlast read \u2014 a consumer that needs those reads `GET /v1/changes`.",
+        "properties": {
+          "delivered_through": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The last position delivered. Null before the first event arrives."
+          },
+          "status": {
+            "const": "complete_since_origin",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "delivered_through"
+        ],
+        "title": "StreamCompleteSinceOrigin",
+        "type": "object"
+      },
+      "StreamHeartbeat": {
+        "description": "Nothing new \u2014 or nothing readable. The distinction is in `read`.\n\nSent on every idle poll. A heartbeat carrying `StreamReadOk` is the positive claim\n\"we looked just now and there is nothing new\"; one carrying `StreamReadFailed` is \"we\ncould not look\". A silent socket is neither, and is the one case the server cannot\nreport \u2014 which is why the cadence is published in `StreamOpened`.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "completeness": {
+            "discriminator": {
+              "mapping": {
+                "complete_since_origin": "#/components/schemas/StreamCompleteSinceOrigin",
+                "incomplete": "#/components/schemas/StreamIncomplete"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StreamCompleteSinceOrigin"
+              },
+              {
+                "$ref": "#/components/schemas/StreamIncomplete"
+              }
+            ],
+            "title": "Completeness"
+          },
+          "read": {
+            "discriminator": {
+              "mapping": {
+                "failed": "#/components/schemas/StreamReadFailed",
+                "ok": "#/components/schemas/StreamReadOk"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StreamReadOk"
+              },
+              {
+                "$ref": "#/components/schemas/StreamReadFailed"
+              }
+            ],
+            "title": "Read"
+          },
+          "type": {
+            "const": "heartbeat",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "at",
+          "read",
+          "completeness"
+        ],
+        "title": "StreamHeartbeat",
+        "type": "object"
+      },
+      "StreamIncomplete": {
+        "description": "A discontinuity occurred. This socket is NOT a complete record and never will be.\n\nSticky for the socket's lifetime: later events cannot fill a hole, and a completeness\nvalue that recovered would let a viewer that glanced away conclude it had everything.\n`first_discontinuity` is where the record stopped being whole, so a consumer can\nre-read that interval from `GET /v1/changes` rather than restarting.",
+        "properties": {
+          "delivered_through": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "first_discontinuity": {
+            "$ref": "#/components/schemas/FeedPosition",
+            "description": "The last position delivered before the first gap."
+          },
+          "reason": {
+            "description": "What went un-delivered, and why. Required.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "const": "incomplete",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "delivered_through",
+          "first_discontinuity",
+          "reason"
+        ],
+        "title": "StreamIncomplete",
+        "type": "object"
+      },
+      "StreamOpened": {
+        "description": "The first frame. Declares the epoch, the origin, and the liveness cadence.",
+        "properties": {
+          "backfill_endpoint": {
+            "description": "Where to read the events this socket does not deliver.",
+            "title": "Backfill Endpoint",
+            "type": "string"
+          },
+          "heartbeat_seconds": {
+            "description": "The server will send SOMETHING at least this often while the socket is open, whether or not anything changed. THAT PROMISE IS WHAT MAKES SILENCE DIAGNOSTIC: a client that hears nothing for materially longer than this knows the connection is broken rather than that the government is quiet. Without it, 'nothing is happening' and 'we stopped listening' are the same bytes \u2014 the websocket form of the empty-page-versus-failed-read rule.",
+            "exclusiveMinimum": 0,
+            "title": "Heartbeat Seconds",
+            "type": "number"
+          },
+          "origin": {
+            "discriminator": {
+              "mapping": {
+                "live_head": "#/components/schemas/StreamOriginLiveHead",
+                "resumed": "#/components/schemas/StreamOriginResumed"
+              },
+              "propertyName": "origin"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StreamOriginLiveHead"
+              },
+              {
+                "$ref": "#/components/schemas/StreamOriginResumed"
+              }
+            ],
+            "title": "Origin"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/CanonicalProvenance"
+          },
+          "type": {
+            "const": "stream_opened",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "provenance",
+          "origin",
+          "heartbeat_seconds",
+          "backfill_endpoint"
+        ],
+        "title": "StreamOpened",
+        "type": "object"
+      },
+      "StreamOriginLiveHead": {
+        "description": "The socket began at the head, optionally `backfill` events behind it.\n\n`earlier_events_delivered` is a REQUIRED `false`, not an optional flag. There is\ntherefore no way to spell \"you have the whole feed\", which is the point: a viewer that\nrenders this stream as a complete history has to ignore a value rather than merely\nfail to read one.",
+        "properties": {
+          "backfill_requested": {
+            "description": "Events requested behind the head.",
+            "minimum": 0,
+            "title": "Backfill Requested",
+            "type": "integer"
+          },
+          "earlier_events_delivered": {
+            "const": false,
+            "default": false,
+            "description": "Always false. Events at or before `starts_after` are NOT delivered on this socket; read them from GET /v1/changes.",
+            "title": "Earlier Events Delivered",
+            "type": "boolean"
+          },
+          "origin": {
+            "const": "live_head",
+            "title": "Origin",
+            "type": "string"
+          },
+          "starts_after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Exclusive. The position the socket began after \u2014 the head itself when `backfill` is 0, or the predecessor of the backfill window. Null when the backfill window reaches the beginning of the feed, in which case this socket really has delivered every event for this epoch."
+          }
+        },
+        "required": [
+          "origin",
+          "starts_after",
+          "backfill_requested",
+          "earlier_events_delivered"
+        ],
+        "title": "StreamOriginLiveHead",
+        "type": "object"
+      },
+      "StreamOriginResumed": {
+        "description": "The socket began after a cursor the client supplied.\n\nThe cursor binds the dataset epoch (`reads.encode_cursor`), so a token minted against\na restored backup cannot silently resume against a live dataset and splice two\nincomparable histories together.",
+        "properties": {
+          "earlier_events_delivered": {
+            "const": false,
+            "default": false,
+            "description": "Always false. See `StreamOriginLiveHead.earlier_events_delivered`.",
+            "title": "Earlier Events Delivered",
+            "type": "boolean"
+          },
+          "origin": {
+            "const": "resumed",
+            "title": "Origin",
+            "type": "string"
+          },
+          "starts_after": {
+            "$ref": "#/components/schemas/FeedPosition",
+            "description": "Exclusive. Decoded from the cursor."
+          }
+        },
+        "required": [
+          "origin",
+          "starts_after",
+          "earlier_events_delivered"
+        ],
+        "title": "StreamOriginResumed",
+        "type": "object"
+      },
+      "StreamReadFailed": {
+        "description": "THE POLL FAILED. The stream is alive and BLIND, which is not the same as quiet.\n\nDELIBERATELY HAS NO `authoritative_revision` FIELD. Carrying the last value a\nsuccessful poll saw would let a blind stream render as a current one, which is exactly\nthe `OccupancyUnknown`-has-no-occupant rule applied to a revision: when the answer is\nunknown, there is no field in which to put a stale one.\n\nNot a terminal condition \u2014 the cursor does not advance on a failed read, so nothing is\nlost and the next poll resumes where this one stopped.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the poll failed, credentials redacted. Required.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "const": "failed",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "at",
+          "reason"
+        ],
+        "title": "StreamReadFailed",
+        "type": "object"
+      },
+      "StreamReadOk": {
+        "description": "The last poll read the table. `authoritative_revision` is current as of `at`.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "authoritative_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "PostgreSQL's committed revision as of this poll. Null when no `dataset_state` row was read \u2014 which is not revision 0 (see `CanonicalProvenance`).",
+            "title": "Authoritative Revision"
+          },
+          "state": {
+            "const": "ok",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "at",
+          "authoritative_revision"
+        ],
+        "title": "StreamReadOk",
+        "type": "object"
+      },
+      "TenureEndDated": {
+        "description": "A known end. Half-open: `on` is the first day NOT covered.",
+        "properties": {
+          "kind": {
+            "const": "dated",
+            "title": "Kind",
+            "type": "string"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "on"
+        ],
+        "title": "TenureEndDated",
+        "type": "object"
+      },
+      "TenureEndOpen": {
+        "description": "No recorded end, and WHY. Never a far-future sentinel date.\n\nOnly `continues` may support a current tenure. `end_unknown` supporting one would be\n\"unknown is not vacancy\" inverted \u2014 publishing a current officeholder on the strength\nof not having looked. A sentinel date would make every containment query silently\nanswer \"current\" (ADR-0009).",
+        "properties": {
+          "kind": {
+            "const": "open",
+            "title": "Kind",
+            "type": "string"
+          },
+          "openness": {
+            "$ref": "#/components/schemas/EndOpenness"
+          }
+        },
+        "required": [
+          "kind",
+          "openness"
+        ],
+        "title": "TenureEndOpen",
+        "type": "object"
+      },
+      "TenureFact": {
+        "description": "One published OCCUPIES fact: a supported service interval.\n\n`covers_effective_on` is THREE-VALUED on purpose and there is deliberately no\n`is_current` boolean. For an interval whose end is `end_unknown`, a day after the\nstart is neither covered nor uncovered \u2014 it is undetermined, and a boolean has to\npick one. Picking true publishes a tenure nobody established; picking false erases\none that may be real (`domain/temporal.py::Containment`).\n\n`supports_current_tenure` is the stricter question \u2014 only `continues` with an\nestablished start can answer yes \u2014 and it is reported separately rather than merged,\nbecause the two answers differ for exactly the intervals that matter.",
+        "properties": {
+          "capacity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Capacity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Acting, substantive and delegated performance are never collapsed (SPEC \u00a73.3). Null only if a stored fact is missing the qualifier the predicate registry requires \u2014 reported rather than defaulted to 'substantive'."
+          },
+          "covers_effective_on": {
+            "$ref": "#/components/schemas/Containment"
+          },
+          "end": {
+            "discriminator": {
+              "mapping": {
+                "dated": "#/components/schemas/TenureEndDated",
+                "open": "#/components/schemas/TenureEndOpen"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TenureEndDated"
+              },
+              {
+                "$ref": "#/components/schemas/TenureEndOpen"
+              }
+            ],
+            "title": "End"
+          },
+          "evidence": {
+            "description": "Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.",
+            "discriminator": {
+              "mapping": {
+                "linked": "#/components/schemas/EvidenceLinked",
+                "none_linked": "#/components/schemas/EvidenceNoneLinked",
+                "unresolvable": "#/components/schemas/EvidenceUnresolvable"
+              },
+              "propertyName": "resolution"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceNoneLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnresolvable"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "exclusivity": {
+            "discriminator": {
+              "mapping": {
+                "enforced_by_application": "#/components/schemas/ExclusivityEnforcedByApplication",
+                "enforced_by_database": "#/components/schemas/ExclusivityEnforcedByDatabase",
+                "not_evaluated": "#/components/schemas/ExclusivityNotEvaluated"
+              },
+              "propertyName": "state"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ExclusivityEnforcedByDatabase"
+              },
+              {
+                "$ref": "#/components/schemas/ExclusivityEnforcedByApplication"
+              },
+              {
+                "$ref": "#/components/schemas/ExclusivityNotEvaluated"
+              }
+            ],
+            "title": "Exclusivity"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          },
+          "person_name": {
+            "title": "Person Name",
+            "type": "string"
+          },
+          "publication_id": {
+            "title": "Publication Id",
+            "type": "string"
+          },
+          "publication_mode": {
+            "$ref": "#/components/schemas/PublicationMode"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "seat_id": {
+            "title": "Seat Id",
+            "type": "string"
+          },
+          "seat_name": {
+            "title": "Seat Name",
+            "type": "string"
+          },
+          "start": {
+            "discriminator": {
+              "mapping": {
+                "dated": "#/components/schemas/TenureStartDated",
+                "open": "#/components/schemas/TenureStartOpen"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TenureStartDated"
+              },
+              {
+                "$ref": "#/components/schemas/TenureStartOpen"
+              }
+            ],
+            "title": "Start"
+          },
+          "supports_current_tenure": {
+            "description": "Whether this interval can support a CURRENT published tenure at `effective_on`. False for `end_unknown` and `ended_date_unrecorded` whatever the dates say, and for an unestablished start (ADR-0009).",
+            "title": "Supports Current Tenure",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fact_id",
+          "publication_id",
+          "publication_mode",
+          "revision",
+          "seat_id",
+          "seat_name",
+          "person_id",
+          "person_name",
+          "capacity",
+          "start",
+          "end",
+          "covers_effective_on",
+          "supports_current_tenure",
+          "exclusivity",
+          "evidence"
+        ],
+        "title": "TenureFact",
+        "type": "object"
+      },
+      "TenureStartDated": {
+        "description": "An established beginning.",
+        "properties": {
+          "kind": {
+            "const": "dated",
+            "title": "Kind",
+            "type": "string"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "on"
+        ],
+        "title": "TenureStartDated",
+        "type": "object"
+      },
+      "TenureStartOpen": {
+        "description": "No established beginning, and the reason it is absent.\n\nThe two reasons are not the same claim: a statute with a contingent effective date\nhas a start that is *defined and not yet determined*; a roster observation has a\nstart that was simply *never observed* (`domain/enums.py::StartOpenness`).",
+        "properties": {
+          "kind": {
+            "const": "open",
+            "title": "Kind",
+            "type": "string"
+          },
+          "openness": {
+            "$ref": "#/components/schemas/StartOpenness"
+          }
+        },
+        "required": [
+          "kind",
+          "openness"
+        ],
+        "title": "TenureStartOpen",
+        "type": "object"
+      },
+      "UnknownOccupancyReason": {
+        "description": "WHY occupancy is unknown. Closed, because each member names a different remedy.\n\nAn API-local vocabulary, following the precedent `ProjectionState` sets in this file:\n`domain/enums.py` is the source of truth for every discriminator that reaches a CHECK\nconstraint, and nothing here is stored.\n\nThe members exist so that `unknown` is never bare. A reader who cannot tell \"nobody\nhas researched this office\" from \"the last recorded term expired\" will reach for the\nconvenient reading, and the convenient reading of an expired term is \"vacant\" \u2014 which\nSPEC \u00a76.2 forbids in those words.",
+        "enum": [
+          "no_published_occupancy_fact",
+          "last_known_tenure_ended",
+          "coverage_undetermined",
+          "no_fact_covers_the_effective_date",
+          "seat_not_established"
+        ],
+        "title": "UnknownOccupancyReason",
+        "type": "string"
+      },
+      "UnrecognisedChange": {
+        "description": "The envelope did not carry a payload this version can read.\n\nNOT an empty change and NOT an error. `domain_events.envelope` is JSONB and the table\nis append-only, so an event written by a future or a retired writer must be\nREPORTABLE rather than crash the page or render as a change with no content. The keys\nare listed so an operator can see what arrived; the values are withheld because an\nunvalidated blob on the wire generates `Record<string, unknown>` in the client, which\nis the untyped surface `api/schemas.py` exists to refuse.",
+        "properties": {
+          "payload_keys": {
+            "description": "The keys the envelope's `data` object carried, sorted.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Payload Keys",
+            "type": "array"
+          },
+          "reason": {
+            "description": "Why the payload could not be read. Required.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "shape": {
+            "const": "unrecognised",
+            "title": "Shape",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shape",
+          "reason",
+          "payload_keys"
+        ],
+        "title": "UnrecognisedChange",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "PostgreSQL is authoritative. Neo4j is a disposable, rebuildable projection. Every graph response declares both revisions so lag is visible rather than silent.",
+    "summary": "Evidence-backed institutional map of the US federal government",
+    "title": "Catalyst Spine",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health/graph": {
+      "get": {
+        "description": "Neo4j availability and projection state.\n\nAlways returns 200. An unavailable graph is a reported condition, not a failed\nrequest \u2014 the caller needs to be able to read \"unavailable\" without handling an\nerror. The UI shows the canvas as unavailable and keeps search, inspection, and\ncommands working.",
+        "operationId": "health_graph_health_graph_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Graph",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "description": "Process liveness. Makes no dependency calls, by contract.\n\nIf this touched PostgreSQL, a database blip would get the pod killed and\nrestarted, which fixes nothing and loses the in-flight work.",
+        "operationId": "health_live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Live",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Readiness for canonical reads and commands. PostgreSQL only.\n\nSPEC \u00a715: when PostgreSQL is unavailable, readiness fails and mutations fail\nwithout a receipt or a commit claim. Neo4j is reported separately and never\naffects this answer.",
+        "operationId": "health_ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Ready",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/changes": {
+      "get": {
+        "description": "THE CHANGE STREAM, read. `domain_events` in feed order, oldest first.\n\nSPEC \u00a79.4's public feed had no reader until this endpoint: `domain_events` is written\nin the same transaction as every authoritative change and nothing in the system\nselected from it, so the one ordered record of what the spine actually did was\ninvisible.\n\nTHIS IS AN OPERATIONAL CHANGE STREAM AND NOT A FEED. PRODUCT.md \u00a76 refuses \"a feed\" \u2014\nan engagement loop, notifications about politicians, outrage metrics \u2014 and what is\nserved here is \"revision 348 published one fact of kind X\", for the reviewer and the\noperator. Identifiers and positions only; no person name, no label, no total designed\nto be screenshotted. `/v1/findings` is the queue of what needs attention, and this is\nthe record of what happened.\n\nTHREE PROPERTIES, EACH ENFORCED RATHER THAN DOCUMENTED:\n\n1. **A revision gap is named, never smoothed.** Every entry carries\n   `reads.continuity`'s answer against the position before it, and the two readings of\n   a jump are different wire shapes: `revisions_without_events` is ACCOUNTED silence\n   (those revisions committed and announced nothing, which is the normal case \u2014 18 of\n   22 predicates map to no event type), while `undelivered` is the claim that\n   something was missed. A consumer cannot render one as the other by forgetting a\n   branch.\n\n2. **Completeness is scoped to what the read proved.** `data.window` states the\n   bounds: one contiguous keyset read over the feed's own sort key, with no filter\n   that could drop a row. What it does NOT claim is that nothing has been appended\n   since \u2014 the head is reported separately, in the provenance.\n\n3. **An unavailable database is a 503, never an empty page.** An empty `items` with a\n   non-null `authoritative_revision` means the feed genuinely holds nothing after the\n   cursor. The same empty list from a failed connection would assert that the spine\n   has done nothing, which is a claim it has not made.\n\nNo `mode` parameter: an event is not published in a publication mode. It is a record\nthat a PUBLISHED fact changed, and the mode it was published in travels inside the\npayload, so filtering the record by mode would be a category error \u2014 the same reason\n`/v1/findings` has none.\n\nAscending, always. A newest-first page would make the gap claim unprovable for its\nlast item, whose predecessor lies outside the page. A reader who wants recent activity\nopens `/v1/changes/stream` with a backfill window, which starts the socket at a\nposition whose predecessor IS known.",
+        "operationId": "list_changes_v1_changes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedChangePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "List Changes",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/digests": {
+      "get": {
+        "description": "THE FOUR DIGEST KINDS, each in its own shape. They answer different questions.\n\nThe digests are what makes the spine's claims checkable, and until now none of them\nwas readable from outside the database. They are served as four DIFFERENTLY SHAPED\nblocks rather than a list of `{label, hash}` rows, because a uniform shape is how the\ndifference between them disappears into one column headed \"hash\":\n\n    content_sha256        INTEGRITY of retrieved bytes.\n                          \"Are these the bytes the manifest declared?\"\n    artifact_digest       INTEGRITY of the rule that ran.\n                          \"Is the rule that produced this the one that was reviewed?\"\n    content-derived ids   IDENTITY, AND NOT INTEGRITY AT ALL.\n                          \"Is this the same proposition?\" Same proposition, same id \u2014\n                          a matching `fact_id` proves nothing about any bytes.\n    configuration_digest  STATE FINGERPRINTS, at two different revisions.\n    graph_digest          \"Is the configuration/projection the one I last saw?\"\n\nNONE of them is verified by this read, and each block says so with a required `false`\nliteral rather than in prose a renderer can drop: `recomputed_at_read`,\n`compared_to_disk_at_read`, `establishes_integrity`. The checks happen where they\nbelong \u2014 at intake (`infrastructure/intake/snapshot.py` recomputes the digest from the\nbytes and refuses a mismatch) and at rule load (`infrastructure/rules/loader.py`\ncompares the registered digest against the artifact on disk) \u2014 and claiming them here\nwould report a verification that did not happen.\n\nNo `mode` parameter, for the same reason `/v1/findings` has none: a digest is not\npublished in a publication mode.",
+        "operationId": "digests_v1_digests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedDigestInventory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "Digests",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/findings": {
+      "get": {
+        "description": "The review queue, OLDEST OUTSTANDING FIRST.\n\nOrdered by `first_seen_revision` ascending, which is what that column exists for: \"a\nfinding that has been outstanding for two hundred revisions is a different problem\nfrom one raised by the command you just ran, and without the distinction a queue of a\nhundred items offers no way in\" (`models/meaning.py::PublicationFinding`).\n\nNo `mode` parameter: a finding is not published in any mode. It is a record ABOUT an\nassertion that did not publish, or that published with no exclusivity assurance, so\nfiltering it by publication mode would be a category error.\n\nThe table is a CURRENT-STATE PROJECTION \u2014 a pass that no longer re-derives a finding\ndeletes its row \u2014 so this is the outstanding queue, never a history. An empty queue\nmeans nothing is outstanding; it does not mean no pass has ever found anything.",
+        "operationId": "list_findings_v1_findings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedFindingPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "List Findings",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/officials": {
+      "get": {
+        "description": "Published officeholders: people with at least one published OCCUPIES fact.\n\nMembership is the published fact, not the person's existence. Somebody named only by a\nroster observation is NOT an officeholder here (SPEC \u00a76.1: a roster \"cannot establish\nthe legal appointment date or the beginning of the person's tenure\") \u2014 they appear\nunder the seat they were reported for, labelled as an observation.\n\nA holding whose `supports_current_tenure` is false is still listed. Dropping it would\nanswer \"who holds office today\" with silence about people whose service is published\nbut whose end date was never recorded, and silence is the one thing this surface may\nnot offer in place of a fact.",
+        "operationId": "list_officials_v1_officials_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PublicationMode",
+              "default": "institutional"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedOfficialPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "List Officials",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/organizations": {
+      "get": {
+        "description": "Organizations the spine has heard of, with how many memberships it has observed.\n\nEVERY organization is listed, including those with no establishing instrument. SPEC\n\u00a711.2 requires an unestablished entity to be inspectable rather than hidden, and\nhiding one here would make \"we never retrieved the statute\" look like \"the committee\ndoes not exist\" \u2014 an absence granting a fact, which is the thing this system refuses.\n\n`observed_member_count` counts OBSERVATIONS THE SPINE HOLDS, never the organization's\nsize. No source retrieved so far states a committee's full roster, so a committee\nshowing twelve has twelve observations and an unknown number of members.",
+        "operationId": "list_organizations_v1_organizations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PublicationMode",
+              "default": "institutional"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedOrganizationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "List Organizations",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/organizations/{organization_id}": {
+      "get": {
+        "description": "One organization: its establishment state, and every membership observed for it.\n\nA member listed here was REPORTED on the date shown and nothing more. There is no end\ndate and no `is_current`, because a roster carries neither \u2014 and a person's ABSENCE\nfrom a later roster is not a departure, so no field is served that could be read as\none. `:path` because an organization id is a six-segment URN containing slashes.",
+        "operationId": "get_organization_v1_organizations__organization_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PublicationMode",
+              "default": "institutional"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedOrganizationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "No such organization in this dataset."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "Get Organization",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/projection-status": {
+      "get": {
+        "description": "Authoritative revision versus applied graph revision, with lag.\n\nThis endpoint is the reason ADR-0001 is implementable: every consumer can tell\n\"saved\" from \"visible in the graph\" without guessing. SPEC \u00a79.3 forbids a\nprojection timeout turning a committed command into a failed mutation, and this\nis how a caller distinguishes the two.",
+        "operationId": "projection_status_v1_projection_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectionStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Projection Status",
+        "tags": [
+          "projection"
+        ]
+      }
+    },
+    "/v1/seats": {
+      "get": {
+        "description": "The offices, paginated, each with its occupancy decided from published facts.\n\nAn empty `items` list with a non-null `authoritative_revision` means the dataset\ngenuinely holds no seats. An empty list with a NULL revision means no `dataset_state`\nrow was read at all \u2014 the database is migrated but never seeded, or not migrated. The\ntwo are different and the provenance block is what tells them apart; neither is an\nerror and neither is a vacancy.",
+        "operationId": "list_seats_v1_seats_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PublicationMode",
+              "default": "institutional"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedSeatPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "List Seats",
+        "tags": [
+          "canonical"
+        ]
+      }
+    },
+    "/v1/seats/{seat_id}": {
+      "get": {
+        "description": "One office in detail: every published fact about it, and the evidence behind each.\n\n`{seat_id:path}` because a seat id is a gov-os URN\n(`urn:catalyst:gov-os:seat:<scope>:<slug>`) and a colon-separated path parameter is\nmatched correctly only by the `path` converter. Without it the route silently fails to\nmatch every real identifier the system mints.\n\n404 means NO SUCH SEAT. It is never used for \"a seat with nothing published\", which is\na 200 carrying `occupancy.status = unknown` \u2014 conflating the two would make an\nunresearched office indistinguishable from one that does not exist.",
+        "operationId": "get_seat_v1_seats__seat_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seat_id",
+            "required": true,
+            "schema": {
+              "title": "Seat Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PublicationMode",
+              "default": "institutional"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcedSeatDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "An unsupported publication mode. Not silently answered (SPEC \u00a713.3)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "No such seat in this dataset."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "The cursor does not belong to this snapshot; restart paging."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadError"
+                }
+              }
+            },
+            "description": "PostgreSQL unavailable. NEVER an empty page \u2014 see the module docstring."
+          }
+        },
+        "summary": "Get Seat",
+        "tags": [
+          "canonical"
+        ]
+      }
+    }
+  }
+}

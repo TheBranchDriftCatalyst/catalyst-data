@@ -1,0 +1,47 @@
+{
+  "notes": "The intake sidecar for the retrieved congress-legislators snapshot. It exists because MANIFEST.json \u2014 the grounding run's own record \u2014 does not carry the two fields ADR-0008 sec 6 requires at intake: population_scope and window. Every other field here is copied unchanged from the matching MANIFEST.json entry, and the generator asserted each content_sha256 against the bytes on disk before writing this file. Neither file is derived from the other; they record different activities over the same bytes.",
+  "snapshots": [
+    {
+      "source_key": "congress-committees-current",
+      "publisher": "unitedstates project (community-maintained, public domain)",
+      "name": "unitedstates/congress-legislators - committees-current.yaml",
+      "url": "https://raw.githubusercontent.com/unitedstates/congress-legislators/main/committees-current.yaml",
+      "local_path": "committees-current.yaml",
+      "source_kind": "public_dataset",
+      "content_sha256": "3885591df90465f004695444aca47db88188471542cb35cf8a88f24c8649b4b4",
+      "retrieved_at": "2026-10-05T20:48:57Z",
+      "as_of": null,
+      "record_count": 49,
+      "population_scope": "all 49 parent committees and all 181 nested subcommittees published in this file",
+      "window": "a single snapshot of branch `main`; the repository publishes no as-of date and MANIFEST.json records as_of: null, so the only observation date is retrieved_at"
+    },
+    {
+      "source_key": "congress-committee-membership-current",
+      "publisher": "unitedstates project (community-maintained, public domain)",
+      "name": "unitedstates/congress-legislators - committee-membership-current.yaml",
+      "url": "https://raw.githubusercontent.com/unitedstates/congress-legislators/main/committee-membership-current.yaml",
+      "local_path": "committee-membership-current.yaml",
+      "source_kind": "public_dataset",
+      "content_sha256": "f07d5156772ec91bcd6b8c4d36580589aedbcf7eea3249019776ad46c81e9c98",
+      "retrieved_at": "2026-10-05T20:48:57Z",
+      "as_of": null,
+      "record_count": 3895,
+      "population_scope": "all 230 rosters published in this file; all 3,895 rows are read -- 1,340 under the 49 four-character parent keys and 2,555 under the 181 six-character composites",
+      "window": "a single snapshot of branch `main`; the repository publishes no as-of date and MANIFEST.json records as_of: null, so the only observation date is retrieved_at"
+    },
+    {
+      "source_key": "congress-legislators-current",
+      "publisher": "unitedstates project (community-maintained, public domain)",
+      "name": "unitedstates/congress-legislators - legislators-current.yaml",
+      "url": "https://raw.githubusercontent.com/unitedstates/congress-legislators/main/legislators-current.yaml",
+      "local_path": "legislators-current.yaml",
+      "source_kind": "public_dataset",
+      "content_sha256": "bd32e62b1c89e9585e4ec49df5676563510e9435d779c061ff50139833f73a49",
+      "retrieved_at": "2026-10-05T20:48:57Z",
+      "as_of": null,
+      "record_count": 539,
+      "population_scope": "all 539 current members published in this file; historical members are in the separate legislators-historical.yaml, which was not retrieved",
+      "window": "a single snapshot of branch `main`; the repository publishes no as-of date and MANIFEST.json records as_of: null, so the only observation date is retrieved_at"
+    }
+  ]
+}

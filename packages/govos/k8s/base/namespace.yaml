@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gov-os
+  labels:
+    app.kubernetes.io/part-of: gov-os
+    # EXPLICIT pod-security labels. ArgoCD's CreateNamespace=true makes an
+    # UNLABELLED namespace and the cluster's baseline policy is Audit-only, so
+    # omitting these means no enforcement at all (ADR-0006).
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

@@ -1,0 +1,117 @@
+{
+  "example_only": true,
+  "dataset_id": "demo",
+  "purpose": "Reducer fixture specification; all institutions and people are fictional.",
+  "entities": [
+    {
+      "id": "urn:catalyst:demo:organization:agency",
+      "entity_type": "Organization",
+      "canonical_name": "Demonstration Agency — Fictional"
+    },
+    {
+      "id": "urn:catalyst:demo:organization:senate",
+      "entity_type": "Organization",
+      "canonical_name": "Demonstration Senate — Fictional"
+    },
+    {
+      "id": "urn:catalyst:demo:seat:director",
+      "entity_type": "Seat",
+      "canonical_name": "Demonstration Director Seat"
+    },
+    {
+      "id": "urn:catalyst:demo:person:001",
+      "entity_type": "Person",
+      "canonical_name": "Example Occupant Alpha"
+    },
+    {
+      "id": "urn:catalyst:demo:nomination:001",
+      "entity_type": "NominationCase",
+      "canonical_name": "Synthetic Nomination 001"
+    },
+    {
+      "id": "urn:catalyst:demo:nomination:001:item:01",
+      "entity_type": "NominationItem",
+      "canonical_name": "Synthetic Nomination Item 01"
+    }
+  ],
+  "initial_conditions": [
+    "The fictional seat leads the fictional agency through an accepted, interval-bearing LEADS assertion.",
+    "No occupancy exists before the sequence.",
+    "Fixture evidence records support each action and are explicitly synthetic."
+  ],
+  "events": [
+    {
+      "source_system": "synthetic.fixture",
+      "source_record_id": "action-001",
+      "case_id": "urn:catalyst:demo:nomination:001",
+      "item_ids": [
+        "urn:catalyst:demo:nomination:001:item:01"
+      ],
+      "action_kind": "NOMINATION_RECEIVED",
+      "occurred_on": "2026-01-05",
+      "evidence_ids": [
+        "urn:catalyst:demo:evidence:action-001"
+      ],
+      "expected": {
+        "nomination_status": "pending",
+        "occupancy_edge_count": 0,
+        "heads_edge_count": 0
+      },
+      "source_version": "synthetic-v1"
+    },
+    {
+      "source_system": "synthetic.fixture",
+      "source_record_id": "action-002",
+      "case_id": "urn:catalyst:demo:nomination:001",
+      "item_ids": [
+        "urn:catalyst:demo:nomination:001:item:01"
+      ],
+      "action_kind": "SENATE_CONFIRMED",
+      "occurred_on": "2026-01-07",
+      "evidence_ids": [
+        "urn:catalyst:demo:evidence:action-002"
+      ],
+      "expected": {
+        "nomination_status": "confirmed",
+        "occupancy_edge_count": 0,
+        "heads_edge_count": 0
+      },
+      "source_version": "synthetic-v1"
+    },
+    {
+      "source_system": "synthetic.fixture",
+      "source_record_id": "action-003",
+      "case_id": "urn:catalyst:demo:nomination:001",
+      "item_ids": [
+        "urn:catalyst:demo:nomination:001:item:01"
+      ],
+      "action_kind": "SERVICE_BEGAN",
+      "occurred_on": "2026-01-09",
+      "person_id": "urn:catalyst:demo:person:001",
+      "seat_id": "urn:catalyst:demo:seat:director",
+      "capacity": "substantive",
+      "evidence_ids": [
+        "urn:catalyst:demo:evidence:action-003"
+      ],
+      "expected": {
+        "nomination_status": "confirmed",
+        "occupancy_edge_count": 1,
+        "heads_edge_count": 1,
+        "research_target_person_count": 1,
+        "assessment": "accepted"
+      },
+      "source_version": "synthetic-v1"
+    }
+  ],
+  "required_variants": [
+    "Replace confirmation with rejection: no occupancy is created.",
+    "Replay all source actions: semantic counts and business changes do not duplicate.",
+    "Deliver an older received action after the confirmation: status does not regress.",
+    "Add a second unrelated occupied seat for the same person: one research target retains both contexts.",
+    "Reject a new nomination while an independently supported acting tenure exists: rejection does not remove that tenure.",
+    "Disable Neo4j during service-start: PG commits, the graph is pending, and catch-up creates the same edges without a second mutation.",
+    "Submit the recognized confirmation through a synthetic policy-authorized intake: no human review is required, and no service is inferred."
+  ],
+  "dataset_epoch": "00000000-0000-4000-8000-000000000001",
+  "expected_measurement": "Institutional state is checked after the PostgreSQL command commits; graph edge counts after the projector catches up."
+}

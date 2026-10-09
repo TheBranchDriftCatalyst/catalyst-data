@@ -1,0 +1,81 @@
+{
+  "example_only": true,
+  "dataset_id": "demo",
+  "dataset_epoch": "00000000-0000-4000-8000-000000000001",
+  "evidence_records": [
+    {
+      "id": "urn:catalyst:demo:evidence:confirmation-001:v1",
+      "dataset_id": "demo",
+      "source_system_id": "synthetic.fixture",
+      "source_record_id": "confirmation-001",
+      "source_version": "1",
+      "source_url": null,
+      "retrieved_at": "2026-01-07T18:00:00Z",
+      "content_sha256": "4714a14ec93c148c378786d2547b7cb626b0d567d400c19b75659ea5a90a5bd1",
+      "artifact_ref": "fixtures/confirmation-record.json",
+      "locator": "/action_text",
+      "source_kind": "synthetic_fixture",
+      "excerpt": "The Demonstration Senate confirmed Example Occupant Alpha for the Demonstration Director Seat. This record does not state when service began."
+    }
+  ],
+  "interpretation_run": {
+    "id": "urn:catalyst:demo:interpretation:confirmation-001:v1",
+    "producer_id": "synthetic-interpreter",
+    "producer_kind": "agent_fixture",
+    "input_evidence_versions": [
+      {
+        "evidence_id": "urn:catalyst:demo:evidence:confirmation-001:v1",
+        "content_sha256": "4714a14ec93c148c378786d2547b7cb626b0d567d400c19b75659ea5a90a5bd1"
+      }
+    ],
+    "input_spine_revision": 12,
+    "configuration_version": "demo-config-v3",
+    "ontology_version": "demo-ontology-v1",
+    "model_or_extractor_id": "synthetic-no-model-invoked",
+    "model_revision": null,
+    "prompt_or_extractor_version": "fixture-template-v1",
+    "output_assertion_ids": [
+      "urn:catalyst:demo:assertion:consent-001"
+    ],
+    "created_at": "2026-01-07T18:01:00Z",
+    "declared_assumptions": [],
+    "confidence_assessments": null,
+    "calibration_ref": null,
+    "external_artifact_ref": null,
+    "trace_ref": null
+  },
+  "proposed_assertions": [
+    {
+      "id": "urn:catalyst:demo:assertion:consent-001",
+      "dataset_id": "demo",
+      "subject_id": "urn:catalyst:demo:nomination:001:item:01",
+      "predicate": "NOMINATION_OUTCOME",
+      "literal_value": {
+        "type": "nomination_outcome",
+        "value": "confirmed"
+      },
+      "qualifiers": {
+        "scope": "specified_nomination_item"
+      },
+      "temporal_extent": {
+        "kind": "observed_on",
+        "observed_on": "2026-01-07"
+      },
+      "evidence_ids": [
+        "urn:catalyst:demo:evidence:confirmation-001:v1"
+      ],
+      "asserted_by": "synthetic-interpreter",
+      "production_method": "llm_extraction",
+      "claim_kind": "institutional_event",
+      "interpretation_run_id": "urn:catalyst:demo:interpretation:confirmation-001:v1",
+      "created_at": "2026-01-07T18:01:00Z"
+    }
+  ],
+  "expected": {
+    "policy_decision_required": true,
+    "submitter_can_self_accept": false,
+    "occupancy_created_from_confirmation": false,
+    "rebuild_invokes_model": false
+  },
+  "note": "Illustrates the output shape of model-assisted extraction using a synthetic producer. No actual LLM was invoked. Referenced canonical entities must be seeded by the application test fixture."
+}

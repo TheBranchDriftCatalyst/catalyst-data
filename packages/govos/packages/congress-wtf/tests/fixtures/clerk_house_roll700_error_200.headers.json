@@ -1,0 +1,16 @@
+{
+  "_provenance": "see PROVENANCE.md — real capture, 2026-10-08",
+  "_elided": [
+    "content-security-policy and x-content-security-policy were present and are ~1.6KB EACH. They are elided here because they are irrelevant to every assertion and would triple the fixture. Their presence is itself a recorded measurement: it is why fetch.RECORDED_HEADERS filters rather than storing response.headers wholesale.",
+    "vary, x-frame-options, strict-transport-security, x-xss-protection, x-content-type-options, referrer-policy were also present and are elided for the same reason."
+  ],
+  "status_code": 200,
+  "headers": {
+    "content-length": "65",
+    "content-type": "application/xml; charset=UTF-8",
+    "cache-control": "max-age=0, no-cache, no-store",
+    "pragma": "no-cache",
+    "expires": "Thu, 08 Oct 2026 22:38:19 GMT",
+    "date": "Thu, 08 Oct 2026 22:38:19 GMT"
+  }
+}

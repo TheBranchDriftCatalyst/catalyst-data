@@ -1,0 +1,185 @@
+# congress-wtf — the ingestion plane. A SIBLING of the spine, never a dependency.
+# ADR-0013: Dagster runs the triggers; the spine must start and pass its acceptance
+# gate with none of this present.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: congress-wtf-webserver
+  labels: { app.kubernetes.io/name: congress-wtf-webserver, app.kubernetes.io/part-of: gov-os }
+spec:
+  replicas: 1
+  # Recreate, NOT the default RollingUpdate. This pod mounts two ReadWriteOnce PVCs
+  # (dagster-home, stone); a rolling update stands the new pod up before tearing the
+  # old one down, so for a moment two pods hold one RWO volume. That is the same
+  # failure ADR-0006 §2 calls out for Neo4j, and SQLite run storage in dagster-home
+  # survives it no better than Neo4j would.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: congress-wtf-webserver }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: congress-wtf-webserver }
+    spec:
+      # See k8s/base/neo4j/statefulset.yaml for why. Applied stack-wide.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        fsGroup: 10002
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: webserver
+          image: gov-os/congress-wtf
+          args: ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000", "-m", "congress_wtf.definitions"]
+          envFrom: [{ configMapRef: { name: wtf-config } }]
+          ports: [{ name: http, containerPort: 3000 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          readinessProbe:
+            httpGet: { path: /server_info, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 12
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          volumeMounts:
+            - { name: dagster-home, mountPath: /dagster-home }
+            - { name: stone, mountPath: /app/.local/stone }
+            # The PUBLISHED SEAM (ADR-0013 §5). Separate from `stone` on purpose: the
+            # stone store is an append-only content-addressed archive, while a snapshot
+            # directory carries a `current` symlink that MOVES. A moving link inside
+            # cas/ would cost that tree the property that makes it trustworthy by
+            # inspection.
+            - { name: snapshots, mountPath: /app/.local/snapshots }
+      volumes:
+        # SHARED with congress-wtf-daemon via a PVC, not a per-pod emptyDir.
+        #
+        # DAGSTER_HOME *is* the Dagster instance: run storage, event-log storage,
+        # schedule/sensor state, and the daemon's heartbeat all live in SQLite inside
+        # it. With a separate emptyDir per pod the two processes ran two unrelated
+        # instances, which fails in three visible ways at once:
+        #   - the UI shows a red "The daemon is not running" banner, because the
+        #     heartbeat it looks for is in a file the daemon cannot reach;
+        #   - toggling a schedule in the UI never reaches the daemon that would run it;
+        #   - runs the daemon launches are invisible in the UI.
+        # The daemon is the entire reason Dagster is here (ADR-0013 §4), so a daemon
+        # the UI cannot see is not a cosmetic defect.
+        - { name: dagster-home, persistentVolumeClaim: { claimName: dagster-home } }
+        - { name: stone, persistentVolumeClaim: { claimName: stone } }
+        - { name: snapshots, persistentVolumeClaim: { claimName: snapshots } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: congress-wtf-webserver
+  labels: { app.kubernetes.io/name: congress-wtf-webserver }
+spec:
+  selector: { app.kubernetes.io/name: congress-wtf-webserver }
+  ports: [{ name: http, port: 3000, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: congress-wtf-daemon
+  labels: { app.kubernetes.io/name: congress-wtf-daemon, app.kubernetes.io/part-of: gov-os }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: congress-wtf-daemon }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: congress-wtf-daemon }
+    spec:
+      # See k8s/base/neo4j/statefulset.yaml for why. Applied stack-wide.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        fsGroup: 10002
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: daemon
+          image: gov-os/congress-wtf
+          # The daemon is what actually runs schedules and sensors — the trigger
+          # layer. Without it the webserver shows schedules that never fire.
+          args: ["dagster-daemon", "run", "-m", "congress_wtf.definitions"]
+          envFrom: [{ configMapRef: { name: wtf-config } }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 50m, memory: 384Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          volumeMounts:
+            - { name: dagster-home, mountPath: /dagster-home }
+            - { name: stone, mountPath: /app/.local/stone }
+            # The PUBLISHED SEAM (ADR-0013 §5). Separate from `stone` on purpose: the
+            # stone store is an append-only content-addressed archive, while a snapshot
+            # directory carries a `current` symlink that MOVES. A moving link inside
+            # cas/ would cost that tree the property that makes it trustworthy by
+            # inspection.
+            - { name: snapshots, mountPath: /app/.local/snapshots }
+      volumes:
+        # Same PVC as the webserver — see the note on its volumes block.
+        - { name: dagster-home, persistentVolumeClaim: { claimName: dagster-home } }
+        - { name: stone, persistentVolumeClaim: { claimName: stone } }
+        - { name: snapshots, persistentVolumeClaim: { claimName: snapshots } }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wtf-config
+data:
+  DAGSTER_HOME: /dagster-home
+  DAGSTER_CODE_LOCATION: congress_wtf
+  GOVOS_ARTIFACT_STORE: local
+  GOVOS_ARTIFACT_ROOT: /app/.local/stone
+  # Where `congress_legislators_snapshot` publishes. Read by nothing in this namespace
+  # YET — see the note on the `snapshots` PVC below.
+  GOVOS_SNAPSHOT_ROOT: /app/.local/snapshots
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stone
+  labels: { app.kubernetes.io/part-of: gov-os }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 2Gi } }
+---
+# The published snapshot directories: bytes plus `intake-manifest.json`, which is the
+# ADR-0013 §5 seam. ~1.4MB per DISTINCT snapshot, and the directory is content-keyed on
+# the digests plus as_of, so a day on which upstream did not change writes nothing at
+# all. 1Gi is therefore ~700 distinct upstream states, not 700 days.
+#
+# ReadWriteOnce, AND THAT IS A KNOWN LIMIT, not an oversight. Both consumers today are
+# congress-wtf pods and local-path pins them to one node, so RWO is correct for them.
+# What it does NOT yet support is the spine pod reading this volume to run
+# `spine intake` — that needs ReadWriteMany or an object store, and choosing between
+# them is the production follow-up rather than something to guess at here. Until then
+# the snapshot is consumed by an operator pointing `spine intake --snapshot` at the
+# directory, which is exactly the "separate act by a separate operator" the ADR
+# describes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: snapshots
+  labels: { app.kubernetes.io/part-of: gov-os }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+# Dagster's own instance storage. ReadWriteOnce is fine and is what local-path
+# provides: both consumers are scheduled onto the node the volume pins to, because
+# local-path is WaitForFirstConsumer and the PV carries node affinity.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dagster-home
+  labels: { app.kubernetes.io/part-of: gov-os }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
