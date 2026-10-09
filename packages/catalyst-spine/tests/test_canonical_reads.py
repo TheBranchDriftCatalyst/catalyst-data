@@ -64,6 +64,16 @@ EFFECTIVE_ON = date(2026, 6, 1)
 DATASET = "federal"
 EPOCH = "00000000-0000-4000-8000-00000000beef"
 
+#: The `Evidence` value for a fact whose chain resolved and reached no evidence record.
+#: These occupancy tests are about CARDINALITY and CAPACITY, not about sourcing, so they need
+#: the value that says "looked, found nothing" rather than the one that says "could not look"
+#: — the builders take it as a REQUIRED argument precisely so a test cannot leave it to a
+#: default that would quietly claim one of the two.
+NONE_LINKED = schemas.EvidenceNoneLinked(
+    resolution=schemas.EvidenceResolution.NONE_LINKED,
+    reason=reads.EVIDENCE_NONE_LINKED_REASON,
+)
+
 SEAT = "urn:catalyst:gov-os:seat:example:seat-one"
 OTHER_SEAT = "urn:catalyst:gov-os:seat:example:seat-two"
 PERSON = "urn:catalyst:gov-os:person:example:person-one"
@@ -90,6 +100,12 @@ class StubReads:
     observation_rows: list[reads.ObservationFactRow] = field(default_factory=list)
     vacancy_rows: list[reads.VacancyFactRow] = field(default_factory=list)
     evidence_rows: list[reads.EvidenceRow] = field(default_factory=list)
+    #: Facts with NO eligible `derivations` row — the support chain cannot be walked for
+    #: these, so nothing is known about their evidence. Spelled as the NEGATIVE so the
+    #: default models an intact ledger: a fact with no evidence rows then serves
+    #: `none_linked` ("looked, found nothing") rather than `unresolvable` ("could not
+    #: look"), which is what every test here that does not mention evidence means.
+    unsupported_facts: set[str] = field(default_factory=set)
     alias_rows: dict[str, list[str]] = field(default_factory=dict)
     finding_rows: list[reads.FindingRow] = field(default_factory=list)
     people_rows: list[reads.PersonRow] = field(default_factory=list)
@@ -123,8 +139,13 @@ class StubReads:
     def vacancy_facts_for_seats(self, seat_ids: Sequence[str]) -> list[reads.VacancyFactRow]:
         return [r for r in self.vacancy_rows if r.seat_id in set(seat_ids)]
 
-    def evidence_for_facts(self, fact_ids: Sequence[str]) -> list[reads.EvidenceRow]:
-        return [r for r in self.evidence_rows if r.fact_id in set(fact_ids)]
+    def evidence_for_facts(self, fact_ids: Sequence[str]) -> reads.FactEvidence:
+        requested = set(fact_ids)
+        return reads.FactEvidence(
+            requested=tuple(fact_ids),
+            rows=tuple(r for r in self.evidence_rows if r.fact_id in requested),
+            supported=frozenset(requested - self.unsupported_facts),
+        )
 
     def published_officeholders(self, *, after: str | None, limit: int) -> list[reads.PersonRow]:
         rows = sorted(self.people_rows, key=lambda r: r.person_id)
@@ -417,6 +438,7 @@ def test_a_vacancy_statement_that_does_not_cover_today_does_not_make_a_seat_vaca
                         end_openness=None,
                     ),
                     effective_on=EFFECTIVE_ON,
+                    evidence=NONE_LINKED,
                 )
             ]
         ),
@@ -575,7 +597,9 @@ def test_each_end_openness_survives_the_wire_distinctly(
     not look; `ended_date_unrecorded` means it ended and we do not know when. A boolean
     `is_open` would make all three the same.
     """
-    served = reads.tenure_fact(tenure_row(end_openness=openness), effective_on=EFFECTIVE_ON)
+    served = reads.tenure_fact(
+        tenure_row(end_openness=openness), effective_on=EFFECTIVE_ON, evidence=NONE_LINKED
+    )
     assert served.end.model_dump(mode="json") == {"kind": "open", "openness": expected}
 
 
@@ -651,10 +675,14 @@ def test_an_unknown_cardinality_yields_no_cardinality_conflict() -> None:
         reads.SeatFacts(
             tenures=[
                 reads.tenure_fact(
-                    tenure_row(fact_id="urn:fact:example:a"), effective_on=EFFECTIVE_ON
+                    tenure_row(fact_id="urn:fact:example:a"),
+                    effective_on=EFFECTIVE_ON,
+                    evidence=NONE_LINKED,
                 ),
                 reads.tenure_fact(
-                    tenure_row(fact_id="urn:fact:example:b"), effective_on=EFFECTIVE_ON
+                    tenure_row(fact_id="urn:fact:example:b"),
+                    effective_on=EFFECTIVE_ON,
+                    evidence=NONE_LINKED,
                 ),
             ]
         ),
@@ -671,10 +699,14 @@ def test_two_substantive_occupants_of_a_singular_seat_are_disputed() -> None:
         reads.SeatFacts(
             tenures=[
                 reads.tenure_fact(
-                    tenure_row(fact_id="urn:fact:example:a"), effective_on=EFFECTIVE_ON
+                    tenure_row(fact_id="urn:fact:example:a"),
+                    effective_on=EFFECTIVE_ON,
+                    evidence=NONE_LINKED,
                 ),
                 reads.tenure_fact(
-                    tenure_row(fact_id="urn:fact:example:b"), effective_on=EFFECTIVE_ON
+                    tenure_row(fact_id="urn:fact:example:b"),
+                    effective_on=EFFECTIVE_ON,
+                    evidence=NONE_LINKED,
                 ),
             ]
         ),
@@ -692,10 +724,12 @@ def test_an_acting_occupant_overlapping_the_officeholder_is_not_a_conflict() -> 
                 reads.tenure_fact(
                     tenure_row(fact_id="urn:fact:example:a", capacity=Capacity.SUBSTANTIVE),
                     effective_on=EFFECTIVE_ON,
+                    evidence=NONE_LINKED,
                 ),
                 reads.tenure_fact(
                     tenure_row(fact_id="urn:fact:example:b", capacity=Capacity.ACTING),
                     effective_on=EFFECTIVE_ON,
+                    evidence=NONE_LINKED,
                 ),
             ]
         ),
@@ -1127,12 +1161,66 @@ def test_evidence_travels_with_the_fact_it_supports(client: TestClient) -> None:
         ),
     )
     occupant = client.get(f"/v1/seats/{SEAT}").json()["data"]["published_tenures"][0]
-    assert len(occupant["evidence"]) == 1
-    assert occupant["evidence"][0]["source_kind"] == "official_publication"
-    assert occupant["evidence"][0]["artifact_resolved"] is False, (
+    assert occupant["evidence"]["resolution"] == "linked"
+    assert len(occupant["evidence"]["records"]) == 1
+    assert occupant["evidence"]["records"][0]["source_kind"] == "official_publication"
+    assert occupant["evidence"]["records"][0]["artifact_resolved"] is False, (
         "the spine stores an artifact ref and does not resolve it; a true value here claims "
         "a verification that did not happen (ADR-0013 §5b)"
     )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# "no evidence" versus "evidence unresolvable" — the two must never be one value
+# ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_a_resolved_chain_with_no_evidence_is_not_the_same_value_as_an_unresolvable_one(
+    client: TestClient,
+) -> None:
+    """THE TEST THAT FAILS IF THE TWO ABSENCES COLLAPSE.
+
+    Both facts serve no evidence records. One has eligible support that cites no source; the
+    other has no eligible `derivations` row at all, so the chain `published fact ->
+    derivation -> premise assertions -> evidence` cannot be walked and NOTHING is known about
+    its evidence.
+
+    Before the `Evidence` union both were `evidence: []`, and the frontend rendered both as
+    "0 evidence record(s)" — which a reader takes as "this claim is unsupported". The second
+    case was every published fact in the dataset, because nothing wrote the derivation
+    ledger. An absence rendering as a finding.
+
+    Asserted as INEQUALITY of the whole served value, not just of a discriminator, because a
+    discriminator that was present but identical in both would pass a narrower check.
+    """
+    fact = "urn:fact:example:occupies-one"
+    use(client, StubReads(seat_rows=[seat_row()], tenure_rows=[tenure_row()]))
+    resolved = client.get(f"/v1/seats/{SEAT}").json()["data"]["published_tenures"][0]["evidence"]
+
+    use(
+        client,
+        StubReads(seat_rows=[seat_row()], tenure_rows=[tenure_row()], unsupported_facts={fact}),
+    )
+    unresolvable = client.get(f"/v1/seats/{SEAT}").json()["data"]["published_tenures"][0][
+        "evidence"
+    ]
+
+    assert resolved != unresolvable, (
+        "a fact whose support cites no source and a fact whose support chain cannot be "
+        "resolved are being served as the SAME value. That is the collapse the Evidence "
+        "union exists to prevent, and it is how 346 published facts rendered as unsupported."
+    )
+    assert resolved["resolution"] == "none_linked"
+    assert unresolvable["resolution"] == "unresolvable"
+    # Neither carries a `records` key at all, so there is no empty list for a renderer to
+    # count. `EvidenceLinked.records` is the only place records can appear and it is
+    # non-empty by constraint.
+    assert "records" not in resolved
+    assert "records" not in unresolvable
+    for absence in (resolved, unresolvable):
+        assert absence["reason"], (
+            "an absence is not served without the sentence that makes it actionable"
+        )
 
 
 def test_freshness_is_reported_separately_and_says_nobody_checked(client: TestClient) -> None:

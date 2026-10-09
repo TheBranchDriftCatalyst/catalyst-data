@@ -156,7 +156,7 @@ class ProjectionStatus(BaseModel):
 # ──────────────────────────────────────────────────────────────────────────────
 #
 # THE ONE RULE THESE MODELS EXIST TO MAKE STRUCTURAL: **absence may only ever
-# withhold, never grant.** Three places in this file are where that rule would
+# withhold, never grant.** Four places in this file are where that rule would
 # otherwise be lost, and each is a DISCRIMINATED UNION rather than a nullable
 # field, so collapsing it is a type error instead of a rendering accident:
 #
@@ -181,6 +181,16 @@ class ProjectionStatus(BaseModel):
 #      unchecked publication without saying why it is unchecked. "Published and
 #      silently unchecked" must not be byte-indistinguishable from "published and
 #      verified" (`domain/enums.py::ExclusivityState`).
+#
+#   4. `Evidence`. ADDED LAST, AFTER THE COLLAPSE IT PREVENTS HAD ALREADY SHIPPED,
+#      which is why it is worth naming here rather than only at the type. `evidence`
+#      was a `list[EvidenceSummary]`, so a fact with no linked evidence and a fact
+#      whose support chain could not be resolved AT ALL both served `[]` and both
+#      rendered as "0 evidence record(s)". Nothing wrote the `derivations` ledger, so
+#      the second case was every published fact in the dataset — 346 of them asserting
+#      "unsupported" over 1,340 live evidence links. There is now no way to spell
+#      "linked, with nothing in it": `EvidenceLinked.records` is non-empty by
+#      constraint, and the two absences each carry a required reason.
 #
 # Currency is reported as `Containment` — three-valued `yes`/`no`/`unknown`, the
 # domain's own vocabulary — and never as a boolean. A boolean has to pick a side
@@ -424,6 +434,84 @@ class EvidenceSummary(CanonicalModel):
     )
 
 
+# ── Discriminated absence 4: WHY a fact shows no evidence ─────────────────────
+
+
+class EvidenceResolution(StrEnum):
+    """Whether the support chain was walked, and what it found. Closed, three-valued.
+
+    An API-local vocabulary, following `ProjectionState` and `UnknownOccupancyReason`: no
+    CHECK constraint carries these values, and `domain/enums.py` is reserved for the
+    vocabularies the database enforces.
+
+    THIS EXISTS BECAUSE `evidence: []` MEANT TWO DIFFERENT THINGS AND SAID SO ONCE. A fact
+    with no evidence record linked to its premises, and a fact whose support ledger could not
+    be resolved at all, both served the empty list — and the frontend rendered both as
+    "0 evidence record(s)", which a reader takes as "this claim is unsupported". For the
+    whole life of the publication path the second case was EVERY published fact, because
+    nothing wrote `derivations`; 346 facts reported zero evidence over 1,340 live
+    `assertion_evidence` links. An absence rendering as a finding.
+    """
+
+    #: At least one evidence record resolved through the chain.
+    LINKED = "linked"
+    #: The chain resolved and reached no evidence record. A real, reportable answer.
+    NONE_LINKED = "none_linked"
+    #: The chain could not be walked. NOT an answer about evidence.
+    UNRESOLVABLE = "unresolvable"
+
+
+class EvidenceLinked(CanonicalModel):
+    """Evidence resolved through `fact → derivation → premise assertions → evidence`.
+
+    `records` is NON-EMPTY by constraint (`min_length=1`), which is what makes the collapse
+    this union exists to prevent unrepresentable rather than merely discouraged: there is no
+    way to spell "linked, with nothing in it".
+    """
+
+    resolution: Literal[EvidenceResolution.LINKED]
+    records: list[EvidenceSummary] = Field(
+        min_length=1,
+        description=(
+            "Distinct evidence records. Two eligible derivations sharing a premise "
+            "contribute one record, not two — repetition of one source is not independent "
+            "corroboration (SPEC §5.5)."
+        ),
+    )
+
+
+class EvidenceNoneLinked(CanonicalModel):
+    """The chain resolved, and no evidence record is linked to any premise.
+
+    An answer, and a weak claim: this fact has eligible support, and that support cites no
+    retrieved source. `reason` is REQUIRED for the same purpose as
+    `ExclusivityNotEvaluated.note` — a state a reader cannot act on is not served without the
+    sentence that makes it actionable.
+    """
+
+    resolution: Literal[EvidenceResolution.NONE_LINKED]
+    reason: str = Field(description="Why the chain resolved to nothing. Required in this state.")
+
+
+class EvidenceUnresolvable(CanonicalModel):
+    """NOBODY COULD LOOK. The support ledger does not resolve, so evidence is UNKNOWN.
+
+    Not an error and not an absence of evidence — an absent answer. A consumer that renders
+    this as "0 evidence records" has made the exact mistake this union exists to prevent, and
+    the field is named `resolution` rather than `count` so that the mistake requires ignoring
+    a value rather than merely failing to read one.
+    """
+
+    resolution: Literal[EvidenceResolution.UNRESOLVABLE]
+    reason: str = Field(description="Why the chain could not be walked. Required in this state.")
+
+
+Evidence = Annotated[
+    EvidenceLinked | EvidenceNoneLinked | EvidenceUnresolvable,
+    Field(discriminator="resolution"),
+]
+
+
 # ── The published facts behind a seat ─────────────────────────────────────────
 
 
@@ -468,7 +556,13 @@ class TenureFact(CanonicalModel):
         )
     )
     exclusivity: Exclusivity
-    evidence: list[EvidenceSummary] = Field(default_factory=list)
+    evidence: Evidence = Field(
+        description=(
+            "Its evidence, or a stated reason why none resolved. A discriminated union, "
+            "never a list: 'no evidence is linked' and 'the support chain could not be "
+            "walked' are different claims and must not share a representation."
+        )
+    )
 
 
 class ReportedOccupantFact(CanonicalModel):
@@ -487,7 +581,13 @@ class ReportedOccupantFact(CanonicalModel):
     person_id: str
     person_name: str
     observed_on: date
-    evidence: list[EvidenceSummary] = Field(default_factory=list)
+    evidence: Evidence = Field(
+        description=(
+            "Its evidence, or a stated reason why none resolved. A discriminated union, "
+            "never a list: 'no evidence is linked' and 'the support chain could not be "
+            "walked' are different claims and must not share a representation."
+        )
+    )
 
 
 class SourcedVacancy(CanonicalModel):
@@ -507,7 +607,13 @@ class SourcedVacancy(CanonicalModel):
     end: TenureEnd | None = None
     observed_on: date | None = None
     covers_effective_on: Containment
-    evidence: list[EvidenceSummary] = Field(default_factory=list)
+    evidence: Evidence = Field(
+        description=(
+            "Its evidence, or a stated reason why none resolved. A discriminated union, "
+            "never a list: 'no evidence is linked' and 'the support chain could not be "
+            "walked' are different claims and must not share a representation."
+        )
+    )
 
 
 # ── The occupancy union. THE load-bearing distinction. ────────────────────────
@@ -748,7 +854,13 @@ class ReportedMembership(CanonicalModel):
     person_id: str
     person_name: str
     observed_on: date
-    evidence: list[EvidenceSummary] = Field(default_factory=list)
+    evidence: Evidence = Field(
+        description=(
+            "Its evidence, or a stated reason why none resolved. A discriminated union, "
+            "never a list: 'no evidence is linked' and 'the support chain could not be "
+            "walked' are different claims and must not share a representation."
+        )
+    )
 
 
 class OrganizationSummary(CanonicalModel):

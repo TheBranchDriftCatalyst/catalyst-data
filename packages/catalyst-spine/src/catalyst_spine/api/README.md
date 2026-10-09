@@ -41,7 +41,7 @@ looked and there is nothing"; the spine must not make it on the strength of a fa
 connection. An empty page with a non-null `authoritative_revision` means the dataset genuinely
 holds no rows; an empty page with a NULL revision means no `dataset_state` row was read at all.
 
-## Three distinctions the response models make structural
+## Four distinctions the response models make structural
 
 Each is a discriminated union rather than a nullable field, so collapsing one is a type error
 rather than a rendering accident.
@@ -68,6 +68,20 @@ rather than a rendering accident.
    "Published and silently unchecked" must not be byte-indistinguishable from "published and
    verified". The fact is still served — suppressing a known occupant because one field is
    unknown manufactures a false vacancy.
+4. **"No evidence is linked" versus "the evidence chain could not be resolved".** `evidence`
+   is a union keyed on `resolution`, never a list. `linked` carries a NON-EMPTY `records`, so
+   "linked with nothing in it" is unrepresentable; `none_linked` means the fact's eligible
+   support paths were walked and reached no evidence record; `unresolvable` means the fact has
+   NO eligible `derivations` row, so the chain `published fact → derivation → premise
+   assertions → evidence` cannot be walked and nothing is known. Both absences carry a
+   required `reason`.
+
+   **Added after the collapse had shipped**, which is why it is worth stating at this length.
+   `evidence` was a `list[EvidenceSummary]` and both cases served `[]`; the frontend rendered
+   both as "0 evidence record(s)". Nothing wrote the derivation ledger, so the second case was
+   every published fact in the dataset — 346 of them declaring themselves unsupported while
+   1,340 `assertion_evidence` links sat in the same database. An absence rendering as a
+   finding, by the exact mechanism the other three entries exist to prevent.
 
 `packages/catalyst-spine/tests/test_canonical_reads.py` asserts all three offline against a stub store, including by
 comparing the serialised `unknown` and `explicitly_vacant` payloads directly and requiring

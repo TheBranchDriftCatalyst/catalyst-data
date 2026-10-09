@@ -441,7 +441,11 @@ async def list_officials(
                 reads.tenure_fact(
                     tenure_row,
                     effective_on=effective_on,
-                    evidence=evidence.get(tenure_row.fact_id, []),
+                    # Indexed, not `.get(..., [])`. `group_evidence` is total over the fact
+                    # ids just passed to `evidence_for_facts`, and the absent default used
+                    # to be an empty list — which is exactly how "the support chain could
+                    # not be resolved" was served as "this claim has no evidence".
+                    evidence=evidence[tenure_row.fact_id],
                 )
             )
 

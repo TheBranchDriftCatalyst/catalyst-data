@@ -76,9 +76,24 @@ from catalyst_spine.infrastructure.intake import congress_legislators as cl
 from catalyst_spine.infrastructure.intake import load
 from catalyst_spine.settings import settings
 
-from .conftest import DATASET, EPOCH, seed_dataset
+from .conftest import DATASET, EPOCH, seed_dataset, seed_rules
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(autouse=True)
+def _registered_rules(db: Connection) -> None:
+    """Register the packaged rule artifacts before anything in this module publishes.
+
+    REQUIRED, not convenience. `derivations.rule_id`/`rule_version` are a composite foreign
+    key onto `rule_registry` (ADR-0009), and `publication._certify_rule` refuses to write the
+    SPEC §5.5 support ledger under a rule that is unregistered, edited since registration, or
+    inactive. `spine migrate postgres` does this for a real database; this is the same
+    function, so a break in the bootstrap breaks these tests rather than hiding behind a
+    hand-written INSERT.
+    """
+    seed_rules(db)
+
 
 ACTOR = "urn:catalyst:gov-os:actor:test-reviewer"
 OTHER_ACTOR = "urn:catalyst:gov-os:actor:someone-else"

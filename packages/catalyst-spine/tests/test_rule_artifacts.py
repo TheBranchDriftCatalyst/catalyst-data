@@ -68,6 +68,7 @@ from sqlalchemy import Connection, text
 
 from catalyst_spine.domain.commands import CommandRefused
 from catalyst_spine.infrastructure import rules
+from catalyst_spine.infrastructure.db import migrate
 from catalyst_spine.infrastructure.rules import catalog, errors, loader
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -1035,3 +1036,113 @@ def test_load_against_the_real_rule_registry(db: Connection) -> None:
     _register(db, digest=artifact.digest, active=True)
     assert loader.load(db, DATASET, "r1_publication", "v1").digest == artifact.digest
     savepoint.rollback()
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The BOOTSTRAP — who actually puts a row in `rule_registry` (gov_os-svz)
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# NOTHING DID, FOR THE WHOLE LIFE OF THE TABLE. `artifacts/README.md` said so plainly:
+# "No command writes or activates that row today". The consequence was two layers down and
+# invisible from here — `derivations` carries a composite FK onto this table, so publication
+# could not write the SPEC §5.5 support ledger, so `evidence_for_facts` resolved nothing, so
+# every published fact in the dataset was served as having zero evidence.
+#
+# Registration is now part of `spine migrate postgres`, beside `initialise_dataset`, for the
+# reason that function's own docstring gives: a migration must not depend on a value a later
+# edit can change, and BOTH key inputs here are such values — `dataset_id` is runtime
+# configuration and the digest is derived from a file in the wheel.
+
+
+@pytest.mark.integration
+def test_the_bootstrap_registers_every_packaged_artifact_active_and_digested(
+    db: Connection,
+) -> None:
+    """The deployed registry row matches the deployed bytes, and is ACTIVE.
+
+    Asserted against `catalog.artifact_references()` rather than a hand-written list, so a
+    newly added artifact that the bootstrap fails to register fails this test instead of
+    being silently unregistered — which is the shape of the original defect.
+    """
+    _require_rule_registry(db)
+
+    registrations = migrate.register_packaged_rules(db, DATASET)
+
+    expected = sorted(catalog.artifact_references())
+    assert expected, "guard the guard: with no packaged artifacts this test checks nothing"
+    assert [(r.rule_id, r.rule_version) for r in registrations] == expected
+    assert all(r.registered for r in registrations), "a first run registers every artifact"
+
+    for rule_id, rule_version in expected:
+        artifact = loader.read(rule_id, rule_version)
+        stored = db.execute(
+            text(
+                "SELECT artifact_digest, active, activated_at, note FROM rule_registry"
+                " WHERE dataset_id = :d AND rule_id = :r AND rule_version = :v"
+            ),
+            {"d": DATASET, "r": rule_id, "v": rule_version},
+        ).one()
+        assert stored.artifact_digest == artifact.digest
+        assert stored.active is True
+        assert stored.activated_at is not None
+        assert stored.note == migrate.BOOTSTRAP_REGISTRATION_NOTE
+        # The whole point: `loader.load` must now succeed, which is what lets a derivation
+        # cite this version at all.
+        assert loader.load(db, DATASET, rule_id, rule_version).digest == artifact.digest
+
+
+@pytest.mark.integration
+def test_the_bootstrap_is_idempotent_and_reports_which_run_registered(db: Connection) -> None:
+    """A redeploy registers nothing and SAYS so.
+
+    `registered` is reported rather than collapsed because the answer is operationally
+    load-bearing in the other direction: "registered" against a database you believed was
+    already deployed means the registry did not come with it.
+    """
+    _require_rule_registry(db)
+    migrate.register_packaged_rules(db, DATASET)
+
+    second = migrate.register_packaged_rules(db, DATASET)
+
+    assert second, "guard the guard"
+    assert not any(r.registered for r in second), "a second run must insert nothing"
+    assert db.execute(
+        text("SELECT count(*) FROM rule_registry WHERE dataset_id = :d"), {"d": DATASET}
+    ).scalar_one() == len(catalog.artifact_references())
+
+
+@pytest.mark.integration
+def test_the_bootstrap_refuses_a_registration_whose_digest_has_moved(db: Connection) -> None:
+    """THE CHECK THAT MUST NOT BECOME AN UPDATE. `errors.DIGEST_MISMATCH`.
+
+    An artifact edited after registration means every derivation citing that `rule_version`
+    certifies SQL nobody approved. The fix is a NEW `rule_version`, never a new digest on the
+    old row — "rule_registry freezes (dataset_id, rule_id, rule_version, artifact_digest,
+    registered_at) precisely so this check cannot be edited away".
+
+    So the bootstrap refuses, LOUDLY, at deploy time. A bootstrap that shrugged would leave
+    `_certify_rule` refusing every command afterwards with nobody having been told why.
+    """
+    _require_rule_registry(db)
+    _register(db, digest="0" * 64, active=True)
+
+    with pytest.raises(errors.ArtifactDigestMismatch) as refusal:
+        migrate.register_packaged_rules(db, DATASET)
+
+    assert refusal.value.registered_digest == "0" * 64
+    assert refusal.value.artifact_digest == loader.read("r1_publication", "v1").digest
+    assert isinstance(refusal.value, CommandRefused), "never retried — the file stays edited"
+
+
+@pytest.mark.integration
+def test_the_bootstrap_refuses_to_reactivate_a_deactivated_version(db: Connection) -> None:
+    """SPEC §7.2: "registration is not activation", and deactivation is a reviewed act.
+
+    A bootstrap that re-activated on the next deploy would quietly undo a review, which is
+    the mirror image of the digest case: both are a deploy silently overruling a decision.
+    """
+    _require_rule_registry(db)
+    _register(db, digest=loader.read("r1_publication", "v1").digest, active=False)
+
+    with pytest.raises(errors.RuleNotActive):
+        migrate.register_packaged_rules(db, DATASET)

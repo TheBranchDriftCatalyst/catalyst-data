@@ -59,6 +59,26 @@ def seed_dataset(connection: Connection, *, dataset_id: str = DATASET, epoch: st
     )
 
 
+def seed_rules(connection: Connection, *, dataset_id: str = DATASET) -> None:
+    """Register the packaged rule artifacts, through the PRODUCTION bootstrap function.
+
+    NOT in the `db` fixture, deliberately. `rule_registry` is the subject of several
+    schema tests that count its rows and insert their own versions, and seeding every
+    transaction would change what those tests are looking at — one of them asserts "at most
+    one active version per rule" over the whole table. So the modules that PUBLISH ask for
+    this explicitly, and the modules that test the registry itself get an empty one.
+
+    `migrate.register_packaged_rules` is what `spine migrate postgres` calls, so a test that
+    publishes anything exercises the real registration rather than a hand-written
+    `rule_registry` INSERT that could drift from it. That matters specifically because
+    `derivations` carries a composite foreign key onto `rule_registry` and the publication
+    path refuses to write the SPEC §5.5 support ledger under an unregistered, edited or
+    inactive rule: a fixture with its own INSERT would keep passing while the real bootstrap
+    was broken.
+    """
+    migrate.register_packaged_rules(connection, dataset_id)
+
+
 @pytest.fixture
 def db(migrated_url: str) -> Iterator[Connection]:
     """A connection in a transaction that is ALWAYS rolled back, with a dataset seeded.

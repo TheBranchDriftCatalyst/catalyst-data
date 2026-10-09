@@ -40,6 +40,7 @@ import type { ModuleHost } from "@gov-os/web-contract";
 
 import {
   OWNED_PATHS,
+  type Evidence,
   type Exclusivity,
   type FindingItem,
   type Official,
@@ -215,6 +216,44 @@ function exclusivityView(exclusivity: Exclusivity): StatusView {
       };
     default:
       return unhandled(exclusivity);
+  }
+}
+
+/**
+ * Evidence, rendered so that the two ABSENCES cannot read as each other.
+ *
+ * THIS FUNCTION REPLACES `{fact.evidence.length} evidence record(s)`, and that expression is
+ * the reason the union upstream exists. `evidence` was a list, so a fact whose support cites
+ * no source and a fact whose support chain could not be resolved AT ALL both rendered as
+ * "0 evidence record(s)" — which a reader takes as "this claim is unsupported". Nothing wrote
+ * the derivation ledger, so the second case was EVERY published fact: 346 of them declaring
+ * themselves unsupported while 1,340 evidence links sat in the same database. An absence
+ * rendering as a finding, which is the failure this product exists to refuse.
+ *
+ * `unresolvable` therefore shows NO COUNT. There is no number that would be honest.
+ */
+function evidenceView(evidence: Evidence): StatusView {
+  switch (evidence.resolution) {
+    case "linked":
+      return {
+        glyph: "◆",
+        word: `${evidence.records.length} evidence record${evidence.records.length === 1 ? "" : "s"}`,
+        meaning: "Resolved through this fact's eligible support paths to its retrieved sources.",
+      };
+    case "none_linked":
+      return {
+        glyph: "◇",
+        word: "no evidence linked",
+        meaning: evidence.reason,
+      };
+    case "unresolvable":
+      return {
+        glyph: "!",
+        word: "evidence NOT RESOLVABLE",
+        meaning: evidence.reason,
+      };
+    default:
+      return unhandled(evidence);
   }
 }
 
@@ -519,7 +558,10 @@ function Occupancy({ occupancy }: { occupancy: SeatOccupancy }) {
           {occupancy.sourced_by.map((statement) => (
             <li key={statement.fact_id}>
               sourced by <code>{statement.fact_id}</code> — {coverageWord(statement.covers_effective_on)},{" "}
-              {statement.evidence.length} evidence record(s)
+              <span title={evidenceView(statement.evidence).meaning}>
+                <span aria-hidden>{evidenceView(statement.evidence).glyph} </span>
+                {evidenceView(statement.evidence).word}
+              </span>
             </li>
           ))}
         </ul>
@@ -545,6 +587,7 @@ function Tenures({ tenures }: { tenures: readonly TenureFact[] }) {
     <ul style={S.ul}>
       {tenures.map((tenure) => {
         const exclusivity = exclusivityView(tenure.exclusivity);
+        const evidence = evidenceView(tenure.evidence);
         return (
           <li key={tenure.publication_id}>
             {tenure.person_name} — capacity{" "}
@@ -554,8 +597,9 @@ function Tenures({ tenures }: { tenures: readonly TenureFact[] }) {
               <span aria-hidden>{exclusivity.glyph} </span>
               {exclusivity.word} — {exclusivity.meaning}
             </div>
-            <div style={S.sub}>
-              {tenure.evidence.length} evidence record(s) · <code>{tenure.fact_id}</code>
+            <div style={S.sub} title={evidence.meaning}>
+              <span aria-hidden>{evidence.glyph} </span>
+              {evidence.word} · <code>{tenure.fact_id}</code>
             </div>
           </li>
         );
@@ -722,8 +766,11 @@ function Roster({ result }: { result: Loaded<OrganizationDetail> }) {
         <li key={member.fact_id}>
           {member.person_name}{" "}
           <span style={S.sub}>
-            reported {member.observed_on} {"\u00b7"} {member.evidence.length} evidence record
-            {member.evidence.length === 1 ? "" : "s"}
+            reported {member.observed_on} {"\u00b7"}{" "}
+            <span title={evidenceView(member.evidence).meaning}>
+              <span aria-hidden>{evidenceView(member.evidence).glyph} </span>
+              {evidenceView(member.evidence).word}
+            </span>
           </span>
         </li>
       ))}

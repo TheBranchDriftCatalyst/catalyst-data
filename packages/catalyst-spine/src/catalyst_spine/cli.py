@@ -99,6 +99,24 @@ def migrate_postgres(
     else:
         typer.echo(f"dataset {settings.dataset_id!r} already initialised at epoch {epoch}")
 
+    # THE RULE REGISTRATIONS, without which no publication can write its support ledger.
+    # `derivations.rule_id`/`rule_version` are a composite foreign key onto `rule_registry`
+    # (ADR-0009), so an unregistered rule makes every publication fail on that key — and
+    # until this existed nothing anywhere inserted a `rule_registry` row, so the ledger was
+    # simply never written and every published fact reported ZERO evidence while 1,340
+    # `assertion_evidence` links sat in the same database (gov_os-svz).
+    #
+    # AFTER `initialise_dataset`, necessarily: `fk_rule_registry_dataset` points at the row
+    # that call creates. Same transaction-per-step shape as above, and the same
+    # create-if-absent discipline — see `migrate.register_packaged_rules` for why a digest
+    # that has moved is a refusal here rather than an update.
+    for registration in migrate.register_rules(settings.dataset_id):
+        state = "registered" if registration.registered else "already registered"
+        typer.echo(
+            f"{state}: rule {registration.rule_id}.{registration.rule_version} "
+            f"sha256 {registration.artifact_digest[:12]}…"
+        )
+
 
 @migrate_app.command("status")
 def migrate_status() -> None:

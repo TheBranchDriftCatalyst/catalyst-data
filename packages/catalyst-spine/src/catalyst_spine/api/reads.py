@@ -198,6 +198,28 @@ class EvidenceRow:
 
 
 @dataclass(frozen=True, slots=True)
+class FactEvidence:
+    """The evidence query's WHOLE answer: the records, and whether the chain resolved.
+
+    Two facts are needed to answer honestly and neither implies the other, which is why this
+    is one value type rather than a list:
+
+    - `rows` — the evidence that resolved, per fact.
+    - `supported` — the facts that have at least one ELIGIBLE `derivations` row. A fact
+      absent from this set has no walkable chain, so nothing is known about its evidence;
+      a fact present in it with no rows has a walkable chain that reached no evidence.
+
+    `requested` is carried so the mapping built from this is TOTAL over the facts asked
+    about. Without it a caller falls back to `.get(fact_id, [])`, which is the exact
+    construct that made "we did not look" and "there is none" the same value.
+    """
+
+    requested: tuple[str, ...]
+    rows: tuple[EvidenceRow, ...]
+    supported: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
 class OrganizationRow:
     """One `entities` row of type `organization`.
 
@@ -272,7 +294,7 @@ class SpineReads(Protocol):
 
     def vacancy_facts_for_seats(self, seat_ids: Sequence[str]) -> list[VacancyFactRow]: ...
 
-    def evidence_for_facts(self, fact_ids: Sequence[str]) -> list[EvidenceRow]: ...
+    def evidence_for_facts(self, fact_ids: Sequence[str]) -> FactEvidence: ...
 
     def published_officeholders(self, *, after: str | None, limit: int) -> list[PersonRow]: ...
 
@@ -652,8 +674,8 @@ class PostgresReads:
 
     # ── evidence ──────────────────────────────────────────────────────────────
 
-    def evidence_for_facts(self, fact_ids: Sequence[str]) -> list[EvidenceRow]:
-        """The evidence behind each published fact, through its ELIGIBLE derivations.
+    def evidence_for_facts(self, fact_ids: Sequence[str]) -> FactEvidence:
+        """The evidence behind each published fact, AND whether the chain resolved at all.
 
         The chain is `published fact → derivation → premise assertions → evidence`, and it
         has to be the whole chain: `assertion_evidence` links evidence to ASSERTIONS, so a
@@ -664,9 +686,23 @@ class PostgresReads:
         `eligible` is filtered because a retracted support path is not support (SPEC §7.4).
         `DISTINCT` because two eligible derivations may share a premise, and a reader
         counting evidence must not see one record twice.
+
+        TWO QUERIES, AND THE SECOND ONE IS THE HONEST HALF. The join above can only ever
+        return rows; it cannot say why it returned none. A fact whose premises carry no
+        evidence record and a fact with NO ELIGIBLE DERIVATION ROW AT ALL both produce an
+        empty result, and they are completely different claims — the first is "its support
+        cites no source", the second is "its support cannot be found, so nothing is known".
+        The second query asks exactly that question and nothing else: which of these facts
+        has at least one eligible `derivations` row.
+
+        This mattered in production, not in theory. Nothing wrote `derivations` for the whole
+        life of the publication path, so EVERY published fact fell into the second case and
+        every one of them was served as the first — 346 facts rendering "0 evidence
+        record(s)" over 1,340 live `assertion_evidence` links. One query cannot tell those
+        apart, which is why there are two rather than a `LEFT JOIN` and a nullable column.
         """
         if not fact_ids:
-            return []
+            return FactEvidence(requested=(), rows=(), supported=frozenset())
         statement = (
             select(
                 Derivation.fact_id.label("fact_id"),
@@ -692,20 +728,36 @@ class PostgresReads:
             .order_by(Derivation.fact_id, EvidenceRecord.id)
         )
         rows = self._connection.execute(statement).all()
-        return [
-            EvidenceRow(
-                fact_id=r.fact_id,
-                evidence_id=r.evidence_id,
-                source_system_id=r.source_system_id,
-                source_kind=r.source_kind,
-                source_url=r.source_url,
-                retrieved_at=r.retrieved_at,
-                excerpt=r.excerpt,
-                content_sha256=r.content_sha256,
-                artifact_ref=r.artifact_ref,
+        # The resolvability question, asked of `derivations` alone: no premise join, no
+        # evidence join. Joining further would conflate "the chain exists" with "the chain
+        # reaches something", which is the conflation this method exists to undo.
+        supported = self._connection.execute(
+            select(Derivation.fact_id)
+            .where(
+                Derivation.dataset_id == self._dataset_id,
+                Derivation.fact_id.in_(fact_ids),
+                Derivation.eligible.is_(True),
             )
-            for r in rows
-        ]
+            .distinct()
+        ).scalars()
+        return FactEvidence(
+            requested=tuple(fact_ids),
+            rows=tuple(
+                EvidenceRow(
+                    fact_id=r.fact_id,
+                    evidence_id=r.evidence_id,
+                    source_system_id=r.source_system_id,
+                    source_kind=r.source_kind,
+                    source_url=r.source_url,
+                    retrieved_at=r.retrieved_at,
+                    excerpt=r.excerpt,
+                    content_sha256=r.content_sha256,
+                    artifact_ref=r.artifact_ref,
+                )
+                for r in rows
+            ),
+            supported=frozenset(supported),
+        )
 
     # ── officials ─────────────────────────────────────────────────────────────
 
@@ -982,7 +1034,7 @@ def tenure_fact(
     row: TenureFactRow,
     *,
     effective_on: date,
-    evidence: Sequence[schemas.EvidenceSummary] = (),
+    evidence: schemas.Evidence,
 ) -> schemas.TenureFact:
     """One published tenure, with its coverage reported three-valued.
 
@@ -1016,12 +1068,12 @@ def tenure_fact(
         covers_effective_on=extent.contains(effective_on),
         supports_current_tenure=extent.supports_current_tenure(effective_on),
         exclusivity=exclusivity_of(row.exclusivity_state, row.exclusivity_note),
-        evidence=list(evidence),
+        evidence=evidence,
     )
 
 
 def observation_fact(
-    row: ObservationFactRow, *, evidence: Sequence[schemas.EvidenceSummary] = ()
+    row: ObservationFactRow, *, evidence: schemas.Evidence
 ) -> schemas.ReportedOccupantFact | None:
     """One published roster observation. `None` when the row carries no observation date.
 
@@ -1040,7 +1092,7 @@ def observation_fact(
         person_id=row.person_id,
         person_name=row.person_name,
         observed_on=row.observed_on,
-        evidence=list(evidence),
+        evidence=evidence,
     )
 
 
@@ -1048,7 +1100,7 @@ def sourced_vacancy(
     row: VacancyFactRow,
     *,
     effective_on: date,
-    evidence: Sequence[schemas.EvidenceSummary] = (),
+    evidence: schemas.Evidence,
 ) -> schemas.SourcedVacancy:
     extent = _extent(
         row.temporal_kind,
@@ -1070,7 +1122,7 @@ def sourced_vacancy(
         end=_end_of(row.valid_to, row.end_openness) if dated else None,
         observed_on=row.observed_on,
         covers_effective_on=extent.contains(effective_on),
-        evidence=list(evidence),
+        evidence=evidence,
     )
 
 
@@ -1087,10 +1139,56 @@ def evidence_summary(row: EvidenceRow) -> schemas.EvidenceSummary:
     )
 
 
-def group_evidence(rows: Iterable[EvidenceRow]) -> dict[str, list[schemas.EvidenceSummary]]:
-    grouped: dict[str, list[schemas.EvidenceSummary]] = {}
-    for row in rows:
-        grouped.setdefault(row.fact_id, []).append(evidence_summary(row))
+#: Why a resolved chain reached nothing. SPEC §5.5's lineage is intact; it cites no source.
+EVIDENCE_NONE_LINKED_REASON = (
+    "This fact has eligible support, and no evidence_records row is linked to any of its "
+    "premise assertions. The chain published fact -> derivation -> premise assertions -> "
+    "evidence was walked and reached nothing. That is a claim about this fact's sourcing, "
+    "not about the spine's ability to answer."
+)
+
+#: Why the chain could not be walked. NOT an answer about evidence — see `EvidenceUnresolvable`.
+EVIDENCE_UNRESOLVABLE_REASON = (
+    "No ELIGIBLE derivations row exists for this published fact, so the chain published "
+    "fact -> derivation -> premise assertions -> evidence cannot be walked and this "
+    "endpoint does not know whether evidence exists. THIS IS NOT 'NO EVIDENCE'. A published "
+    "fact is supposed to have at least one eligible support path (SPEC §7.4: withdraw only "
+    "when no eligible support remains), so either the derivation ledger was never written "
+    "for this publication or every path was invalidated without the fact being withdrawn. "
+    "Both are findings; neither licenses rendering this fact as unsupported."
+)
+
+
+def group_evidence(answer: FactEvidence) -> dict[str, schemas.Evidence]:
+    """One `Evidence` per REQUESTED fact. Total by construction, never `.get(id, [])`.
+
+    Totality is the property that matters here. A mapping that answered only the facts with
+    rows would push every caller onto a default, and the only available default — the empty
+    list — is precisely the value that cannot distinguish the three states. So every
+    requested fact gets an explicit answer, and a fact that was never requested raises a
+    `KeyError` at the call site rather than being silently reported as unsupported.
+    """
+    records: dict[str, list[schemas.EvidenceSummary]] = {}
+    for row in answer.rows:
+        records.setdefault(row.fact_id, []).append(evidence_summary(row))
+
+    grouped: dict[str, schemas.Evidence] = {}
+    for fact_id in answer.requested:
+        linked = records.get(fact_id)
+        if linked:
+            grouped[fact_id] = schemas.EvidenceLinked(
+                resolution=schemas.EvidenceResolution.LINKED, records=linked
+            )
+        elif fact_id in answer.supported:
+            grouped[fact_id] = schemas.EvidenceNoneLinked(
+                resolution=schemas.EvidenceResolution.NONE_LINKED,
+                reason=EVIDENCE_NONE_LINKED_REASON,
+            )
+        else:
+            grouped[fact_id] = schemas.EvidenceUnresolvable(
+                resolution=schemas.EvidenceResolution.UNRESOLVABLE,
+                reason=EVIDENCE_UNRESOLVABLE_REASON,
+            )
     return grouped
 
 
@@ -1319,7 +1417,7 @@ def establishment_of(row: OrganizationRow) -> schemas.OrganizationEstablishment:
 
 
 def reported_membership(
-    row: MembershipFactRow, evidence: Sequence[schemas.EvidenceSummary] = ()
+    row: MembershipFactRow, evidence: schemas.Evidence
 ) -> schemas.ReportedMembership | None:
     """One membership observation, or None when it has no date to be an observation ON.
 
@@ -1342,7 +1440,7 @@ def reported_membership(
         person_id=row.person_id,
         person_name=row.person_name,
         observed_on=row.observed_on,
-        evidence=list(evidence),
+        evidence=evidence,
     )
 
 
@@ -1377,12 +1475,12 @@ def organization_detail(
 
 
 def group_memberships(
-    rows: Iterable[MembershipFactRow], evidence: Mapping[str, list[schemas.EvidenceSummary]]
+    rows: Iterable[MembershipFactRow], evidence: Mapping[str, schemas.Evidence]
 ) -> dict[str, list[schemas.ReportedMembership]]:
     """Membership observations by organization id, dropping any that cannot be dated."""
     out: dict[str, list[schemas.ReportedMembership]] = {}
     for row in rows:
-        mapped = reported_membership(row, evidence.get(row.fact_id, []))
+        mapped = reported_membership(row, evidence[row.fact_id])
         if mapped is None:
             continue
         out.setdefault(row.organization_id, []).append(mapped)
@@ -1430,7 +1528,7 @@ def group_seat_facts(
     tenures: Iterable[TenureFactRow],
     observations: Iterable[ObservationFactRow],
     vacancies: Iterable[VacancyFactRow],
-    evidence: Mapping[str, list[schemas.EvidenceSummary]],
+    evidence: Mapping[str, schemas.Evidence],
     *,
     effective_on: date,
 ) -> dict[str, SeatFacts]:
@@ -1442,15 +1540,13 @@ def group_seat_facts(
         bundle = grouped.get(row.seat_id)
         if bundle is not None:
             bundle.tenures.append(
-                tenure_fact(row, effective_on=effective_on, evidence=evidence.get(row.fact_id, []))
+                tenure_fact(row, effective_on=effective_on, evidence=evidence[row.fact_id])
             )
     for observation_row in observations:
         bundle = grouped.get(observation_row.seat_id)
         if bundle is None:
             continue
-        model = observation_fact(
-            observation_row, evidence=evidence.get(observation_row.fact_id, [])
-        )
+        model = observation_fact(observation_row, evidence=evidence[observation_row.fact_id])
         if model is not None:
             bundle.observations.append(model)
     for vacancy_row in vacancies:
@@ -1460,7 +1556,7 @@ def group_seat_facts(
                 sourced_vacancy(
                     vacancy_row,
                     effective_on=effective_on,
-                    evidence=evidence.get(vacancy_row.fact_id, []),
+                    evidence=evidence[vacancy_row.fact_id],
                 )
             )
     return grouped

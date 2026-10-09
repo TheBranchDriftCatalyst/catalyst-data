@@ -368,6 +368,47 @@ export interface components {
          */
         EndOpenness: "continues" | "end_unknown" | "ended_date_unrecorded";
         /**
+         * EvidenceLinked
+         * @description Evidence resolved through `fact → derivation → premise assertions → evidence`.
+         *
+         *     `records` is NON-EMPTY by constraint (`min_length=1`), which is what makes the collapse
+         *     this union exists to prevent unrepresentable rather than merely discouraged: there is no
+         *     way to spell "linked, with nothing in it".
+         */
+        EvidenceLinked: {
+            /**
+             * Records
+             * @description Distinct evidence records. Two eligible derivations sharing a premise contribute one record, not two — repetition of one source is not independent corroboration (SPEC §5.5).
+             */
+            records: components["schemas"]["EvidenceSummary"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            resolution: "linked";
+        };
+        /**
+         * EvidenceNoneLinked
+         * @description The chain resolved, and no evidence record is linked to any premise.
+         *
+         *     An answer, and a weak claim: this fact has eligible support, and that support cites no
+         *     retrieved source. `reason` is REQUIRED for the same purpose as
+         *     `ExclusivityNotEvaluated.note` — a state a reader cannot act on is not served without the
+         *     sentence that makes it actionable.
+         */
+        EvidenceNoneLinked: {
+            /**
+             * Reason
+             * @description Why the chain resolved to nothing. Required in this state.
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            resolution: "none_linked";
+        };
+        /**
          * EvidenceSummary
          * @description Compact provenance for one evidence record. SPEC §5.1.
          *
@@ -404,6 +445,27 @@ export interface components {
             source_system_id: string;
             /** Source Url */
             source_url: string | null;
+        };
+        /**
+         * EvidenceUnresolvable
+         * @description NOBODY COULD LOOK. The support ledger does not resolve, so evidence is UNKNOWN.
+         *
+         *     Not an error and not an absence of evidence — an absent answer. A consumer that renders
+         *     this as "0 evidence records" has made the exact mistake this union exists to prevent, and
+         *     the field is named `resolution` rather than `count` so that the mistake requires ignoring
+         *     a value rather than merely failing to read one.
+         */
+        EvidenceUnresolvable: {
+            /**
+             * Reason
+             * @description Why the chain could not be walked. Required in this state.
+             */
+            reason: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            resolution: "unresolvable";
         };
         /**
          * ExclusivityEnforcedByApplication
@@ -927,8 +989,11 @@ export interface components {
          *     ending, and the API serves no field that could be.
          */
         ReportedMembership: {
-            /** Evidence */
-            evidence: components["schemas"]["EvidenceSummary"][];
+            /**
+             * Evidence
+             * @description Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.
+             */
+            evidence: components["schemas"]["EvidenceLinked"] | components["schemas"]["EvidenceNoneLinked"] | components["schemas"]["EvidenceUnresolvable"];
             /** Fact Id */
             fact_id: string;
             /**
@@ -956,8 +1021,11 @@ export interface components {
          *     interval here for the question to be asked of.
          */
         ReportedOccupantFact: {
-            /** Evidence */
-            evidence: components["schemas"]["EvidenceSummary"][];
+            /**
+             * Evidence
+             * @description Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.
+             */
+            evidence: components["schemas"]["EvidenceLinked"] | components["schemas"]["EvidenceNoneLinked"] | components["schemas"]["EvidenceUnresolvable"];
             /** Fact Id */
             fact_id: string;
             /**
@@ -1166,8 +1234,11 @@ export interface components {
             covers_effective_on: components["schemas"]["Containment"];
             /** End */
             end: (components["schemas"]["TenureEndDated"] | components["schemas"]["TenureEndOpen"]) | null;
-            /** Evidence */
-            evidence: components["schemas"]["EvidenceSummary"][];
+            /**
+             * Evidence
+             * @description Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.
+             */
+            evidence: components["schemas"]["EvidenceLinked"] | components["schemas"]["EvidenceNoneLinked"] | components["schemas"]["EvidenceUnresolvable"];
             /** Fact Id */
             fact_id: string;
             /** Observed On */
@@ -1244,8 +1315,11 @@ export interface components {
             covers_effective_on: components["schemas"]["Containment"];
             /** End */
             end: components["schemas"]["TenureEndDated"] | components["schemas"]["TenureEndOpen"];
-            /** Evidence */
-            evidence: components["schemas"]["EvidenceSummary"][];
+            /**
+             * Evidence
+             * @description Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.
+             */
+            evidence: components["schemas"]["EvidenceLinked"] | components["schemas"]["EvidenceNoneLinked"] | components["schemas"]["EvidenceUnresolvable"];
             /** Exclusivity */
             exclusivity: components["schemas"]["ExclusivityEnforcedByDatabase"] | components["schemas"]["ExclusivityEnforcedByApplication"] | components["schemas"]["ExclusivityNotEvaluated"];
             /** Fact Id */

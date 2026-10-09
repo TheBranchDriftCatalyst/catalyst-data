@@ -48,16 +48,34 @@ recoverable.
 WHAT IS NOT WRITTEN HERE, AND WHY — read this before concluding something is missing
 ────────────────────────────────────────────────────────────────────────────────────
 
-**`derivations` and `derivation_premises` are not written.** SPEC §5.5's support ledger is
-real and owed, and the planner already exposes it (`domain.publication.premises_of`). It
-is not written here because `derivations` carries a composite foreign key onto
-`rule_registry` and NOTHING REGISTERS A RULE YET — rule registration has to cross the
-command boundary and does not (gov_os-svz). Writing the ledger today would make every
-publication fail on that foreign key in any database that has not been hand-seeded. No
-dangling reference is created by the omission: `fact_versions.explanation` carries the
-rule id, version and premise list as JSONB and names no `derivation_id`, and nothing else
-points at `derivations`. What IS lost is §7.4's "withdraw only when no eligible support
-remains" as a QUERY over stored support — this module computes it from the plan instead.
+**`derivations` and `derivation_premises` ARE now written — read §7.4 before changing it.**
+They were not, for a reason that was true and is no longer: `derivations` carries a
+composite foreign key onto `rule_registry` and nothing registered a rule, so writing the
+ledger would have made every publication fail on that key. `infrastructure/db/migrate.py::
+register_packaged_rules`, called by `spine migrate postgres` beside `initialise_dataset`,
+now registers each packaged artifact under the digest of its own bytes — so the key is
+satisfiable on any migrated database, and the ledger is written.
+
+The cost of the omission was not theoretical. `api/reads.py::evidence_for_facts` resolves
+`published fact → derivation → premise assertions → evidence`, which is the only chain
+this schema has (`assertion_evidence` links evidence to ASSERTIONS). With `derivations`
+empty, every published fact served `evidence: []` while 1,340 `assertion_evidence` links
+sat in the same database — an ABSENCE RENDERING AS A FINDING, which is the one failure
+this project exists to refuse.
+
+What the ledger is written FOR is SPEC §7.4, and the shape follows from it:
+
+  * **`eligible` is a flag, never a deletion.** "Several eligible derivations may support
+    the same proposition. Retracting one invalidates that support path. Remove
+    institutional publication only if no eligible support remains." So a support path the
+    plan no longer wants is UPDATEd `eligible = false`; it is never deleted, and a fact
+    another path still supports stays published and stays evidenced.
+  * **The derivation id is content-derived** (`fact_identity.derivation_id` over dataset,
+    fact, rule version and sorted premises), so re-publishing unchanged inputs recomputes
+    the same ids and writes nothing — the diff in rule 1 extends to the ledger rather than
+    being bypassed by it.
+  * **`derivation_premises` is strictly append-only**, so premises are written with the
+    derivation row and never again; a reinstated derivation already has its links.
 
 **The R1 rule artifact is not executed.** `infrastructure/rules/artifacts/
 r1_publication.v1.sql` cannot serve this path as written: it takes the eligible assertion
@@ -69,6 +87,13 @@ artifact's own docstring already records the deeper half of this gap: `rule_vers
 "certifies PREMISE SELECTION ONLY", and the Python that decides the outcome "is versioned
 by nothing the registry sees" (gov_os-7g7). The assertions are therefore read by a plain
 SELECT in this module, and that SELECT is subject to review rather than to a digest.
+
+It is, however, now VERIFIED before any derivation cites it — see `_certify_rule`. Not
+executed; verified. Every `derivations` row this module writes names
+`(r1_publication, v1)`, so `loader.load` is called first to establish that the row exists,
+that the bytes on disk still hash to the registered digest, and that the version is active.
+The alternative was letting the composite foreign key refuse the write as an opaque
+`IntegrityError`, and letting a moved artifact go entirely unnoticed.
 
 **`ReadSet.superseded_by_accepted_assertion` is always False.** No code anywhere computes
 it (gov_os-m2y.6.8): it is true when another assertion points at this one via
@@ -121,6 +146,7 @@ from catalyst_spine.domain.enums import (
 )
 from catalyst_spine.domain.predicates import ValueKind
 from catalyst_spine.domain.temporal import DatedInterval, Observation, TemporalExtent, UnknownTime
+from catalyst_spine.infrastructure.rules import loader as rule_loader
 
 #: The rule this module applies, and the pair stamped into every explanation it writes.
 #: Spelled to match `infrastructure/rules/artifacts/r1_publication.v1.sql` so that when the
@@ -309,6 +335,13 @@ class PublicationOutcome:
     #: `publication_id`, so only the pointer is rewritten. Counted separately so "the
     #: append was skipped" is visible rather than looking like a lost write.
     reinstated: tuple[str, ...] = ()
+    #: The SPEC §5.5 support ledger. Three counts rather than one, because the three are
+    #: different events: a NEW support path, a previously retracted path that the plan wants
+    #: again, and a path §7.4 requires be invalidated. Collapsing them would make "two
+    #: supports became one" indistinguishable from "one support was added".
+    derivations_written: int = 0
+    derivations_reinstated: int = 0
+    derivations_invalidated: int = 0
     tenures_removed: int = 0
     tenures_written: int = 0
     findings_opened: int = 0
@@ -333,6 +366,15 @@ class PublicationOutcome:
             or self.republished
             or self.withdrawn
             or self.reinstated
+            # The ledger counts, because every `derivations` row carries `revision` and an
+            # `eligible` flip is SPEC §7.4's invalidation — an authoritative change to what
+            # supports a published fact. They can also be the ONLY thing a pass changes: a
+            # database published before this module wrote the ledger has facts whose support
+            # rows are missing, and the first pass after the fix backfills them from the same
+            # content-derived ids. That pass owes a revision, so it must say so here.
+            or self.derivations_written
+            or self.derivations_reinstated
+            or self.derivations_invalidated
             or self.tenures_removed
             or self.tenures_written
             or self.findings_opened
@@ -388,6 +430,32 @@ def publish(connection: Connection, *, dataset_id: str, revision: int) -> Public
     )
     retractions = tuple(fact_id for fact_id in sorted(current) if fact_id not in desired)
 
+    # THE SUPPORT LEDGER DIFF. SPEC §5.5, §7.4. Keyed by `derivation_id`, which is a digest
+    # over (dataset, fact, rule version, sorted premises) — so an unchanged input set
+    # recomputes the same keys and produces three empty tuples, and the ledger cannot
+    # reintroduce the rebuild that rule 1 forbids.
+    desired_support = _desired_support(plan)
+    stored_support = _stored_support(connection, dataset_id)
+    support_writes = tuple(sorted(set(desired_support) - set(stored_support)))
+    support_reinstatements = tuple(
+        sorted(
+            derivation_id
+            for derivation_id in set(desired_support) & set(stored_support)
+            if not stored_support[derivation_id]
+        )
+    )
+    # §7.4: "Invalidate affected derivations when their premises are retracted or
+    # superseded." A stored-and-eligible path the plan no longer produces is exactly that.
+    # NOT a delete: §7.2 requires an existing `fact_versions.explanation` to stay resolvable,
+    # and `derivations` is never deleted (`DERIVATION_MUTABLE_COLUMNS`).
+    support_invalidations = tuple(
+        sorted(
+            derivation_id
+            for derivation_id, eligible in stored_support.items()
+            if eligible and derivation_id not in desired_support
+        )
+    )
+
     desired_tenures = _desired_tenures(dataset_id=dataset_id, desired=desired)
     stored_tenures = _stored_tenures(connection, dataset_id)
     tenure_removals = tuple(
@@ -427,6 +495,9 @@ def publish(connection: Connection, *, dataset_id: str, revision: int) -> Public
         inserts
         or updates
         or retractions
+        or support_writes
+        or support_reinstatements
+        or support_invalidations
         or tenure_removals
         or tenure_writes
         or findings_opened
@@ -484,7 +555,39 @@ def publish(connection: Connection, *, dataset_id: str, revision: int) -> Public
             inserting=fact_id in inserts,
         )
 
-    # 4. Tenures, AFTER their `fact_versions` row exists (foreign key) and after every
+    # 4. The SPEC §5.5 support ledger. Certify the rule FIRST — every row below cites
+    #    `(r1_publication, v1)` as a composite foreign key onto `rule_registry`, and this is
+    #    where an unregistered or edited artifact becomes a named refusal instead of an
+    #    `IntegrityError` three statements later.
+    #
+    #    THE CONDITION IS NOT "the ledger changed" — it is "a derivation is being ASSERTED".
+    #    An INVALIDATION asserts nothing and is deliberately exempt: it flips `eligible` on a
+    #    row that already exists, and §7.4 requires it to happen so that a fact whose last
+    #    support is gone is withdrawn. Gating it on the rule being active would mean
+    #    DEACTIVATING a rule version froze the retraction of its own derivations, leaving
+    #    unsupported facts published — the exact outcome the deactivation was presumably
+    #    meant to cause. A pass with nothing publishable likewise needs no registered rule.
+    if support_writes or support_reinstatements:
+        _certify_rule(connection, dataset_id)
+    #    INSERTS BEFORE INVALIDATIONS, which is not arbitrary: §7.4 withdraws a fact only
+    #    when NO eligible support remains, so a replacement path exists before the path it
+    #    replaces stops counting. Inside one transaction no observer sees the gap, but the
+    #    order is the one a reader has to be able to trust from the code.
+    for derivation_id in support_writes:
+        _insert_support(
+            connection,
+            dataset_id=dataset_id,
+            revision=revision,
+            support=desired_support[derivation_id],
+        )
+    for derivation_id in support_reinstatements:
+        _set_eligible(connection, dataset_id=dataset_id, derivation_id=derivation_id, eligible=True)
+    for derivation_id in support_invalidations:
+        _set_eligible(
+            connection, dataset_id=dataset_id, derivation_id=derivation_id, eligible=False
+        )
+
+    # 5. Tenures, AFTER their `fact_versions` row exists (foreign key) and after every
     #    DELETE above has been issued (exclusion constraint).
     for row_id in tenure_writes:
         _insert_tenure(
@@ -495,7 +598,7 @@ def publish(connection: Connection, *, dataset_id: str, revision: int) -> Public
             tenure=desired_tenures[row_id],
         )
 
-    # 5. The findings queue. `publication_findings` is a current-state projection, so a
+    # 6. The findings queue. `publication_findings` is a current-state projection, so a
     #    finding no longer derived has been resolved and its row goes; the append-only
     #    history lives in the decision or assertion that fixed the cause.
     for finding_id in findings_resolved:
@@ -549,6 +652,9 @@ def publish(connection: Connection, *, dataset_id: str, revision: int) -> Public
         republished=tuple(republished_ids),
         withdrawn=tuple(withdrawn_ids),
         reinstated=tuple(reinstated_ids),
+        derivations_written=len(support_writes),
+        derivations_reinstated=len(support_reinstatements),
+        derivations_invalidated=len(support_invalidations),
         tenures_removed=len(tenure_removals),
         tenures_written=len(tenure_writes),
         findings_opened=len(findings_opened),
@@ -676,6 +782,63 @@ def _merge_support(
             },
         )
     return merged
+
+
+@dataclass(frozen=True, slots=True)
+class _Support:
+    """One support path the plan wants eligible, and the premises it consumed.
+
+    A value type rather than a bare tuple because `derivation_premises` has a foreign key
+    per premise: the `fact_id` and the premise list must travel together or the ledger row
+    and its links can be written from different sources and disagree.
+    """
+
+    derivation_id: str
+    fact_id: str
+    premise_assertion_ids: tuple[str, ...]
+
+
+def _desired_support(plan: domain_publication.PublicationPlan) -> dict[str, _Support]:
+    """Every derivation the plan asserts, keyed by `derivation_id`.
+
+    Built from `plan.desired` rather than from the merged `_Desired` set, and the difference
+    matters: `_merge_support` folds several supports of ONE PROPOSITION into one publication
+    and keeps only the union of their premises, which is the right input for
+    `publication_id` and the wrong one for this table. SPEC §5.5 wants the premises OF EACH
+    PATH — "two derivations over the same premise assertions are not two supports", a check
+    that reads `derivation_premises` and cannot run if the paths were already unioned.
+
+    `domain.publication.premises_of` is the planner's own view of the same mapping and is
+    used as the authority on the premise lists, so this function cannot drift into a second
+    opinion about what a derivation consumed. It is cross-checked rather than trusted: a
+    `derivation_id` the planner stamped on a `DesiredFact` but omitted from `premises_of`
+    would mean the two disagree, and a ledger row with no premises is precisely the dangling
+    lineage §5.5 forbids — so it raises instead.
+    """
+    premises = domain_publication.premises_of(plan)
+    support: dict[str, _Support] = {}
+    for fact in plan.desired:
+        if fact.derivation_id not in premises:
+            raise PublicationRefused(
+                f"derivation {fact.derivation_id!r} for fact {fact.fact_id!r} is absent from "
+                f"`premises_of`, so the ledger row would have to be written with no premises. "
+                f"SPEC §5.5: 'source lineage and assumptions survive every propagation step' — "
+                f"a derivation with no premise link is lineage that does not survive, and "
+                f"inventing one would be fabricating support."
+            )
+        if not premises[fact.derivation_id]:
+            raise PublicationRefused(
+                f"derivation {fact.derivation_id!r} for fact {fact.fact_id!r} carries an EMPTY "
+                f"premise list. A support path that consumed nothing supports nothing; R1 "
+                f"publishes 'an eligible, accepted assertion' (SPEC §7.1 R1), so there is "
+                f"always at least one premise and its absence is a planner invariant breaking."
+            )
+        support[fact.derivation_id] = _Support(
+            derivation_id=fact.derivation_id,
+            fact_id=fact.fact_id,
+            premise_assertion_ids=premises[fact.derivation_id],
+        )
+    return support
 
 
 def _explained_decisions(fact: domain_publication.DesiredFact) -> tuple[str, ...]:
@@ -1185,6 +1348,28 @@ def _stored_findings(connection: Connection, dataset_id: str) -> dict[str, int]:
     return {row.finding_id: row.last_seen_revision for row in rows}
 
 
+def _stored_support(connection: Connection, dataset_id: str) -> dict[str, bool]:
+    """Every stored derivation's id mapped to its CURRENT `eligible` flag.
+
+    Both eligible and ineligible rows are read, and that is the whole reason this is not a
+    set of ids. `derivations` is never deleted, so a retracted path is still a row — and a
+    plan that wants it again must UPDATE that row rather than INSERT a second one, which the
+    primary key would refuse anyway (the id is content-derived, so a reinstatement recomputes
+    the same id). Reading only the eligible ones would make reinstatement look like a new
+    support path and fail on the key.
+
+    `fact_id` is not read. It is part of the digest the id is taken over, so a row's fact is
+    determined by its id; selecting it would invite a comparison that can only ever be an
+    identity, and a mismatch would mean the digest function changed — which is a different
+    problem with a different remedy than anything this module can do about it.
+    """
+    rows = connection.execute(
+        text("SELECT id, eligible FROM derivations WHERE dataset_id = :dataset_id ORDER BY id"),
+        {"dataset_id": dataset_id},
+    )
+    return {row.id: row.eligible for row in rows}
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Writes
 # ──────────────────────────────────────────────────────────────────────────────
@@ -1388,6 +1573,101 @@ def _insert_tenure(
             "publication_id": tenure.publication_id,
             "revision": revision,
         },
+    )
+
+
+def _certify_rule(connection: Connection, dataset_id: str) -> None:
+    """Verify that `(r1_publication, v1)` may be cited, before anything cites it.
+
+    `loader.load` is the only function that answers "may this artifact be executed against
+    this dataset", and it answers three questions this module needs and the foreign key
+    cannot ask:
+
+      * is there a `rule_registry` row at all — which the FK also enforces, but as an
+        `IntegrityError` naming a constraint rather than a refusal naming the fix;
+      * do the bytes on disk still hash to the registered digest — which NOTHING else
+        checks on this path. Every `fact_versions.explanation` and every `derivations` row
+        stamps this `rule_version`; if the file has moved since registration, those rows
+        certify SQL nobody approved and no constraint anywhere would notice;
+      * is the version ACTIVE. The FK deliberately requires only registration, so that
+        deactivating a version does not orphan the derivations it already produced (see
+        `models/meaning.py::Derivation`). Producing a NEW one under a deactivated version is
+        the opposite case, and SPEC §7.2's "registration is not activation" refuses it.
+
+    THE ARTIFACT IS NOT RUN. The returned `RuleArtifact` is discarded on purpose, and the
+    module docstring says why R1's premise fetch cannot serve this path. Verifying a rule
+    whose SQL did not produce the derivation is a smaller claim than it looks, and the
+    artifact's own header is blunt about its size: `rule_version` "certifies PREMISE
+    SELECTION ONLY". It is still strictly more than citing a version nobody checked.
+
+    Every refusal `load` raises is `CommandRefused`-class, so `execute_with_retry` propagates
+    it on the first attempt — none of them becomes true on a second try.
+    """
+    rule_loader.load(connection, dataset_id, R1_RULE_ID, R1_RULE_VERSION)
+
+
+def _insert_support(
+    connection: Connection, *, dataset_id: str, revision: int, support: _Support
+) -> None:
+    """Append one `derivations` row and its `derivation_premises` links.
+
+    ONE STATEMENT PER PREMISE rather than an executemany, matching the rest of this module:
+    the premise count per R1 derivation is one (R1 publishes a single assertion), so batching
+    would optimise a loop that runs once while making a failure harder to attribute.
+
+    No `ON CONFLICT` on either insert. The caller already decided this id is absent by
+    diffing against `_stored_support`, and an upsert here would absorb a wrong decision
+    silently — the same reason `_point_at` issues INSERT and UPDATE separately. A primary-key
+    violation means the diff is wrong, which is worth a failure.
+    """
+    connection.execute(
+        text(
+            "INSERT INTO derivations (id, dataset_id, fact_id, rule_id, rule_version,"
+            " eligible, revision)"
+            " VALUES (:derivation_id, :dataset_id, :fact_id, :rule_id, :rule_version,"
+            " true, :revision)"
+        ),
+        {
+            "derivation_id": support.derivation_id,
+            "dataset_id": dataset_id,
+            "fact_id": support.fact_id,
+            "rule_id": R1_RULE_ID,
+            "rule_version": R1_RULE_VERSION,
+            "revision": revision,
+        },
+    )
+    for assertion_id in support.premise_assertion_ids:
+        connection.execute(
+            text(
+                "INSERT INTO derivation_premises (derivation_id, assertion_id)"
+                " VALUES (:derivation_id, :assertion_id)"
+            ),
+            {"derivation_id": support.derivation_id, "assertion_id": assertion_id},
+        )
+
+
+def _set_eligible(
+    connection: Connection, *, dataset_id: str, derivation_id: str, eligible: bool
+) -> None:
+    """Flip one derivation's `eligible` flag. SPEC §7.4's invalidation, and its inverse.
+
+    The ONLY column of `derivations` this module ever updates, and the only one it may:
+    `trg_derivations_identity_immutable` freezes `(id, dataset_id, fact_id, rule_id,
+    rule_version, revision)` and refuses a DELETE outright, because a
+    `fact_versions.explanation` already names these ids and §7.2 requires it to stay
+    resolvable.
+
+    `revision` is deliberately NOT bumped. It records the revision at which this support path
+    was first established, which is what an explanation citing it needs; moving it would make
+    a retraction look like a fresh derivation. The trigger would refuse the attempt anyway,
+    and that agreement is the point rather than a coincidence.
+    """
+    connection.execute(
+        text(
+            "UPDATE derivations SET eligible = :eligible"
+            " WHERE dataset_id = :dataset_id AND id = :derivation_id"
+        ),
+        {"eligible": eligible, "dataset_id": dataset_id, "derivation_id": derivation_id},
     )
 
 

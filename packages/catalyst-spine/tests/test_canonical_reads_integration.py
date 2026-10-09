@@ -26,6 +26,7 @@ office or officeholder.
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
@@ -612,9 +613,10 @@ def test_aliases_and_evidence_reach_the_detail_view(client: TestClient, db: Conn
     detail = client.get(f"/v1/seats/{seat}").json()["data"]
     assert detail["aliases"] == ["An Example Alias"]
     tenure = detail["published_tenures"][0]
-    assert [e["evidence_id"] for e in tenure["evidence"]] == [evidence_id]
-    assert tenure["evidence"][0]["source_url"] == "https://example.invalid/notice"
-    assert tenure["evidence"][0]["artifact_resolved"] is False
+    assert tenure["evidence"]["resolution"] == "linked"
+    assert [e["evidence_id"] for e in tenure["evidence"]["records"]] == [evidence_id]
+    assert tenure["evidence"]["records"][0]["source_url"] == "https://example.invalid/notice"
+    assert tenure["evidence"]["records"][0]["artifact_resolved"] is False
 
 
 def test_an_ineligible_derivation_contributes_no_evidence(
@@ -624,14 +626,48 @@ def test_an_ineligible_derivation_contributes_no_evidence(
 
     Counting it would make a fact look corroborated by a derivation somebody invalidated —
     the quiet direction, because the evidence list gets longer rather than shorter.
+
+    THE RETRACTED PATH IS THIS FACT'S ONLY ONE, so what is served is not "no evidence" — it
+    is `unresolvable`. A published fact with zero eligible support paths should have been
+    WITHDRAWN (§7.4), so the honest answer is that the chain cannot be walked and nothing is
+    known about its evidence. The claim being tested is unchanged and asserted directly: the
+    retracted record appears NOWHERE in the response.
     """
     seat = _seat(db, "ineligible-seat")
     person = _entity(db, EntityType.PERSON, "ineligible-person")
     fact, _ = _publish(db, subject_id=person, predicate=Predicate.OCCUPIES, object_id=seat)
-    _evidence_chain(db, fact_id=fact, eligible=False)
+    retracted = _evidence_chain(db, fact_id=fact, eligible=False)
 
-    detail = client.get(f"/v1/seats/{seat}").json()["data"]
-    assert detail["published_tenures"][0]["evidence"] == []
+    body = client.get(f"/v1/seats/{seat}").json()
+    assert retracted not in json.dumps(body), (
+        "a retracted support path contributed its evidence record to the response"
+    )
+    assert body["data"]["published_tenures"][0]["evidence"]["resolution"] == "unresolvable"
+
+
+def test_a_retracted_path_beside_a_live_one_leaves_the_fact_evidenced_by_the_live_one(
+    client: TestClient, db: Connection
+) -> None:
+    """THE STRONGER FORM OF THE TEST ABOVE, and the one §7.2 actually describes.
+
+    "Several eligible derivations may support the same proposition. Retracting one
+    invalidates that support path." So a fact with two paths, one retracted, is still
+    `linked` — and linked to exactly ONE record, not two. The test above cannot make that
+    claim, because a fact with no eligible path at all serves `unresolvable` whatever the
+    filter does; here the filter is the only thing standing between one record and two.
+    """
+    seat = _seat(db, "mixed-support-seat")
+    person = _entity(db, EntityType.PERSON, "mixed-support-person")
+    fact, _ = _publish(db, subject_id=person, predicate=Predicate.OCCUPIES, object_id=seat)
+    live = _evidence_chain(db, fact_id=fact, eligible=True)
+    retracted = _evidence_chain(db, fact_id=fact, eligible=False)
+
+    evidence = client.get(f"/v1/seats/{seat}").json()["data"]["published_tenures"][0]["evidence"]
+    assert evidence["resolution"] == "linked"
+    assert [e["evidence_id"] for e in evidence["records"]] == [live], (
+        f"expected exactly the live path's record; the retracted one ({retracted}) must not "
+        f"be counted, and the fact must not be withdrawn for having lost one of two paths"
+    )
 
 
 def test_an_acting_capacity_qualifier_survives_the_jsonb_read(

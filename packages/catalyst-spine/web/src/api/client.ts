@@ -75,6 +75,13 @@ export type OrganizationDetail = components["schemas"]["OrganizationDetail"];
 export type ReportedMembership = components["schemas"]["ReportedMembership"];
 export type OrganizationEstablishment = OrganizationSummary["establishment"];
 export type EvidenceSummary = components["schemas"]["EvidenceSummary"];
+/**
+ * A fact's evidence, or a stated reason why none resolved. A DISCRIMINATED UNION on
+ * `resolution`, never a list — see `schemas.py::EvidenceResolution`. "No evidence is linked"
+ * and "the support chain could not be walked" are different claims, and rendering both as a
+ * count of zero is what told readers that 346 supported facts were unsupported.
+ */
+export type Evidence = TenureFact["evidence"];
 export type WireCanonicalProvenance = components["schemas"]["CanonicalProvenance"];
 
 /**

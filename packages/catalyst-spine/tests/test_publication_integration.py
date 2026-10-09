@@ -29,6 +29,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Connection, text
 
+from catalyst_spine.api import reads, schemas
 from catalyst_spine.application import publication as app_publication
 from catalyst_spine.application.command_boundary import (
     CommandContext,
@@ -54,11 +55,14 @@ from catalyst_spine.domain.enums import (
     ProductionMethod,
     PublicationMode,
     SelectionMethod,
+    SourceKind,
     StartOpenness,
     TemporalKind,
 )
 from catalyst_spine.domain.predicates import ValueKind
 from catalyst_spine.domain.temporal import DatedInterval
+
+from .conftest import seed_rules
 
 pytestmark = pytest.mark.integration
 
@@ -74,6 +78,24 @@ TO = dt.date(2025, 1, 20)
 #: Overlaps `[FROM, TO)` deliberately — a successor arriving before the predecessor's
 #: recorded end is what makes the exclusion constraint fire if the INSERT comes first.
 LATER_FROM = dt.date(2023, 1, 20)
+
+#: The tables a publication writes about the FACT, as opposed to about its support. Restored
+#: together by `_restore` to reconstruct a pre-ledger published state.
+_PUBLISHED_FACT_TABLES = ("fact_versions", "published_facts", "published_tenures")
+
+
+@pytest.fixture(autouse=True)
+def _registered_rules(db: Connection) -> None:
+    """Register the packaged rule artifacts before anything in this module publishes.
+
+    REQUIRED, not convenience. `derivations.rule_id`/`rule_version` are a composite foreign
+    key onto `rule_registry` (ADR-0009), and `publication._certify_rule` refuses to write the
+    SPEC §5.5 support ledger under a rule that is unregistered, edited since registration, or
+    inactive. `spine migrate postgres` does this for a real database; this is the same
+    function, so a break in the bootstrap breaks these tests rather than hiding behind a
+    hand-written INSERT.
+    """
+    seed_rules(db)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -927,6 +949,345 @@ def test_two_assertions_of_one_proposition_publish_one_pointer_with_both_premise
         p=survived.republished[0],
     )
     assert remaining.explanation["premises"] == [second]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# The SPEC §5.5 support ledger, and the evidence chain it is the only route to
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# WHY THESE ARE HERE AND NOT NEXT DOOR. `test_canonical_reads_integration.py` asserts the
+# read query over a HAND-BUILT ledger, which is the right shape for testing the query and
+# useless for testing whether anything ever writes the ledger — and nothing did. Every
+# published fact served `evidence: []` while 1,340 `assertion_evidence` links sat in the same
+# database, because `derivations` was empty and the chain `published fact -> derivation ->
+# premise assertions -> evidence` starts at a table publication never wrote. These tests run
+# the real `publish()` and then resolve evidence through the real reader, so the write and
+# the read have to agree with nothing in between to paper over a gap.
+
+
+def _evidence(db: Connection, assertion_id: str, *, slug: str) -> str:
+    """One `evidence_records` row linked to one assertion. Returns its id.
+
+    `assertion_evidence` is the ONLY link between evidence and anything else: there is no
+    column anywhere joining evidence to a published fact, which is why the derivation ledger
+    is load-bearing rather than merely tidy (SPEC §5.5).
+    """
+    source_system = _entity(db, EntityType.SOURCE_SYSTEM, f"system-{slug}")
+    evidence_id = f"urn:evidence:{uuid.uuid4()}"
+    db.execute(
+        text(
+            "INSERT INTO evidence_records (id, dataset_id, source_system_id, source_record_id,"
+            " source_kind, source_url, retrieved_at, excerpt)"
+            " VALUES (:i, :d, :ss, :sr, :sk, :u, :r, :x)"
+        ),
+        {
+            "i": evidence_id,
+            "d": DATASET,
+            "ss": source_system,
+            "sr": f"record-{slug}",
+            "sk": SourceKind.OFFICIAL_PUBLICATION.value,
+            "u": "https://example.invalid/notice",
+            "r": datetime(2026, 5, 1, tzinfo=UTC),
+            "x": "A synthetic excerpt.",
+        },
+    )
+    db.execute(
+        text(
+            "INSERT INTO assertion_evidence (assertion_id, evidence_id, dataset_id)"
+            " VALUES (:a, :e, :d)"
+        ),
+        {"a": assertion_id, "e": evidence_id, "d": DATASET},
+    )
+    return evidence_id
+
+
+def _resolved(db: Connection, fact_id: str) -> reads.FactEvidence:
+    """The evidence the production reader finds for one published fact."""
+    return reads.PostgresReads(db, DATASET).evidence_for_facts([fact_id])
+
+
+def test_a_published_facts_evidence_resolves_end_to_end_through_the_real_chain(
+    db: Connection,
+) -> None:
+    """THE P0 TEST. One accepted, evidenced assertion; one publication; evidence resolves.
+
+    THE COUNT IS ASSERTED EXACTLY, not as "non-empty". The bug this covers served an empty
+    list, so `>= 1` would catch it — but the DISTINCT in `evidence_for_facts` and the
+    one-row-per-premise shape of `derivation_premises` both fail in the other direction, by
+    duplicating, and a non-empty assertion is blind to that.
+
+    Every link in the chain is asserted separately as well as end to end, because a single
+    end-to-end assertion cannot say WHICH link broke, and the chain has five.
+    """
+    seat = _seat(db, "attorney-general")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    assertion = _occupies(db, person, seat)
+    evidence_id = _evidence(db, assertion, slug="only")
+    _decide(db, assertion, DecisionKind.ACCEPT)
+
+    outcome = _publish(db, revision=1)
+
+    assert len(outcome.published) == 1
+    assert outcome.derivations_written == 1, (
+        "one accepted assertion is one support path, and it must be WRITTEN — this count "
+        "was structurally zero for the whole life of the publication path"
+    )
+    assert outcome.derivations_invalidated == 0
+    assert _count(db, "derivations") == 1
+    assert db.execute(text("SELECT count(*) FROM derivation_premises")).scalar_one() == 1, (
+        "the premise link is what makes the evidence reachable; a derivation alone resolves nothing"
+    )
+
+    fact_id = _one(db, "SELECT fact_id FROM published_facts WHERE dataset_id = :d").fact_id
+    ledger = _one(
+        db,
+        "SELECT d.id, d.eligible, d.rule_id, d.rule_version, p.assertion_id"
+        " FROM derivations AS d JOIN derivation_premises AS p ON p.derivation_id = d.id"
+        " WHERE d.dataset_id = :d",
+    )
+    assert ledger.eligible is True
+    assert (ledger.rule_id, ledger.rule_version) == (
+        app_publication.R1_RULE_ID,
+        app_publication.R1_RULE_VERSION,
+    )
+    assert ledger.assertion_id == assertion
+    # THE RECONCILIATION. `fact_versions.explanation` snapshots the same support, and the two
+    # must agree the moment they are written or §7.2's "an old edge can still be explained by
+    # its original records" resolves to a different support set than the ledger holds.
+    version = _one(
+        db, "SELECT explanation FROM fact_versions WHERE dataset_id = :d AND NOT withdrawn"
+    )
+    assert version.explanation["derivations"] == [ledger.id]
+    assert version.explanation["premises"] == [assertion]
+
+    answer = _resolved(db, fact_id)
+    assert len(answer.rows) == 1, f"expected exactly one evidence record, got {answer.rows}"
+    assert answer.rows[0].evidence_id == evidence_id
+    assert answer.supported == frozenset({fact_id})
+    served = reads.group_evidence(answer)[fact_id]
+    assert isinstance(served, schemas.EvidenceLinked)
+    assert len(served.records) == 1
+
+
+def test_two_eligible_derivations_sharing_a_premise_yield_that_evidence_once(
+    db: Connection,
+) -> None:
+    """The `DISTINCT` in `evidence_for_facts`, asserted against a real second derivation.
+
+    SPEC §5.5: "Repetition of one source by multiple agents is not independent
+    corroboration." Two support paths over the SAME premise assertion reach the same evidence
+    record, and a reader counting support must see it ONCE — a duplicate would read as
+    corroboration that does not exist, which is the dangerous direction.
+
+    R1 emits one premise per derivation, so the second path is inserted directly rather than
+    produced by the planner. That is deliberate: this test is about the READ collapsing
+    duplicates, and manufacturing the duplicate is the only way to find out whether it does.
+    The first path is still the real one `publish()` wrote, so the join it exercises is the
+    production shape.
+    """
+    seat = _seat(db, "attorney-general")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    assertion = _occupies(db, person, seat)
+    evidence_id = _evidence(db, assertion, slug="shared")
+    _decide(db, assertion, DecisionKind.ACCEPT)
+    _publish(db, revision=1)
+
+    fact_id = _one(db, "SELECT fact_id FROM published_facts WHERE dataset_id = :d").fact_id
+    second = f"urn:second-path:{uuid.uuid4()}"
+    db.execute(
+        text(
+            "INSERT INTO derivations (id, dataset_id, fact_id, rule_id, rule_version,"
+            " eligible, revision) VALUES (:i, :d, :f, :r, :v, true, 1)"
+        ),
+        {
+            "i": second,
+            "d": DATASET,
+            "f": fact_id,
+            "r": app_publication.R1_RULE_ID,
+            "v": app_publication.R1_RULE_VERSION,
+        },
+    )
+    db.execute(
+        text("INSERT INTO derivation_premises (derivation_id, assertion_id) VALUES (:dv, :a)"),
+        {"dv": second, "a": assertion},
+    )
+
+    answer = _resolved(db, fact_id)
+    assert db.execute(text("SELECT count(*) FROM derivations")).scalar_one() == 2, (
+        "guard the guard: with one derivation this test would pass while checking nothing"
+    )
+    assert [row.evidence_id for row in answer.rows] == [evidence_id], (
+        "two eligible paths over one premise served the same evidence record twice — "
+        "repetition of one source is not independent corroboration (SPEC §5.5)"
+    )
+
+
+def test_retracting_one_of_two_supports_leaves_the_fact_published_and_still_evidenced(
+    db: Connection,
+) -> None:
+    """SPEC §7.4, the hard constraint: `eligible` is load-bearing.
+
+    Two independently evidenced assertions state one proposition. Retracting one must
+    invalidate THAT PATH and nothing else: the fact stays published because the other path
+    stands, the retracted path's evidence stops being served, and the surviving path's
+    evidence keeps being served. A ledger that deleted the invalidated row, or that withdrew
+    the fact, would fail here — and so would one that left the retracted path eligible, which
+    is the quiet failure: the evidence list gets LONGER, which looks like corroboration.
+    """
+    seat = _seat(db, "attorney-general")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    first = _occupies(db, person, seat)
+    second = _occupies(db, person, seat)
+    first_evidence = _evidence(db, first, slug="first")
+    second_evidence = _evidence(db, second, slug="second")
+    first_accept = _decide(db, first, DecisionKind.ACCEPT)
+    _decide(db, second, DecisionKind.ACCEPT)
+
+    opening = _publish(db, revision=1)
+    assert opening.derivations_written == 2
+    fact_id = _one(db, "SELECT fact_id FROM published_facts WHERE dataset_id = :d").fact_id
+    both = _resolved(db, fact_id)
+    assert sorted(row.evidence_id for row in both.rows) == sorted([first_evidence, second_evidence])
+
+    _decide(db, first, DecisionKind.RETRACT, supersedes=first_accept)
+    survived = _publish(db, revision=2)
+
+    assert survived.withdrawn == (), "a fact with remaining eligible support is not withdrawn"
+    assert _count(db, "published_facts") == 1
+    assert survived.derivations_invalidated == 1
+    assert survived.derivations_written == 0, (
+        "the surviving path's id is content-derived from unchanged inputs, so it is the SAME "
+        "row — a second insert here would mean the ledger rebuilds rather than diffs"
+    )
+    assert _count(db, "derivations") == 2, "an invalidated derivation is flagged, never deleted"
+    eligibility = {
+        row.id: row.eligible
+        for row in db.execute(
+            text("SELECT id, eligible FROM derivations WHERE dataset_id = :d"), {"d": DATASET}
+        )
+    }
+    assert sorted(eligibility.values()) == [False, True]
+    # The premise links of the invalidated path are UNTOUCHED: `derivation_premises` is
+    # strictly append-only, and §7.2 needs the retracted path to stay explainable.
+    assert db.execute(text("SELECT count(*) FROM derivation_premises")).scalar_one() == 2
+
+    remaining = _resolved(db, fact_id)
+    assert [row.evidence_id for row in remaining.rows] == [second_evidence], (
+        "the retracted path's evidence is still served, or the surviving path's is not"
+    )
+    served = reads.group_evidence(remaining)[fact_id]
+    assert isinstance(served, schemas.EvidenceLinked)
+    assert len(served.records) == 1
+
+
+def _rows_of(db: Connection, table: str) -> list[dict[str, Any]]:
+    """Every row of one table in this dataset, as plain dicts."""
+    result = db.execute(text(f"SELECT * FROM {table} WHERE dataset_id = :d"), {"d": DATASET})
+    return [dict(row) for row in result.mappings()]
+
+
+def _restore(db: Connection, table: str, rows: list[dict[str, Any]]) -> None:
+    """Re-INSERT captured rows. Used to reconstruct a PRE-LEDGER published state.
+
+    Every statement is an INSERT, so nothing here needs or gets an exemption from the
+    append-only triggers — which is the point: `derivation_premises` refuses DELETE and
+    `derivations` refuses both DELETE and an identity UPDATE, so the state a database
+    published before the ledger existed CANNOT be reached by deleting rows. It is reached by
+    rolling back to a savepoint and restoring only the fact tables, which is what this does.
+    """
+    for row in rows:
+        columns = sorted(row)
+        # JSONB comes back as a dict and has to go back as text with an explicit cast; psycopg
+        # will not adapt a dict. Re-serialised with `sort_keys` so the restored bytes are the
+        # ones `publish()` wrote — the next pass compares content, not row identity.
+        values = {
+            column: json.dumps(row[column], sort_keys=True)
+            if isinstance(row[column], dict | list)
+            else row[column]
+            for column in columns
+        }
+        placeholders = ", ".join(
+            f"CAST(:{column} AS jsonb)" if isinstance(row[column], dict | list) else f":{column}"
+            for column in columns
+        )
+        db.execute(
+            text(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders})"), values
+        )
+
+
+def test_a_second_pass_writes_no_ledger_row(db: Connection) -> None:
+    """The ledger joins rule 1 — "a diff, never a rebuild" — rather than excepting itself.
+
+    A `derivation_id` is a content digest over (dataset, fact, rule version, sorted
+    premises), so an unchanged recompute finds every id already present and issues no
+    statement. An implementation that inserted-or-updated the ledger each pass would pass
+    every other test in this file and make every command an authoritative revision.
+    """
+    seat = _seat(db, "attorney-general")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    assertion = _occupies(db, person, seat)
+    _evidence(db, assertion, slug="replay")
+    _decide(db, assertion, DecisionKind.ACCEPT)
+
+    opening = _publish(db, revision=1)
+    assert opening.derivations_written == 1, "the control: the first pass did write the ledger"
+
+    replay = _publish(db, revision=2)
+    assert replay == app_publication.PublicationOutcome(), (
+        f"an unchanged recompute rewrote the ledger, got {replay}"
+    )
+
+
+def test_a_fact_published_before_the_ledger_existed_is_backfilled_by_the_next_pass(
+    db: Connection,
+) -> None:
+    """THE DEV-CLUSTER STATE, reconstructed, and the reason no backfill script is needed.
+
+    346 published facts exist with `derivations` empty, because publication wrote the fact
+    tables and not the ledger. That state cannot be created by deleting rows — both ledger
+    tables refuse DELETE — so it is reconstructed the only legal way: publish inside a
+    SAVEPOINT, capture the three fact tables, roll the savepoint back, and restore the fact
+    tables ALONE.
+
+    The next pass must then write the missing support, report `state_changed` (the rows carry
+    `revision`, so the boundary owes one), and change NOTHING about the fact — the
+    publication id is recomputed from the same inputs, so there is nothing to republish.
+    """
+    seat = _seat(db, "attorney-general")
+    person = _entity(db, EntityType.PERSON, "aaaaaaaa-0000-4000-8000-000000000001")
+    assertion = _occupies(db, person, seat)
+    evidence_id = _evidence(db, assertion, slug="legacy")
+    _decide(db, assertion, DecisionKind.ACCEPT)
+
+    savepoint = db.begin_nested()
+    _publish(db, revision=1)
+    captured = {table: _rows_of(db, table) for table in _PUBLISHED_FACT_TABLES}
+    savepoint.rollback()
+
+    assert _count(db, "derivations") == 0, "the rollback must leave the ledger empty"
+    for table in _PUBLISHED_FACT_TABLES:
+        _restore(db, table, captured[table])
+    fact_id = _one(db, "SELECT fact_id FROM published_facts WHERE dataset_id = :d").fact_id
+    assert reads.group_evidence(_resolved(db, fact_id))[fact_id].resolution is (
+        schemas.EvidenceResolution.UNRESOLVABLE
+    ), (
+        "a published fact with no ledger row must read as UNRESOLVABLE. If this says "
+        "none_linked, the API is telling a reader that a supported claim is unsupported, "
+        "which is the original defect rather than its fix."
+    )
+
+    backfill = _publish(db, revision=2)
+
+    assert backfill.derivations_written == 1
+    assert backfill.state_changed is True, (
+        "the backfilled rows carry `revision`, so the pass owes one and must say so"
+    )
+    assert backfill.published == () and backfill.republished == () and backfill.withdrawn == (), (
+        "nothing about the FACT changed — only its support ledger was restored"
+    )
+    assert [row.evidence_id for row in _resolved(db, fact_id).rows] == [evidence_id]
+    served = reads.group_evidence(_resolved(db, fact_id))[fact_id]
+    assert isinstance(served, schemas.EvidenceLinked)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

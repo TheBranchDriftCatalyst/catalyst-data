@@ -86,6 +86,52 @@
         "title": "EndOpenness",
         "type": "string"
       },
+      "EvidenceLinked": {
+        "description": "Evidence resolved through `fact \u2192 derivation \u2192 premise assertions \u2192 evidence`.\n\n`records` is NON-EMPTY by constraint (`min_length=1`), which is what makes the collapse\nthis union exists to prevent unrepresentable rather than merely discouraged: there is no\nway to spell \"linked, with nothing in it\".",
+        "properties": {
+          "records": {
+            "description": "Distinct evidence records. Two eligible derivations sharing a premise contribute one record, not two \u2014 repetition of one source is not independent corroboration (SPEC \u00a75.5).",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceSummary"
+            },
+            "minItems": 1,
+            "title": "Records",
+            "type": "array"
+          },
+          "resolution": {
+            "const": "linked",
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "records"
+        ],
+        "title": "EvidenceLinked",
+        "type": "object"
+      },
+      "EvidenceNoneLinked": {
+        "description": "The chain resolved, and no evidence record is linked to any premise.\n\nAn answer, and a weak claim: this fact has eligible support, and that support cites no\nretrieved source. `reason` is REQUIRED for the same purpose as\n`ExclusivityNotEvaluated.note` \u2014 a state a reader cannot act on is not served without the\nsentence that makes it actionable.",
+        "properties": {
+          "reason": {
+            "description": "Why the chain resolved to nothing. Required in this state.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolution": {
+            "const": "none_linked",
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "reason"
+        ],
+        "title": "EvidenceNoneLinked",
+        "type": "object"
+      },
       "EvidenceSummary": {
         "description": "Compact provenance for one evidence record. SPEC \u00a75.1.\n\n`source_url` is an UPSTREAM locator and is allowed here; ADR-0005's prohibition is on\npersisting a URL derived from our own URN. No credential, connection string or\nsettings value is ever included \u2014 `artifact_ref` is a content address\n(`eco://sha256/<hex>`) and is NOT resolved, which is what keeps the spine runnable\nwith no object store (ADR-0013 \u00a75b).",
         "properties": {
@@ -170,6 +216,27 @@
           "artifact_resolved"
         ],
         "title": "EvidenceSummary",
+        "type": "object"
+      },
+      "EvidenceUnresolvable": {
+        "description": "NOBODY COULD LOOK. The support ledger does not resolve, so evidence is UNKNOWN.\n\nNot an error and not an absence of evidence \u2014 an absent answer. A consumer that renders\nthis as \"0 evidence records\" has made the exact mistake this union exists to prevent, and\nthe field is named `resolution` rather than `count` so that the mistake requires ignoring\na value rather than merely failing to read one.",
+        "properties": {
+          "reason": {
+            "description": "Why the chain could not be walked. Required in this state.",
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolution": {
+            "const": "unresolvable",
+            "title": "Resolution",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "reason"
+        ],
+        "title": "EvidenceUnresolvable",
         "type": "object"
       },
       "ExclusivityEnforcedByApplication": {
@@ -1064,11 +1131,27 @@
         "description": "One published REPORTED_MEMBER_OF fact: a DATED OBSERVATION, never a tenure.\n\nThe same shape and the same reason as `ReportedOccupantFact`. A roster states who was\nlisted on a date; it cannot establish when the person joined, and it carries no end at\nall \u2014 so there is `observed_on` and no interval, and no `supports_current_tenure`,\nbecause there is no interval for that question to be asked of.\n\n**A person's ABSENCE from a later roster is not a departure.** It is a roster that does\nnot mention them, which has many causes \u2014 the member left, the committee was\nreconstituted, the file was trimmed, our fetch failed. Nothing here may be read as an\nending, and the API serves no field that could be.",
         "properties": {
           "evidence": {
-            "items": {
-              "$ref": "#/components/schemas/EvidenceSummary"
+            "description": "Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.",
+            "discriminator": {
+              "mapping": {
+                "linked": "#/components/schemas/EvidenceLinked",
+                "none_linked": "#/components/schemas/EvidenceNoneLinked",
+                "unresolvable": "#/components/schemas/EvidenceUnresolvable"
+              },
+              "propertyName": "resolution"
             },
-            "title": "Evidence",
-            "type": "array"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceNoneLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnresolvable"
+              }
+            ],
+            "title": "Evidence"
           },
           "fact_id": {
             "title": "Fact Id",
@@ -1116,11 +1199,27 @@
         "description": "One published REPORTED_OCCUPANT fact: a DATED OBSERVATION, not a tenure.\n\nSPEC \u00a76.1: a roster \"cannot establish the legal appointment date or the beginning of\nthe person's tenure\". So this model has an `observed_on` and no interval at all, and\n`supports_current_tenure` is absent rather than false-by-convention \u2014 there is no\ninterval here for the question to be asked of.",
         "properties": {
           "evidence": {
-            "items": {
-              "$ref": "#/components/schemas/EvidenceSummary"
+            "description": "Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.",
+            "discriminator": {
+              "mapping": {
+                "linked": "#/components/schemas/EvidenceLinked",
+                "none_linked": "#/components/schemas/EvidenceNoneLinked",
+                "unresolvable": "#/components/schemas/EvidenceUnresolvable"
+              },
+              "propertyName": "resolution"
             },
-            "title": "Evidence",
-            "type": "array"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceNoneLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnresolvable"
+              }
+            ],
+            "title": "Evidence"
           },
           "fact_id": {
             "title": "Fact Id",
@@ -1635,11 +1734,27 @@
             "title": "End"
           },
           "evidence": {
-            "items": {
-              "$ref": "#/components/schemas/EvidenceSummary"
+            "description": "Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.",
+            "discriminator": {
+              "mapping": {
+                "linked": "#/components/schemas/EvidenceLinked",
+                "none_linked": "#/components/schemas/EvidenceNoneLinked",
+                "unresolvable": "#/components/schemas/EvidenceUnresolvable"
+              },
+              "propertyName": "resolution"
             },
-            "title": "Evidence",
-            "type": "array"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceNoneLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnresolvable"
+              }
+            ],
+            "title": "Evidence"
           },
           "fact_id": {
             "title": "Fact Id",
@@ -1793,11 +1908,27 @@
             "title": "End"
           },
           "evidence": {
-            "items": {
-              "$ref": "#/components/schemas/EvidenceSummary"
+            "description": "Its evidence, or a stated reason why none resolved. A discriminated union, never a list: 'no evidence is linked' and 'the support chain could not be walked' are different claims and must not share a representation.",
+            "discriminator": {
+              "mapping": {
+                "linked": "#/components/schemas/EvidenceLinked",
+                "none_linked": "#/components/schemas/EvidenceNoneLinked",
+                "unresolvable": "#/components/schemas/EvidenceUnresolvable"
+              },
+              "propertyName": "resolution"
             },
-            "title": "Evidence",
-            "type": "array"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceNoneLinked"
+              },
+              {
+                "$ref": "#/components/schemas/EvidenceUnresolvable"
+              }
+            ],
+            "title": "Evidence"
           },
           "exclusivity": {
             "discriminator": {
