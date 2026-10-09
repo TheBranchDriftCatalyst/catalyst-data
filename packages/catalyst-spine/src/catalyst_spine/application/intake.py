@@ -69,7 +69,7 @@ from datetime import datetime
 from sqlalchemy import Connection, text
 
 from catalyst_spine.application.command_boundary import CommandContext, Mutation
-from catalyst_spine.domain.commands import CommandEnvelope, CommandKind
+from catalyst_spine.domain.commands import CommandEnvelope, CommandKind, payload_hash
 from catalyst_spine.domain.enums import EntityType
 from catalyst_spine.domain.fact_identity import assertion_id, evidence_id
 from catalyst_spine.domain.identifiers import Urn, mint_person
@@ -329,6 +329,31 @@ def _entity_row(
     constitute a rename"). Overwriting silently would make that decision by default, in the
     permissive direction — and it would let a `lifecycle_status` a reviewer raised to
     `active` be knocked back to `unresolved` by the next pull.
+
+    TWO LOOKUPS, IN THAT ORDER, AND THE SECOND ONE EXISTS BECAUSE THE FIRST MINTED A
+    DUPLICATE PERSON
+    ─────────────────────────────────────────────────────────────────────────────────
+
+    The source-scoped lookup is tried first and answers "has THIS source told us about this
+    thing before?" — the re-ingest question, and the one the index was built for.
+
+    When it misses, the thing may still be known to the dataset under ANOTHER source's
+    publication of the same key, and whether that counts is not something this layer may
+    decide: it reads `entity.key_is_cross_source_resolvable`, which is the adapter's
+    per-namespace declaration. A `lis` id is the Senate's own member id and means one
+    senator whoever publishes it; a `govtrack` id is a third party's row number. Only the
+    first gets the second lookup.
+
+    Before this, there was no second lookup at all, and a Senate adapter keyed on `lis`
+    therefore MISSED the `congress-legislators` row for the same senator and minted a second
+    person URN with nothing objecting — no constraint violation, no conflict row. Both URNs
+    immutable, both hashed into `fact_id`s.
+
+    `one_or_none()` on the cross-source lookup is load-bearing, not defensive.
+    `uq_external_identifiers_cross_source` makes at most one row match, so a second row
+    cannot exist to be silently preferred — and if the index were ever dropped, this raises
+    instead of picking a winner. Choosing between two entities that claim one government-
+    assigned id is not a decision a writer may make quietly.
     """
     existing = connection.execute(
         text(
@@ -343,6 +368,20 @@ def _entity_row(
             "value": entity.key.value,
         },
     ).one_or_none()
+
+    if existing is None and entity.key_is_cross_source_resolvable:
+        existing = connection.execute(
+            text(
+                "SELECT entity_id FROM external_identifiers"
+                " WHERE dataset_id = :dataset_id AND namespace = :namespace"
+                " AND value = :value AND identifies_entity AND cross_source_resolvable"
+            ),
+            {
+                "dataset_id": dataset_id,
+                "namespace": entity.key.namespace,
+                "value": entity.key.value,
+            },
+        ).one_or_none()
 
     created = False
     if existing is not None:
@@ -380,6 +419,7 @@ def _entity_row(
                 namespace=external.namespace,
                 value=external.value,
                 identifies_entity=external.identifies_entity,
+                cross_source_resolvable=external.cross_source_resolvable,
             )
         )
     return _WrittenEntity(
@@ -393,6 +433,53 @@ def _urn(entity: ProposedEntity, *, scope: str) -> Urn:
     return entity.urn(scope=scope)
 
 
+def _external_identifier_id(
+    *,
+    dataset_id: str,
+    entity_id: str,
+    source_system_id: str,
+    namespace: str,
+    value: str,
+) -> str:
+    """The primary key of one `external_identifiers` row.
+
+    Derived from the row's own content, so a retry cannot create a second row for one
+    identifier under a different random id. Not a content-ADDRESSED id — this table is
+    mutable current state, not an append-only claim — but stable, which is the property a
+    re-run needs.
+
+    IT MUST AGREE WITH THE EXISTENCE CHECK ABOVE, AND IT DID NOT. The id was
+    `f"{entity_id}#{namespace}:{value}"` while both the SELECT and
+    `uq_external_identifiers_identifying` key on `source_system_id` as well — so two source
+    systems publishing the same `(namespace, value)` for ONE entity passed the SELECT (their
+    `source_system_id` differs) and then collided on `pk_external_identifiers`. The second
+    source's write died on the primary key of a row it had every right to add, and no test
+    covered it. It is reachable precisely because the cross-source lookup above now resolves
+    two sources onto one entity, which is the case that produces the colliding pair.
+
+    `dataset_id` is in the digest too. `pk_external_identifiers` is `id` ALONE, while
+    `entities` is keyed `(dataset_id, id)` — so the same entity id legitimately exists in two
+    datasets, and an id that omitted the dataset would have made the `federal` and `demo`
+    volumes collide on every shared crosswalk row.
+
+    Every component goes through `payload_hash`'s canonical JSON rather than into a
+    delimiter-joined string, so no choice of separator can be forged by a `#` or a `:` inside
+    a namespace or a value. `entity_id` is kept as a readable prefix for diagnostics; it is
+    inside the digest as well, so the prefix carries no uniqueness burden.
+    """
+    digest = payload_hash(
+        {
+            "id_kind": "external_identifier/1",
+            "dataset_id": dataset_id,
+            "entity_id": entity_id,
+            "source_system_id": source_system_id,
+            "namespace": namespace,
+            "value": value,
+        }
+    )
+    return f"{entity_id}#{digest}"
+
+
 def _external_identifier_row(
     connection: Connection,
     *,
@@ -402,8 +489,56 @@ def _external_identifier_row(
     namespace: str,
     value: str,
     identifies_entity: bool,
+    cross_source_resolvable: bool,
 ) -> bool:
-    """One `external_identifiers` row. Returns whether it was created."""
+    """One `external_identifiers` row. Returns whether it was created.
+
+    Both declarations are REQUIRED ARGUMENTS with no defaults, matching
+    `ProposedExternalId`. A default on `cross_source_resolvable` here would reintroduce the
+    guess the type exists to prevent, one layer below where anyone would look for it.
+
+    A CROSS-SOURCE KEY HAS ONE ROW PER DATASET, NOT ONE PER SOURCE
+    ──────────────────────────────────────────────────────────────
+
+    `uq_external_identifiers_cross_source` is unique on `(dataset_id, namespace, value)`, so
+    it admits ONE row for a declared cross-source key however many sources publish it. The
+    first source to publish the key establishes the row; a second source publishing the same
+    key for the SAME entity finds it and writes nothing, exactly as a re-ingest of one source
+    does.
+
+    That is the declaration taken at its word: `cross_source_resolvable` says the key's
+    meaning does not depend on which source published it, so neither does its crosswalk row.
+    The row already states everything the second source would have stated about the key —
+    same dataset, same entity, same namespace, same value, same two declarations — and the
+    only column it does not restate is `source_system_id`, which is the column the
+    declaration says is not part of the key.
+
+    **WHAT IS NOT RECORDED, NAMED SO IT IS NOT MISTAKEN FOR COVERAGE.** After this, nothing
+    in `external_identifiers` answers "does the Senate ALSO publish this bioguide?" — only
+    "who established it first". That is a real gap. It is not papered over by widening the
+    index, because the only shape that keeps a row per source while still refusing two
+    ENTITIES for one key is `EXCLUDE (dataset_id WITH =, namespace WITH =, value WITH =,
+    entity_id WITH <>)`, and `tests/test_models.py`'s
+    `test_exactly_one_exclusion_constraint_and_it_is_on_published_tenures` whitelists the
+    single exclusion this schema is allowed to have. Weakening that guard to buy a
+    provenance column is a worse trade than recording the gap here.
+
+    A second source publishing the key for a DIFFERENT entity falls through to the INSERT and
+    is REFUSED by the index, which is the whole point: two different people cannot both own
+    one government-assigned id, and the database must not pick one.
+    """
+    if cross_source_resolvable:
+        established = connection.execute(
+            text(
+                "SELECT entity_id FROM external_identifiers"
+                " WHERE dataset_id = :dataset_id AND namespace = :namespace"
+                " AND value = :value AND identifies_entity AND cross_source_resolvable"
+            ),
+            {"dataset_id": dataset_id, "namespace": namespace, "value": value},
+        ).one_or_none()
+        if established is not None and str(established[0]) == entity_id:
+            return False
+
     existing = connection.execute(
         text(
             "SELECT 1 FROM external_identifiers WHERE dataset_id = :dataset_id"
@@ -423,22 +558,28 @@ def _external_identifier_row(
     connection.execute(
         text(
             "INSERT INTO external_identifiers (id, dataset_id, entity_id, source_system_id,"
-            " namespace, value, identifies_entity)"
+            " namespace, value, identifies_entity, cross_source_resolvable)"
             " VALUES (:id, :dataset_id, :entity_id, :source_system, :namespace, :value,"
-            " :identifies)"
+            " :identifies, :cross_source)"
         ),
         {
-            # Derived from the row's own content, so a retry cannot create a second row for
-            # one identifier under a different random id. Not a content-ADDRESSED id — this
-            # table is mutable current state, not an append-only claim — but it is stable,
-            # which is the property a re-run needs.
-            "id": f"{entity_id}#{namespace}:{value}",
+            "id": _external_identifier_id(
+                dataset_id=dataset_id,
+                entity_id=entity_id,
+                source_system_id=source_system_id,
+                namespace=namespace,
+                value=value,
+            ),
             "dataset_id": dataset_id,
             "entity_id": entity_id,
             "source_system": source_system_id,
             "namespace": namespace,
             "value": value,
             "identifies": identifies_entity,
+            # Written explicitly, never left to a server default. The column HAS no server
+            # default: NULL means "no adapter ever declared", and a row this writer produces
+            # always has a declaration behind it.
+            "cross_source": cross_source_resolvable,
         },
     )
     return True

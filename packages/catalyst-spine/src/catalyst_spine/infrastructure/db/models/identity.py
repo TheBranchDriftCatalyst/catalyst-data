@@ -262,6 +262,40 @@ class ExternalIdentifier(Base):
     ADR-0014's finding is the concrete case: `rank` in the Clerk's committee feed is a
     SOURCE LOCATOR, not a fact about the member — "Ranking Member" appears zero times
     in the source and is synthesised upstream from `rank == 1`.
+
+    SPEC §3.1'S TRIPLE IS NOT ENOUGH ON ITS OWN, AND THAT COST A PERSON URN
+    ──────────────────────────────────────────────────────────────────────
+
+    `uq_external_identifiers_identifying` keys on the full triple, `source_system_id`
+    included. So two source systems may each own `('lis', 'S123')` pointing at DIFFERENT
+    entities and the database is content: that is the triple working exactly as specified.
+    What the triple cannot express is that a bioguide id or a Senate LIS id means the SAME
+    PERSON whoever published it. A Senate adapter keyed on `lis` therefore missed the
+    `congress-legislators` row for the same senator, minted a second person URN, and
+    nothing objected — no constraint violation, no conflict row, and both URNs already
+    hashed into `fact_id`s.
+
+    `cross_source_resolvable` is the declared answer to that second question, and
+    `uq_external_identifiers_cross_source` is the triple NARROWED TO A PAIR for the
+    namespaces that earn it: one entity per `(dataset_id, namespace, value)` where the key
+    both identifies an entity and is declared resolvable across sources. Two sources
+    agreeing about one senator now resolve to one entity; two sources DISAGREEING — the same
+    LIS id on two different people — now raise a unique violation naming this index, which
+    is the loud failure the silent duplicate was hiding.
+
+    NULLABLE, AND NULL MEANS "NEVER DECLARED" — not `False`. Rows written before this
+    column existed carry no declaration, and there is no way to recover what their adapter
+    would have said; stamping `False` on them would read as a withholding DECISION that
+    nobody made, and stamping `True` would fabricate a merge key. `NULL` is not `TRUE`, so
+    a legacy row is excluded from both the index and the cross-source lookup — the same
+    conservative behaviour `False` would give — while staying DISTINGUISHABLE from it in a
+    query. Unlike `fact_versions`, this table is mutable current state, so an operator who
+    establishes what a legacy row claims can declare it later; `c3e81f40a9b7`'s refusal to
+    guess applies, its emptiness assertion does not.
+
+    There is deliberately NO server default. `identifies_entity` has one, `true`, which
+    points the permissive way; a writer that forgets this column lands on `NULL` instead —
+    undeclared, uncovered, and visible as such.
     """
 
     __tablename__ = "external_identifiers"
@@ -276,6 +310,12 @@ class ExternalIdentifier(Base):
     #: True when this key identifies the ENTITY (a bioguide ID). False when it
     #: identifies a RECORD in a source (an action ordinal, a response row).
     identifies_entity: Mapped[bool] = mapped_column(nullable=False, server_default="true")
+
+    #: True when value-equality implies entity-identity ACROSS source systems (a bioguide
+    #: id, a Senate LIS id). False when it only does so within the publishing source. NULL
+    #: when no adapter ever declared — see the class docstring; NULL is not TRUE, so an
+    #: undeclared row is covered by neither the narrower index nor the cross-source lookup.
+    cross_source_resolvable: Mapped[bool | None] = mapped_column(nullable=True)
 
     __table_args__ = (
         ForeignKeyConstraint(
@@ -300,5 +340,29 @@ class ExternalIdentifier(Base):
             unique=True,
             postgresql_where=text("identifies_entity"),
         ),
+        # The NARROWER one: the triple above minus `source_system_id`, for the namespaces an
+        # adapter declares resolvable across sources. This is what makes a genuine collision
+        # — two different entities claiming one bioguide or one LIS id — a refused write
+        # rather than a second immutable person URN nobody notices.
+        #
+        # `cross_source_resolvable` is nullable and the predicate reads it as a boolean, so
+        # an undeclared (NULL) row is OUTSIDE the index. That is the intended reading of
+        # "never declared": an undeclared key claims no cross-source authority and so cannot
+        # collide with one.
+        Index(
+            "uq_external_identifiers_cross_source",
+            "dataset_id",
+            "namespace",
+            "value",
+            unique=True,
+            postgresql_where=text("identifies_entity AND cross_source_resolvable"),
+        ),
         Index("ix_external_identifiers_entity", "dataset_id", "entity_id"),
+        # A key that identifies a RECORD cannot identify the same ENTITY across sources, so
+        # the combination is refused rather than merely unindexed. Written as
+        # `IS NOT TRUE` so a NULL (undeclared) row passes without the predicate going NULL.
+        CheckConstraint(
+            "cross_source_resolvable IS NOT TRUE OR identifies_entity",
+            name="a_cross_source_key_identifies",
+        ),
     )

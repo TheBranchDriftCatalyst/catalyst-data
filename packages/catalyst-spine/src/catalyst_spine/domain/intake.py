@@ -289,16 +289,60 @@ class ProposedExternalId:
     people." Defaulting to `True` would let a record locator claim to identify a person;
     defaulting to `False` would silently drop the uniqueness guarantee that stops two
     people sharing a bioguide id.
+
+    `cross_source_resolvable` is DECLARED PER NAMESPACE by the adapter and never defaulted
+    either, and it answers the SECOND question SPEC §3.1 leaves open: not "does this key
+    identify an entity?" but "does it identify the same entity NO MATTER WHICH SOURCE
+    PUBLISHED IT?"
+
+    The two questions are genuinely different, and conflating them cost a person URN.
+    SPEC §3.1's identity triple is `(source_system, namespace, value)`, and
+    `uq_external_identifiers_identifying` enforces exactly that triple — so two source
+    systems may each own `('lis', 'S123')` pointing at DIFFERENT entities, and the
+    source-scoped resolution lookup cannot see across them. A Senate adapter keyed on `lis`
+    therefore did not find the `congress-legislators` row for the same senator, minted a
+    SECOND person URN, and nothing objected: no constraint violation, no conflict row. Both
+    URNs are immutable and both are hashed into `fact_id`s, so the split is unrecoverable
+    without supersession.
+
+    A `True` here narrows the triple to the PAIR `(namespace, value)` for that one
+    namespace: resolution falls back to a cross-source lookup, and a genuine collision — two
+    DIFFERENT entities claiming one key — becomes a LOUD unique-index violation instead of a
+    silent duplicate. That is the whole trade: `True` converts a silent split into a refused
+    write, and `False` keeps the old per-source behaviour exactly.
+
+    So the failure modes are asymmetric and the default must be the withholding one.
+    `True` on a namespace whose values are not globally unique MERGES TWO PEOPLE silently —
+    the `catalyst-data` "John Smith" failure, arriving through an identifier instead of a
+    name. `False` on a namespace that deserved `True` leaves the duplicate-URN bug in place
+    for that namespace and nothing worse. There is no safe default, which is why there is no
+    default: an adapter that has not thought about a namespace cannot construct this type.
+
+    A cross-source-resolvable key MUST identify its entity. A source locator that identified
+    a record rather than a person could not be resolvable across sources even in principle,
+    and the `external_identifiers` CHECK `a_cross_source_key_identifies` says the same thing
+    in the database.
     """
 
     namespace: str
     value: str
     identifies_entity: bool
+    cross_source_resolvable: bool
 
     def __post_init__(self) -> None:
         for name in ("namespace", "value"):
             if not str(getattr(self, name)).strip():
                 raise IntakeError(f"an external identifier's {name} cannot be blank")
+        if self.cross_source_resolvable and not self.identifies_entity:
+            raise IntakeError(
+                f"{self.namespace}={self.value!r} is declared cross_source_resolvable but "
+                f"not identifies_entity. A key that identifies a RECORD in one source "
+                f"cannot identify the same ENTITY across sources — SPEC §3.1's 'source "
+                f"locators and process ordinals may identify records rather than people'. "
+                f"The narrower unique index covers `identifies_entity AND "
+                f"cross_source_resolvable`, so this combination would also be a row no "
+                f"index protects while claiming to be the strongest kind of key."
+            )
 
 
 @dataclass(frozen=True, slots=True)
@@ -349,14 +393,45 @@ class ProposedEntity:
                 f"{self.key} is a {self.key.entity_type.value} with no slug. Only a PERSON "
                 f"gets an opaque identifier; everything else carries a readable one."
             )
-        identifying = {e.namespace for e in self.external_ids if e.identifies_entity}
-        if self.key.namespace not in identifying:
+        # The PAIR, not just the namespace. The namespace-only version was weaker than its
+        # own error message — it admitted an entity resolved by `bioguide=X` that stored
+        # only `bioguide=Y`, which is precisely the row a later pull cannot find. The pair
+        # is also what makes `key_is_cross_source_resolvable` TOTAL: there is exactly one
+        # declaration to read for the resolution key, so nothing has to be defaulted.
+        identifying = {(e.namespace, e.value) for e in self.external_ids if e.identifies_entity}
+        if (self.key.namespace, self.key.value) not in identifying:
             raise IntakeError(
-                f"{self.key} is resolved by namespace {self.key.namespace!r}, which is not "
-                f"among its identifying external ids {sorted(identifying)}. The resolution "
+                f"{self.key} is resolved by {self.key.namespace!r}={self.key.value!r}, "
+                f"which is not among its identifying external ids "
+                f"{sorted(f'{ns}={value}' for ns, value in identifying)}. The resolution "
                 f"key must be stored, or a later pull cannot find this row and mints a "
                 f"second identifier for the same thing."
             )
+
+    @property
+    def key_is_cross_source_resolvable(self) -> bool:
+        """Whether this entity's RESOLUTION key may be looked up across source systems.
+
+        Read off the declaration for the `(namespace, value)` pair the key resolves by —
+        never inferred from the namespace alone, and never defaulted. `__post_init__`
+        requires that pair to be among the identifying external ids, so this is total: there
+        is always exactly one declaration, and a namespace an adapter has not classified
+        cannot reach here because it cannot be constructed.
+
+        `infrastructure` reads this to decide whether a missed source-scoped lookup gets a
+        second, cross-source attempt. A property rather than a field so the two can never
+        disagree: the stored row and the resolution decision come from the same declaration.
+        """
+        for external in self.external_ids:
+            if (
+                external.identifies_entity
+                and external.namespace == self.key.namespace
+                and external.value == self.key.value
+            ):
+                return external.cross_source_resolvable
+        raise IntakeError(  # pragma: no cover - __post_init__ makes this unreachable
+            f"{self.key} stores no identifying external id for its own resolution key"
+        )
 
     def urn(self, *, scope: str) -> Urn:
         """The readable URN for a non-person entity. Raises for a `PERSON`, via `mint`."""

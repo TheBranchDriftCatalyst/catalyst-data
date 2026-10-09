@@ -129,6 +129,93 @@ IDENTIFIES_ENTITY: Final[Mapping[str, bool]] = {
     "fec": False,
 }
 
+#: Whether value-equality in each namespace implies PERSON-identity ACROSS SOURCE SYSTEMS.
+#:
+#: DECLARED, never defaulted, and a namespace missing from EITHER this map or
+#: `IDENTIFIES_ENTITY` is a finding rather than a guess. Two different questions, and
+#: conflating them cost a person URN: `identifies_entity` says this key names a person
+#: rather than a row, and SPEC §3.1's triple `(source_system, namespace, value)` then keeps
+#: each source's answer to itself. A `True` HERE narrows that triple to the pair
+#: `(namespace, value)` — resolution falls back to a cross-source lookup, and two different
+#: entities claiming one key become a LOUD unique violation on
+#: `uq_external_identifiers_cross_source`.
+#:
+#: THE FAILURE MODES ARE ASYMMETRIC, SO THE DEFAULT IS THE WITHHOLDING ONE. A wrong `True`
+#: MERGES TWO PEOPLE silently — `catalyst-data`'s two "John Smith"s, arriving through an
+#: identifier instead of a name — and both URNs are immutable and already hashed into
+#: `fact_id`s by the time anyone notices. A wrong `False` leaves the duplicate-URN bug in
+#: place for that one namespace and costs nothing else. So the bar for `True` is: the id is
+#: assigned by a government body with authority over the office, it is permanent and never
+#: reassigned, it is one-to-one with a PERSON, and a second publisher using this namespace
+#: string can only mean the same issuer's id space.
+#:
+#: Measured against the retrieved snapshot (counts below are over the committed 17-record
+#: fixture; the full file holds 539):
+#:
+#: - `bioguide` — TRUE. Assigned by Congress's own Biographical Directory, 17 of 17 here and
+#:   539 of 539 in the full file, never reassigned, and the join key congress.gov, the House
+#:   Clerk and GPO all publish. Two sources agreeing on a bioguide id are naming one person.
+#:
+#: - `lis` — TRUE. The Senate's own Legislative Information System member id (`S287`),
+#:   assigned by the Senate and published in its roll-call XML. Senators only — 8 of 17 here
+#:   — which is coverage, not ambiguity. **This is the namespace the reported bug is about:**
+#:   a Senate adapter keyed on `lis` could not see this adapter's row for the same senator.
+#:
+#: - `thomas` — FALSE. Government-assigned (Library of Congress) and person-scoped, but the
+#:   issuing system was RETIRED and ids are no longer minted: 3 of 17 current members in the
+#:   fixture already carry none, and congress.gov replaced it with bioguide. So any second
+#:   source keyed on it would be a derivative copy of this one rather than an independent
+#:   authority — the capability buys nothing — and the namespace string is one suffix away
+#:   from this adapter's own `thomas_id`, which is a COMMITTEE code space.
+#:
+#: - `govtrack` — FALSE. GovTrack.us's internal row number (`300027`). SPEC §3.1 names
+#:   "database-internal IDs" as not canonical identity keys, and a third party may renumber
+#:   its own rows without telling anyone.
+#:
+#: - `icpsr` — FALSE. An academic consortium's number (ICPSR/Voteview), scoped to roll-call
+#:   analysis rather than to the person's office, and not government-assigned.
+#:
+#: - `wikipedia`, `ballotpedia` — FALSE, emphatically. **Their values are PERSON NAMES**
+#:   (`John Cornyn`), which SPEC §3.1 excludes from identity keys outright and which page
+#:   renames change. Cross-source resolution on these would be name matching with extra
+#:   steps — the exact `catalyst-data` failure.
+#:
+#: - `wikidata` — FALSE. A stable-looking `Q`-number, but community-curated: editors MERGE
+#:   AND SPLIT items, so value-equality can change meaning after the fact, and a merge
+#:   upstream would merge two of our people.
+#:
+#: - `house_history`, `pictorial` — FALSE. Both government-issued (House Historian; GPO's
+#:   Pictorial Directory) and both withheld, because the retrieved data does not establish
+#:   that either is permanent and never reassigned — `house_history` is on 11 of 17 and the
+#:   Pictorial Directory is published per Congress. Government-assigned is necessary, not
+#:   sufficient, and "unsure" resolves to `False`.
+#:
+#: - `opensecrets`, `votesmart`, `cspan`, `maplight`, `google_entity_id` — FALSE. Third-party
+#:   or vendor keys; no issuer with authority over the office, nothing establishing
+#:   permanence.
+#:
+#: - `fec` — FALSE, and necessarily so: it is `identifies_entity=False` above (an FEC id
+#:   identifies a CAMPAIGN COMMITTEE, not a candidate), and
+#:   `ck_external_identifiers_a_cross_source_key_identifies` makes `True` here unstorable.
+CROSS_SOURCE_RESOLVABLE: Final[Mapping[str, bool]] = {
+    "bioguide": True,
+    "lis": True,
+    "thomas": False,
+    "govtrack": False,
+    "icpsr": False,
+    "opensecrets": False,
+    "votesmart": False,
+    "cspan": False,
+    "wikidata": False,
+    "wikipedia": False,
+    "ballotpedia": False,
+    "house_history": False,
+    "maplight": False,
+    "pictorial": False,
+    "google_entity_id": False,
+    "fec": False,
+}
+
 #: Fields excluded from a committee record's version digest.
 #:
 #: `subcommittees` because this adapter reads none of it, and because 31 of 49 committees
@@ -255,7 +342,14 @@ def build(snapshots: Mapping[str, LoadedSnapshot]) -> IntakeBatch:
         lifecycle_status=LifecycleStatus.ACTIVE,
         external_ids=(
             ProposedExternalId(
-                namespace="repository", value=SOURCE_SYSTEM_NAME, identifies_entity=True
+                namespace="repository",
+                value=SOURCE_SYSTEM_NAME,
+                identifies_entity=True,
+                # NOT cross-source resolvable. The value is a GitHub `owner/name` path,
+                # which a transfer or a rename reassigns to someone else — the opposite of
+                # the permanence the capability requires. Nothing is lost: a source system's
+                # URN is minted from its own slug deterministically, so it is found by id.
+                cross_source_resolvable=False,
             ),
         ),
         slug=SOURCE_SYSTEM_SLUG,
@@ -396,7 +490,18 @@ def _organisation(code: str, record: Mapping[str, Any], position: int) -> Propos
         canonical_name=name,
         lifecycle_status=LifecycleStatus.UNRESOLVED,
         external_ids=(
-            ProposedExternalId(namespace=COMMITTEE_NAMESPACE, value=code, identifies_entity=True),
+            ProposedExternalId(
+                namespace=COMMITTEE_NAMESPACE,
+                value=code,
+                identifies_entity=True,
+                # NOT cross-source resolvable, and the reason is in this module's own
+                # docstring: a SUBCOMMITTEE's `thomas_id` is a two-digit LOCAL suffix,
+                # unique only under its parent code. A key on `(namespace, value)` alone
+                # would merge subcommittee `27` of one committee with subcommittee `27` of
+                # another the day a subcommittee adapter lands — a silent merge of two
+                # organisations, set up now and sprung later.
+                cross_source_resolvable=False,
+            ),
         ),
         slug=slug(name),
         record=committee_record(code, record, position),
@@ -459,7 +564,12 @@ def _person(
                 lifecycle_status=LifecycleStatus.ACTIVE,
                 external_ids=(
                     ProposedExternalId(
-                        namespace=PERSON_NAMESPACE, value=bioguide, identifies_entity=True
+                        namespace=PERSON_NAMESPACE,
+                        value=bioguide,
+                        identifies_entity=True,
+                        # Read from the declaration, not written as a literal, so this
+                        # branch and `_external_ids` can never disagree about bioguide.
+                        cross_source_resolvable=CROSS_SOURCE_RESOLVABLE[PERSON_NAMESPACE],
                     ),
                 ),
                 record=_membership_record(code, position, row),
@@ -490,10 +600,13 @@ def _person(
             kind="unclassified_identifier_namespace",
             detail=(
                 f"bioguide {bioguide!r} carries identifier namespaces {sorted(unknown)} that "
-                f"`IDENTIFIES_ENTITY` does not classify. They are NOT stored: SPEC §3.1 makes "
-                f"'does this key identify the entity or a record?' a declared answer, and "
-                f"defaulting it either lets a record locator claim to identify a person or "
-                f"drops the uniqueness guarantee that stops two people sharing a key."
+                f"`IDENTIFIES_ENTITY` and `CROSS_SOURCE_RESOLVABLE` do not both classify. "
+                f"They are NOT stored: SPEC §3.1 makes 'does this key identify the entity or "
+                f"a record?' a declared answer, and 'does it identify it across sources?' is "
+                f"a second declared answer. Defaulting the first either lets a record locator "
+                f"claim to identify a person or drops the uniqueness guarantee that stops two "
+                f"people sharing a key; defaulting the second either merges two people on an "
+                f"id that was never global or leaves one person split across two URNs."
             ),
             locator=f"legislator:{bioguide}",
         )
@@ -542,7 +655,12 @@ def _legislator_record(bioguide: str, record: Mapping[str, Any], position: int) 
 def _external_ids(
     legislator: Mapping[str, Any],
 ) -> tuple[tuple[ProposedExternalId, ...], frozenset[str]]:
-    """The crosswalk, with every namespace's `identifies_entity` read from the declaration.
+    """The crosswalk, with BOTH of every namespace's declarations read from the maps above.
+
+    A namespace absent from EITHER map is unclassified and is not stored. Requiring both
+    is the point: a namespace someone added to `IDENTIFIES_ENTITY` and forgot in
+    `CROSS_SOURCE_RESOLVABLE` would otherwise have to be given a value here, and the only
+    values available are a guess in one direction or the other.
 
     A list-valued namespace becomes one row per value — `fec` is the only one in the
     retrieved snapshot, and 537 of 539 records carry at least one.
@@ -554,7 +672,8 @@ def _external_ids(
     unknown: set[str] = set()
     for namespace in sorted(identifiers):
         classification = IDENTIFIES_ENTITY.get(str(namespace))
-        if classification is None:
+        cross_source = CROSS_SOURCE_RESOLVABLE.get(str(namespace))
+        if classification is None or cross_source is None:
             unknown.add(str(namespace))
             continue
         raw = identifiers[namespace]
@@ -567,6 +686,7 @@ def _external_ids(
                         namespace=str(namespace),
                         value=text,
                         identifies_entity=classification,
+                        cross_source_resolvable=cross_source,
                     )
                 )
     return tuple(rows), frozenset(unknown)

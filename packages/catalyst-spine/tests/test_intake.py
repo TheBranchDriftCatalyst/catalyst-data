@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from catalyst_spine.application import intake as app_intake
 from catalyst_spine.domain.enums import (
     ClaimKind,
     EntityType,
@@ -107,7 +108,7 @@ def _person(value: str = "P000001") -> ProposedEntity:
         key=EntityKey(EntityType.PERSON, "bioguide", value),
         canonical_name="A Person",
         lifecycle_status=LifecycleStatus.ACTIVE,
-        external_ids=(ProposedExternalId("bioguide", value, True),),
+        external_ids=(ProposedExternalId("bioguide", value, True, True),),
         record=_record(f"legislator:{value}"),
     )
 
@@ -117,7 +118,7 @@ def _organisation(value: str = "XX00") -> ProposedEntity:
         key=EntityKey(EntityType.ORGANIZATION, "thomas_id", value),
         canonical_name="A Committee",
         lifecycle_status=LifecycleStatus.UNRESOLVED,
-        external_ids=(ProposedExternalId("thomas_id", value, True),),
+        external_ids=(ProposedExternalId("thomas_id", value, True, False),),
         slug="a-committee",
         record=_record(f"committee:{value}"),
     )
@@ -128,7 +129,7 @@ def _source_system() -> ProposedEntity:
         key=EntityKey(EntityType.SOURCE_SYSTEM, "repository", "example/source"),
         canonical_name="example/source",
         lifecycle_status=LifecycleStatus.ACTIVE,
-        external_ids=(ProposedExternalId("repository", "example/source", True),),
+        external_ids=(ProposedExternalId("repository", "example/source", True, False),),
         slug="example-source",
     )
 
@@ -300,7 +301,7 @@ def test_a_person_may_not_carry_a_readable_slug() -> None:
             key=EntityKey(EntityType.PERSON, "bioguide", "P000001"),
             canonical_name="A Person",
             lifecycle_status=LifecycleStatus.ACTIVE,
-            external_ids=(ProposedExternalId("bioguide", "P000001", True),),
+            external_ids=(ProposedExternalId("bioguide", "P000001", True, True),),
             slug="a-person",
         )
 
@@ -312,7 +313,7 @@ def test_a_non_person_must_carry_a_slug() -> None:
             key=EntityKey(EntityType.ORGANIZATION, "thomas_id", "XX00"),
             canonical_name="A Committee",
             lifecycle_status=LifecycleStatus.UNRESOLVED,
-            external_ids=(ProposedExternalId("thomas_id", "XX00", True),),
+            external_ids=(ProposedExternalId("thomas_id", "XX00", True, False),),
         )
 
 
@@ -325,7 +326,65 @@ def test_an_entity_must_store_the_key_it_is_resolved_by() -> None:
             lifecycle_status=LifecycleStatus.ACTIVE,
             # The bioguide is stored, but flagged as NOT identifying the entity, so the
             # partial unique index would not cover it and the lookup would miss.
-            external_ids=(ProposedExternalId("bioguide", "P000001", False),),
+            external_ids=(ProposedExternalId("bioguide", "P000001", False, False),),
+        )
+
+
+def test_a_cross_source_resolvable_key_must_also_identify_its_entity() -> None:
+    """The two declarations are not independent in one direction.
+
+    A key that identifies a RECORD in one source cannot identify the same ENTITY across
+    sources — SPEC §3.1's "source locators and process ordinals may identify records rather
+    than people". The combination is also a row no index protects, since
+    `uq_external_identifiers_cross_source` covers `identifies_entity AND
+    cross_source_resolvable`, so it would claim to be the strongest kind of key while being
+    the weakest. `ck_external_identifiers_a_cross_source_key_identifies` says the same in
+    the database; this is the half that fails before a connection is opened.
+    """
+    with pytest.raises(IntakeError, match="cross_source_resolvable but"):
+        ProposedExternalId("rank", "1", False, True)
+
+
+def test_the_resolution_keys_own_declaration_is_what_resolution_reads() -> None:
+    """`key_is_cross_source_resolvable` reads the declaration for the `(namespace, value)`
+    pair the entity resolves BY — not for the namespace in general, and never a default.
+
+    `infrastructure` asks this question to decide whether a missed source-scoped lookup gets
+    a second, cross-source attempt. A property rather than a stored flag so the row written
+    and the resolution decision cannot drift apart.
+    """
+    assert _person().key_is_cross_source_resolvable is True
+
+    withheld = ProposedEntity(
+        key=EntityKey(EntityType.PERSON, "govtrack", "300027"),
+        canonical_name="A Legislator",
+        lifecycle_status=LifecycleStatus.ACTIVE,
+        external_ids=(
+            # The same entity carries a cross-source resolvable bioguide. The key it is
+            # RESOLVED BY is the govtrack id, which is not — so the answer is False, and a
+            # per-namespace lookup that scanned for "any cross-source id" would get this
+            # wrong.
+            ProposedExternalId("govtrack", "300027", True, False),
+            ProposedExternalId("bioguide", "C001056", True, True),
+        ),
+    )
+    assert withheld.key_is_cross_source_resolvable is False
+
+
+def test_an_entity_must_store_the_exact_pair_it_is_resolved_by() -> None:
+    """The namespace alone is not enough, and the old check's own error message said so.
+
+    An entity resolved by `bioguide=C001056` that stores only `bioguide=X000000` is exactly
+    the row a later pull cannot find — the namespace matches, the value does not, and the
+    pull mints a second identifier. The pair is also what makes
+    `key_is_cross_source_resolvable` total.
+    """
+    with pytest.raises(IntakeError, match="is not among its identifying external ids"):
+        ProposedEntity(
+            key=EntityKey(EntityType.PERSON, "bioguide", "C001056"),
+            canonical_name="A Person",
+            lifecycle_status=LifecycleStatus.ACTIVE,
+            external_ids=(ProposedExternalId("bioguide", "X000000", True, True),),
         )
 
 
@@ -552,6 +611,43 @@ def test_the_new_segments_do_not_parse_as_entities(segment: str) -> None:
     assert segment in CONTENT_ID_SEGMENTS
     with pytest.raises(IdentifierError, match="is not an entity type"):
         parse(f"urn:catalyst:gov-os:{segment}:sha256:{'0' * 64}")
+
+
+def test_an_external_identifier_id_separates_every_column_it_is_keyed_on() -> None:
+    """`pk_external_identifiers` is `id` ALONE, so the id must distinguish every row the
+    existence check distinguishes — and it did not.
+
+    It was `f"{entity_id}#{namespace}:{value}"`, while both the SELECT and
+    `uq_external_identifiers_identifying` key on `source_system_id` too. Two source systems
+    publishing one `(namespace, value)` for ONE entity therefore passed the SELECT and
+    collided on the primary key. `dataset_id` was missing for the same reason one layer out:
+    `entities` is keyed `(dataset_id, id)`, so one entity id legitimately exists in the
+    `federal` and `demo` volumes at once.
+
+    Asserted by varying ONE column at a time, which is the only way to catch a column that
+    was dropped from the digest — a single "two ids differ" case passes while four of the
+    five columns are ignored.
+    """
+    base = {
+        "dataset_id": "federal",
+        "entity_id": "urn:catalyst:gov-os:person:us-federal:" + ("a" * 8),
+        "source_system_id": "urn:catalyst:gov-os:source_system:us-federal:clerk",
+        "namespace": "bioguide",
+        "value": "C001056",
+    }
+    minted = app_intake._external_identifier_id(**base)
+    assert minted == app_intake._external_identifier_id(**base), "it must be deterministic"
+
+    for column in base:
+        other = app_intake._external_identifier_id(**{**base, column: base[column] + "-x"})
+        assert other != minted, f"{column} is not in the id"
+
+    # And no choice of separator can be forged from inside a value: these two rows differ
+    # only in where the namespace ends, which a `#`/`:`-joined string could not tell apart.
+    forged = app_intake._external_identifier_id(**{**base, "namespace": "bioguide:C001056"})
+    smuggled = app_intake._external_identifier_id(**{**base, "value": ""})
+    assert forged != minted
+    assert forged != smuggled
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -795,6 +891,65 @@ def test_fec_identifiers_are_stored_as_not_identifying_the_person(batch: IntakeB
     assert cl.IDENTIFIES_ENTITY["fec"] is False
 
 
+def test_both_namespace_declarations_cover_exactly_the_same_namespaces(
+    batch: IntakeBatch,
+) -> None:
+    """A namespace declared in one map and forgotten in the other is a guess waiting to be
+    made, so `_external_ids` treats it as unclassified — and this pins that the two maps
+    actually agree today rather than relying on the finding to catch it later.
+
+    `batch` is a parameter so the fixture is built: a map that drifted would also have to
+    produce an `unclassified_identifier_namespace` finding, and the fixture's only finding is
+    the withheld legislator record.
+    """
+    assert set(cl.IDENTIFIES_ENTITY) == set(cl.CROSS_SOURCE_RESOLVABLE)
+    assert [f.kind for f in batch.findings] == ["member_absent_from_legislator_roster"]
+
+
+def test_only_bioguide_and_lis_are_declared_cross_source_resolvable() -> None:
+    """THE JUDGEMENT, pinned so widening it is a deliberate edit with a reason attached.
+
+    Both are assigned by Congress itself — the Biographical Directory and the Senate's own
+    Legislative Information System — are permanent, and are one-to-one with a PERSON. `lis`
+    is the namespace the duplicate-URN bug was reported against: a Senate adapter keyed on
+    it could not see the `congress-legislators` row for the same senator.
+
+    Everything else is withheld, and the module's declaration gives a per-namespace reason.
+    The two worth restating here are the ones whose VALUES ARE NAMES: `wikipedia` and
+    `ballotpedia` both hold `John Cornyn` in the committed fixture, and cross-source
+    resolution on those would be name matching with extra steps — `catalyst-data` merged two
+    "John Smith"s that way.
+    """
+    resolvable = {ns for ns, declared in cl.CROSS_SOURCE_RESOLVABLE.items() if declared}
+    assert resolvable == {"bioguide", "lis"}
+    for namespace in ("wikipedia", "ballotpedia", "wikidata", "thomas", "govtrack", "icpsr"):
+        assert cl.CROSS_SOURCE_RESOLVABLE[namespace] is False, namespace
+
+    # Nothing may be cross-source resolvable without identifying its entity — `fec` is the
+    # one `identifies_entity=False`, and the declaration must not contradict it.
+    assert cl.CROSS_SOURCE_RESOLVABLE["fec"] is False
+    assert not {ns for ns in resolvable if not cl.IDENTIFIES_ENTITY[ns]}
+
+
+def test_the_committee_and_repository_keys_are_not_cross_source_resolvable(
+    batch: IntakeBatch,
+) -> None:
+    """The two namespaces declared inline rather than through the maps.
+
+    A SUBCOMMITTEE's `thomas_id` is a two-digit LOCAL suffix (this module's own docstring),
+    so a key on `(namespace, value)` alone would merge subcommittee `27` of one committee
+    with subcommittee `27` of another the day a subcommittee adapter lands. A `repository`
+    value is a GitHub `owner/name` path, which a transfer reassigns.
+    """
+    declared = {
+        (external.namespace, external.cross_source_resolvable)
+        for entity in (*batch.entities, batch.source_system)
+        for external in entity.external_ids
+        if external.namespace in {"thomas_id", "repository"}
+    }
+    assert declared == {("thomas_id", False), ("repository", False)}
+
+
 def test_an_unclassified_identifier_namespace_is_not_stored(batch: IntakeBatch) -> None:
     """SPEC §3.1 makes "entity or record?" a declared answer. Nothing defaults."""
     stored = {external.namespace for entity in batch.entities for external in entity.external_ids}
@@ -916,7 +1071,7 @@ def test_the_structural_checks_actually_fire() -> None:
         key=EntityKey(EntityType.SEAT, "plum", "SEAT-1"),
         canonical_name="An Office",
         lifecycle_status=LifecycleStatus.UNRESOLVED,
-        external_ids=(ProposedExternalId("plum", "SEAT-1", True),),
+        external_ids=(ProposedExternalId("plum", "SEAT-1", True, False),),
         slug="an-office",
         record=_record("seat:SEAT-1"),
     )
