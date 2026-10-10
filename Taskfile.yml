@@ -131,7 +131,13 @@ tasks:
       # would resolve via Mise's system Python (no amrlib data dir) and
       # bill_extraction would silently 0-extract. The `--` separator
       # prevents `uv run` from intercepting `-m` (its own module flag).
-      - uv run -- dagster dev -m media_ingest -m congress_data -m open_leaks {{.CLI_ARGS}}
+      # Four locations, matching CODE_LOCATIONS in scripts/dev/dagster_dev.py --
+      # congress_wtf spells its module `congress_wtf.definitions` (its Definitions
+      # lives in a submodule, not in __init__.py).
+      - >-
+        uv run -- dagster dev
+        -m media_ingest -m congress_data -m open_leaks -m congress_wtf.definitions
+        {{.CLI_ARGS}}
 
   dagster:materialize:congress:
     desc: Kick off congress discovery + sensor pipeline

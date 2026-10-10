@@ -7,9 +7,33 @@ requires-python = ">=3.13"
 # pyyaml is the only third-party import among them (dagster_dev.py reads the
 # workspace.yaml that tells Dagster where the code locations are). It was
 # undeclared, so `tilt up` reported dagster-dev as ModuleNotFoundError: yaml on a
-# clean checkout -- the root venv is otherwise deliberately empty, since the real
-# dependencies live in the per-package pyprojects.
-dependencies = ["pyyaml>=6.0"]
+# clean checkout.
+#
+# The rest of the old note here said the root venv was "otherwise deliberately
+# empty, since the real dependencies live in the per-package pyprojects". That is no
+# longer true, and it was the premise behind the bug: an empty root venv cannot run
+# `dagster dev` over N code locations at all.
+dependencies = [
+    "pyyaml>=6.0",
+    # THE DAGSTER DEV LOOP NEEDS ONE INTERPRETER THAT IMPORTS EVERY CODE LOCATION.
+    # `dagster dev -m a -m b -m c` loads all N modules into a SINGLE process, so no
+    # arrangement of per-package venvs can serve it: `uv run --project
+    # packages/media-ingest python -c "import congress_data"` is a ModuleNotFoundError
+    # by construction, and that is exactly why all three locations showed Failed in
+    # the UI at :23000 while Tilt reported dagster-dev green -- the webserver had
+    # started, resolving `dagster` off a LEAKED VIRTUAL_ENV from a sibling repo, and
+    # none of this repo's packages were importable from it.
+    #
+    # .github/workflows/ci.yaml already builds this environment imperatively with
+    # seven `pip install -e` lines. These five entries plus [tool.uv.workspace] below
+    # are the declarative version of those lines, so `uv run` and `uv sync` produce
+    # the environment CI has always had and the dev loop never did.
+    "media-ingest",
+    "congress-data",
+    "open-leaks",
+    "knowledge-graph",
+    "congress-wtf",
+]
 
 [project.optional-dependencies]
 test = [
@@ -32,6 +56,58 @@ local-embed = ["sentence-transformers>=3.0", "torch>=2.4", "transformers>=4.45",
 # unsloth: local fine-tuning consumer for Phase 3 SFT/DPO JSONL — see
 # scripts/training/unsloth_finetune.py + CD-sduv. Heavy + GPU-only; opt-in only.
 unsloth = ["unsloth>=2024.10", "trl>=0.11", "transformers>=4.45", "peft>=0.13", "bitsandbytes>=0.43", "datasets>=3.0"]
+
+# ──────────────────────────────────────────────────────────────────────────────
+# uv WORKSPACE — one lockfile, one root .venv, every package importable at once.
+#
+# GLOBS, with ONE exclusion, and the exclusion is the whole story.
+#
+# `packages/govos/pyproject.toml` is ALREADY a uv workspace root of its own
+# (members: packages/catalyst-spine, packages/congress-wtf). uv does not support
+# nested workspaces, and a bare `members = ["packages/*"]` here does not fail with
+# a message about nesting -- it fails with:
+#
+#     error: No `project` table found in: .../packages/govos/pyproject.toml
+#
+# because a workspace root that declares no distribution of its own has no
+# [project] table for uv to treat as a member. `exclude` is the fix, and it keeps
+# gov-os independently usable: its own `uv sync`, `make check` (9 import
+# contracts) and Tiltfile all still run from that directory against its own
+# lockfile and its own .venv. Nothing here reaches into it.
+#
+# The other two exclusions are non-Python directories that the globs sweep up.
+# A glob match with no pyproject.toml is an ERROR, not a skip:
+#
+#     error: Workspace member `.../libs/notebooks` is missing a `pyproject.toml`
+#            (matches: `libs/*`)
+#
+# so `libs/notebooks` (.ipynb files) and `packages/catalyst-data-ui` (an npm
+# project) have to be named. Globs are kept rather than an explicit member list so
+# that a new Python package under packages/ joins the dev environment by existing,
+# which is the property the three-code-location breakage came from lacking.
+[tool.uv.workspace]
+members = ["libs/*", "packages/*"]
+exclude = ["packages/govos", "packages/catalyst-data-ui", "libs/notebooks"]
+
+[tool.uv.sources]
+media-ingest = { workspace = true }
+congress-data = { workspace = true }
+open-leaks = { workspace = true }
+knowledge-graph = { workspace = true }
+# congress-wtf is a PATH DEPENDENCY, not a workspace member, and it cannot be a
+# member: it lives INSIDE the excluded gov-os workspace at
+# packages/govos/packages/congress-wtf, and a directory cannot be a member of two
+# workspaces. An editable path source is the same mechanism the members already
+# use for `dagster-io` and the catalyst-llm packages, and it gives this venv an
+# importable `congress_wtf` without gov-os losing its own.
+#
+# THIS CREATES NO CODE-LEVEL DEPENDENCY, which is the constraint that matters.
+# ADR-0013 §5 and the import-linter `independence` contract forbid catalyst_spine
+# and congress_wtf from importing each other; installing congress_wtf next to
+# media_ingest says nothing about either. catalyst-spine is deliberately absent
+# here -- the Dagster dev loop has no use for it, and leaving it out keeps the
+# surface this file touches to the one package that defines a code location.
+congress-wtf = { path = "packages/govos/packages/congress-wtf", editable = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages/congress-data/tests", "packages/media-ingest/tests", "packages/open-leaks/tests"]

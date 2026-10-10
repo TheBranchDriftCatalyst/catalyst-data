@@ -188,7 +188,7 @@ cmd_button(
 # ============================================
 # DAGSTER PLATFORM (local dev mode)
 #
-# `dagster dev` runs all 3 code locations in one process. The wrapper
+# `dagster dev` runs all 4 code locations in one process. The wrapper
 # script at scripts/dev/dagster_dev.py reads the two k8s manifests in
 # k8s/local/ at *process* start, merges them into env, provisions the
 # CATALYST_DATA_ROOT mirror, then execs dagster. Doing it in the script
@@ -226,6 +226,11 @@ local_resource(
         'packages/media-ingest/src',
         'packages/congress-data/src',
         'packages/open-leaks/src',
+        # congress_wtf is the 4th code location. Its source lives inside the gov-os
+        # sub-repo and is installed here as an editable path dependency (see
+        # [tool.uv.sources] in pyproject.toml), so an edit there has to bounce this
+        # resource like an edit to any other location's src/.
+        'packages/govos/packages/congress-wtf/src',
         'libs/dagster-io/src',
         'k8s/local/dagster-dev-config.yaml',
         'k8s/local/dagster-dev-secrets.yaml',
@@ -579,7 +584,7 @@ update_settings(
 print("""
 Ready! UI Groups:
   1-infrastructure    - minio (S3 API :9000, console :9001), minio-init
-  2-dagster-platform  - dagster-dev (Webserver :3000, all 3 code locations)
+  2-dagster-platform  - dagster-dev (Webserver :23000, all 4 code locations)
   3-bench-viewer      - viewer-api (FastAPI :8080), viewer-ui (Vite :5173),
                         bench:run (manual)
   4-ops               - lint, tests:unit (manual)
