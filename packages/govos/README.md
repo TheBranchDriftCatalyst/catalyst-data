@@ -181,12 +181,19 @@ the API reloads via `uvicorn --reload`, the projector and the Dagster processes 
 |---|---|---|
 | Tilt UI | <http://localhost:10350> | resource status, logs, the manual `check` / `test` buttons |
 | spine API | <http://localhost:8000/health/live> | also `/health/ready`, `/health/graph`, `/v1/projection-status`, `/docs` |
-| Dagster | <http://localhost:3000> | the ingestion plane; materialise `stone_capture_smoke` here |
-| explorer | <http://localhost:5173> | health + revision panel (deliberately not a mocked graph) |
+| Dagster | <http://localhost:13000> | the ingestion plane; materialise `stone_capture_smoke` here |
+| explorer | <http://localhost:15173> | health + revision panel (deliberately not a mocked graph) |
 | Neo4j | <http://localhost:17474> | Bolt on 17687 — shifted so `make dev-db` can keep 7474/7687 |
 | PostgreSQL | `127.0.0.1:55432` | shifted so `make dev-db` can keep 5432 |
 
 All port-forwards bind `127.0.0.1` only (SPEC §15). Nothing is LAN-reachable.
+
+Every host port above except `8000` is shifted off the obvious value, by the convention
+"prepend a digit": `3000 → 13000`, `5173 → 15173`, `7474 → 17474`, `5432 → 55432`. The
+container-side ports are unchanged, so `k8s/base/` is identical between dev and cluster.
+A dev stack that assumes it owns well-known host ports is one `brew services start` away
+from a confusing failure — and on this machine both `3000` and `5173` already had other
+claimants (`open-webui` on 3000; catalyst-data's own Vite on 5173).
 
 ### Quality gates
 

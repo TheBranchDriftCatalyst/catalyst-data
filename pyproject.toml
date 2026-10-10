@@ -3,7 +3,13 @@ name = "catalyst-data-tests"
 version = "0.1.0"
 description = "Test harness for catalyst-data Dagster pipelines"
 requires-python = ">=3.13"
-dependencies = []
+# The dev-loop scripts under scripts/dev/ run from this root venv via `uv run`, and
+# pyyaml is the only third-party import among them (dagster_dev.py reads the
+# workspace.yaml that tells Dagster where the code locations are). It was
+# undeclared, so `tilt up` reported dagster-dev as ModuleNotFoundError: yaml on a
+# clean checkout -- the root venv is otherwise deliberately empty, since the real
+# dependencies live in the per-package pyprojects.
+dependencies = ["pyyaml>=6.0"]
 
 [project.optional-dependencies]
 test = [

@@ -10,8 +10,12 @@
 #
 #   data       postgres (authoritative)        neo4j (disposable projection)
 #   spine      spine-api :8000                 spine-projector (the only Neo4j writer)
-#   ingestion  congress-wtf-webserver :3000    congress-wtf-daemon (ticks the schedule)
-#   ui         web :5173
+#   ingestion  congress-wtf-webserver :13000   congress-wtf-daemon (ticks the schedule)
+#   ui         web :15173
+#
+# Those are HOST ports and several are shifted off the obvious value — see "HOST
+# PORTS ARE DELIBERATELY UNAMBITIOUS" in the resources section for why. The
+# container-side ports are the plain ones (3000, 5173, 5432, 7474/7687).
 #
 # THE INGESTION LINE IS NOW TRUE, and it was not before. It previously read "no live
 # schedule: stone_hourly is STOPPED and has never run", which was accurate while one
@@ -76,7 +80,70 @@ if _ctx != DEV_CONTEXT:
 # still refuse every context but this one.
 allow_k8s_contexts(DEV_CONTEXT)
 
-print('gov-os · context ' + _ctx + ' · namespace gov-os')
+# ══════════════════════════════════════════════════════════════════════════════
+# STANDALONE vs INCLUDED — the same treatment catalyst-data/Tiltfile gives itself.
+#
+# This file is now BOTH an entry point and an includable unit:
+#
+#   tilt up            from packages/govos/     → standalone, labels bare
+#   tilt up            from the catalyst-data root → catalyst-data/Tiltfile
+#                                                 include()s this file
+#
+# `config.main_dir` is the directory of the ENTRY Tiltfile, so it is what tells
+# the two apart. Labels get prefixed when included so gov-os's resources stay
+# distinguishable from catalyst-data's in the unified UI — e.g. `govos.2-spine`.
+#
+# WHAT DOES *NOT* NEED DOING, and this was verified rather than assumed:
+# there is no PROJECT_DIR here and no path rewriting anywhere below. Tilt
+# resolves a relative path against the directory of the TILTFILE THAT CALLS the
+# function, NOT against the entry Tiltfile's main_dir — so `kustomize('k8s/local')`,
+# `context='.'`, `dockerfile='packages/catalyst-spine/Dockerfile'` and every
+# `local_resource` cwd all keep pointing inside packages/govos/ when included.
+# Measured with `tilt alpha tiltfile-result` on a two-level include: the emitted
+# build context was `<child dir>`, not `<entry dir>`.
+#
+# (NB: infra/k3d/cluster.Tiltfile carries a comment claiming the opposite — that
+# include() resolves against the consumer's main_dir. That comment is wrong; its
+# hardcoded absolute path is harmless but unnecessary.)
+# ══════════════════════════════════════════════════════════════════════════════
+
+PROJECT_NAME = 'govos'
+_running_standalone = config.main_dir.rstrip('/').endswith('/' + PROJECT_NAME)
+
+
+def _label(base):
+    if _running_standalone:
+        return base
+    return PROJECT_NAME + '.' + base
+
+
+# Tilt names a k8s resource after its workload using the SHORTEST UNAMBIGUOUS
+# form: 'neo4j', else 'neo4j:<kind>', else 'neo4j:<kind>:<namespace>'.
+#
+# catalyst-data runs its own Neo4j, so in the combined config the bare name
+# 'neo4j' is ambiguous and STOPS BEING A VALID SELECTOR — `k8s_resource('neo4j')`
+# then fails with "specified unknown resource", which fails the WHOLE Tiltfile
+# load (see the silent-freeze warning in the web docker_build block below).
+#
+# Ours is a StatefulSet and catalyst-data's is a Deployment, so the KIND alone
+# disambiguates and Tilt does not go as far as the namespace. Measured, not
+# guessed — a Deployment/Deployment clash does go to ':<namespace>'.
+_NEO4J = 'neo4j' if _running_standalone else 'neo4j:statefulset'
+# ...and rename it so the UI shows something readable instead of 'neo4j:statefulset'.
+# catalyst-data's keeps the bare name 'neo4j' via its own new_name=, which is what
+# lets every one of its existing resource_deps=['neo4j'] stay untouched.
+_NEO4J_NAME = 'neo4j' if _running_standalone else 'govos-neo4j'
+
+# When included, the aggregator owns the k3d cluster lifecycle: catalyst-data's
+# Tiltfile include()s infra/k3d/cluster.Tiltfile, which defines a `k3d-cluster`
+# resource that creates the cluster if it is absent. Depending on it keeps gov-os
+# from applying manifests at a cluster that is still booting. Standalone there is
+# no such resource, and naming a resource that does not exist is itself a load
+# error — hence the conditional rather than an unconditional dep.
+_CLUSTER_DEPS = [] if _running_standalone else ['k3d-cluster']
+
+print('gov-os · context ' + _ctx + ' · namespace gov-os' +
+      (' · standalone' if _running_standalone else ' · included by ' + config.main_dir))
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Manifests — the k8s/local overlay, which is the same base the cluster gets.
@@ -266,38 +333,69 @@ docker_build(
 # CrashLoopBackOff. spine-api genuinely cannot be ready before postgres (its
 # readiness probe is /health/ready, which probes PostgreSQL), so declaring the edge
 # turns a confusing red into an honest "waiting".
+#
+# ── HOST PORTS ARE DELIBERATELY UNAMBITIOUS ──────────────────────────────────
+#
+# THE GENERAL PRINCIPLE, learned the hard way three times over: a dev stack that
+# assumes it owns well-known host ports is one `brew services start` — or one
+# sibling project, or one long-running tool the developer forgot about — away from
+# a confusing failure. The failure is confusing because Tilt's port-forward does
+# not fail loudly: you get a resource that looks healthy next to an endpoint
+# serving someone else's application.
+#
+# So every host-side port here is shifted into a private range, and the
+# CONTAINER-SIDE PORTS ARE LEFT ALONE. Only the host side needs to be modest;
+# in-cluster service discovery still uses 5432 / 7474 / 7687 / 3000 / 5173, which
+# is what keeps k8s/base/ identical between dev and the cluster.
+#
+# The convention is "prepend a digit to the real port", so the mapping stays
+# readable at a glance: 7474 → 17474, 3000 → 13000, 5173 → 15173, 5432 → 55432.
 # ══════════════════════════════════════════════════════════════════════════════
 
 # ── data ──────────────────────────────────────────────────────────────────────
 
 k8s_resource(
     'postgres',
-    labels=['1-data'],
+    labels=[_label('1-data')],
     # Shifted off 5432 on purpose. `make dev-db` publishes the compose PostgreSQL on
     # 127.0.0.1:5432, and the two loops are allowed to coexist — a forward that
     # fought it would fail with "address already in use" and look like a Tilt bug.
     port_forwards=['55432:5432'],
+    resource_deps=_CLUSTER_DEPS,
 )
 
 k8s_resource(
-    'neo4j',
-    labels=['1-data'],
+    _NEO4J,
+    new_name=_NEO4J_NAME,
+    labels=[_label('1-data')],
     # Likewise shifted off 7474/7687 for the compose databases.
+    #
+    # THIS ALSO HAPPENS TO BE WHAT KEEPS THE COMBINED STACK WORKING. catalyst-data
+    # publishes ITS Neo4j on the real 7474/7687, and the two instances must stay
+    # separate: catalyst-data's runs n10s/neosemantics, ours is a disposable one-way
+    # projection (ADR-0001) whose projector is forbidden from inferring and which
+    # shares no schema with it. Two instances, two host port pairs, no shared state
+    # — and the namespaces (gov-os vs catalyst-data) differ too, so neither can
+    # quietly reach the other's database.
+    #
     # ADR-0006 §6: Neo4j is port-forward only — the cluster's `bolt` Traefik
     # entrypoint is already exclusively claimed by catalyst-data's wildcard
     # IngressRouteTCP, and no external Bolt endpoint is one fewer way to violate
     # ADR-0003's single-writer rule.
     port_forwards=['17474:7474', '17687:7687'],
     links=[link('http://localhost:17474', 'Neo4j Browser (bolt://localhost:17687)')],
+    resource_deps=_CLUSTER_DEPS,
 )
 
 # ── spine ─────────────────────────────────────────────────────────────────────
 
 k8s_resource(
     'spine-api',
-    labels=['2-spine'],
+    labels=[_label('2-spine')],
+    # 8000 is left alone: nothing in catalyst-data claims it (its viewer API is on
+    # 8080), and it is the port every doc, ADR and .env example in gov-os names.
     port_forwards=['8000:8000'],
-    resource_deps=['postgres', 'neo4j'],
+    resource_deps=['postgres', _NEO4J_NAME],
     links=[
         link('http://localhost:8000/health/live', 'live (no dependency calls)'),
         link('http://localhost:8000/health/ready', 'ready (PostgreSQL)'),
@@ -309,11 +407,11 @@ k8s_resource(
 
 k8s_resource(
     'spine-projector',
-    labels=['2-spine'],
+    labels=[_label('2-spine')],
     # Depends on the API only for startup ORDER legibility, not for correctness —
     # ADR-0001 point 2 is explicit that a PostgreSQL commit succeeds with Neo4j down,
     # and the projector is independent of the API process by design.
-    resource_deps=['postgres', 'neo4j'],
+    resource_deps=['postgres', _NEO4J_NAME],
 )
 
 # ── ingestion ─────────────────────────────────────────────────────────────────
@@ -326,27 +424,38 @@ k8s_resource(
 
 k8s_resource(
     'congress-wtf-webserver',
-    labels=['3-ingestion'],
-    port_forwards=['3000:3000'],
+    labels=[_label('3-ingestion')],
+    # 3000 → 13000. THIS ONE IS NOT HYPOTHETICAL AND IT IS NOT ABOUT CATALYST-DATA.
+    # 3000 is the single most contested port on a developer laptop. On this machine
+    # it is held by an unrelated, long-running `open-webui serve --port 3000` that
+    # predates both stacks and is none of our business:
+    #     lsof -nP -iTCP:3000 -sTCP:LISTEN
+    # catalyst-data's `dagster-dev` local_resource ALSO defaults to 3000 (plain
+    # `dagster dev`), so this port had two other claimants before gov-os asked.
+    #
+    # The container still listens on 3000 (k8s/base/congress-wtf/deployment.yaml
+    # and the k8s/local webserver command both say -p 3000) — only the host side moved.
+    port_forwards=['13000:3000'],
     links=[
-        link('http://localhost:3000', 'Dagster UI'),
-        link('http://localhost:3000/server_info', 'server_info'),
+        link('http://localhost:13000', 'Dagster UI'),
+        link('http://localhost:13000/server_info', 'server_info'),
         # The live pipeline first, because it is the one with runs to look at. Deep
         # links, not just the root: the Dagster UI opens on an overview that shows
         # neither the lineage nor the schedule, so "watch a run" means three clicks
         # unless the link lands on the page.
-        link('http://localhost:3000/asset-groups/congress_legislators',
+        link('http://localhost:13000/asset-groups/congress_legislators',
              'congress-legislators lineage (the live pipeline)'),
-        link('http://localhost:3000/automation',
+        link('http://localhost:13000/automation',
              'schedules — congress_legislators_daily is RUNNING'),
-        link('http://localhost:3000/runs', 'runs (a materialisation is watchable here)'),
-        link('http://localhost:3000/asset-groups/stone', 'stone asset group (offline smoke)'),
+        link('http://localhost:13000/runs', 'runs (a materialisation is watchable here)'),
+        link('http://localhost:13000/asset-groups/stone', 'stone asset group (offline smoke)'),
     ],
+    resource_deps=_CLUSTER_DEPS,
 )
 
 k8s_resource(
     'congress-wtf-daemon',
-    labels=['3-ingestion'],
+    labels=[_label('3-ingestion')],
     # The daemon shares DAGSTER_HOME with the webserver through a PVC, so the
     # webserver is what provisions it first. Ordering keeps the UI from flashing
     # "daemon not running" while the volume is still being attached.
@@ -357,10 +466,19 @@ k8s_resource(
 
 k8s_resource(
     'web',
-    labels=['4-ui'],
-    port_forwards=['5173:5173'],
+    labels=[_label('4-ui')],
+    # 5173 → 15173. catalyst-data's `viewer-ui` local_resource runs Vite on the host
+    # at 5173 (packages/catalyst-data-ui/vite.config.ts pins `server.port: 5173`),
+    # so in the combined stack both wanted the Vite default. The host-process one
+    # cannot move without touching its own config and its Playwright baseURL, so the
+    # port-forward — which is cheap to move and affects nothing in-cluster — yields.
+    #
+    # The container still serves 5173 (k8s/base/web/deployment.yaml, and
+    # packages/web/vite.config.ts allow-lists the in-cluster `web:5173` host), so
+    # nothing inside the namespace notices.
+    port_forwards=['15173:5173'],
     resource_deps=['spine-api'],
-    links=[link('http://localhost:5173', 'gov-os explorer')],
+    links=[link('http://localhost:15173', 'gov-os explorer')],
 )
 
 # ── cluster-scoped and shared objects ─────────────────────────────────────────
@@ -370,7 +488,7 @@ k8s_resource(
 # labels, which ArgoCD's CreateNamespace=true would NOT add (ADR-0006).
 k8s_resource(
     new_name='0-namespace-and-volumes',
-    labels=['1-data'],
+    labels=[_label('1-data')],
     objects=[
         'gov-os:namespace',
         'stone:persistentvolumeclaim',
@@ -391,7 +509,7 @@ k8s_resource(
 
 local_resource(
     name='check',
-    labels=['5-quality'],
+    labels=[_label('5-quality')],
     cmd='make check',
     deps=[
         'packages/catalyst-spine/src',
@@ -405,7 +523,7 @@ local_resource(
 
 local_resource(
     name='test',
-    labels=['5-quality'],
+    labels=[_label('5-quality')],
     # The default run is OFFLINE: everything needing a real database is marked
     # `integration` and deselected here, so this stays clickable with the stack down.
     cmd='uv run pytest -m "not integration" -q',
@@ -421,7 +539,7 @@ local_resource(
 
 local_resource(
     name='stone-stat',
-    labels=['5-quality'],
+    labels=[_label('5-quality')],
     # Reads the stone store INSIDE the ingestion pod, which is the only place the
     # PVC is mounted. Proving a materialisation wrote bytes means looking where the
     # bytes are, not at the host filesystem.
@@ -435,7 +553,7 @@ local_resource(
 
 local_resource(
     name='materialize-stone',
-    labels=['5-quality'],
+    labels=[_label('5-quality')],
     # The CLI equivalent of clicking Materialize on stone_capture_smoke in the UI.
     cmd=(
         'kubectl --context ' + DEV_CONTEXT + ' -n gov-os exec ' +
@@ -457,7 +575,7 @@ local_resource(
 
 local_resource(
     name='materialize-congress-legislators',
-    labels=['3-ingestion'],
+    labels=[_label('3-ingestion')],
     # The CLI equivalent of clicking Materialize on the congress_legislators group, or
     # of waiting for the daily tick. Watch it in the UI at /runs while it goes.
     cmd=(
@@ -472,7 +590,7 @@ local_resource(
 
 local_resource(
     name='snapshot-manifest',
-    labels=['3-ingestion'],
+    labels=[_label('3-ingestion')],
     # What the last materialisation published. `current` is a symlink repointed with
     # os.replace, so this always reads a COMPLETE snapshot or fails outright — it can
     # never show a half-written one.
@@ -488,7 +606,7 @@ local_resource(
 
 local_resource(
     name='spine-intake-dry-run',
-    labels=['3-ingestion'],
+    labels=[_label('3-ingestion')],
     # THE SEAM, EXERCISED. Copies the published directory out of the ingestion pod and
     # runs `spine intake --dry-run` against it on the HOST.
     #
@@ -524,10 +642,13 @@ local_resource(
 
 print('')
 print('  spine API    http://localhost:8000/health/live')
-print('  Dagster UI   http://localhost:3000')
-print('   ingestion   http://localhost:3000/asset-groups/congress_legislators')
-print('   schedule    http://localhost:3000/automation   (congress_legislators_daily, RUNNING)')
-print('  explorer     http://localhost:5173')
+print('  Dagster UI   http://localhost:13000')
+print('   ingestion   http://localhost:13000/asset-groups/congress_legislators')
+print('   schedule    http://localhost:13000/automation  (congress_legislators_daily, RUNNING)')
+print('  explorer     http://localhost:15173')
 print('  Neo4j        http://localhost:17474   (bolt://localhost:17687)')
 print('  PostgreSQL   127.0.0.1:55432          (compose keeps 5432)')
+print('')
+print('  Host ports are shifted on purpose — 3000 and 5173 have other claimants')
+print('  on this machine. Container-side ports are unchanged.')
 print('')

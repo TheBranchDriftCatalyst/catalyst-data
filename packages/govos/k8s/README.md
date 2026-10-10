@@ -89,14 +89,21 @@ binding rather than on anything this repo states — unlike `compose.yaml`, whic
 `127.0.0.1:` prefix out on every published port. Database ports are shifted so the Tilt
 stack and the compose databases can run at the same time:
 
-| Service | Tilt (k3d) | compose (`make dev-db`) |
-|---|---|---|
-| spine API | `8000` | — |
-| Dagster UI | `3000` | — |
-| web | `5173` | — |
-| PostgreSQL | `55432` | `5432` |
-| Neo4j HTTP | `17474` | `7474` |
-| Neo4j Bolt | `17687` | `7687` |
+| Service | Tilt host port | container port | compose (`make dev-db`) |
+|---|---|---|---|
+| spine API | `8000` | `8000` | — |
+| Dagster UI | `13000` | `3000` | — |
+| web | `15173` | `5173` | — |
+| PostgreSQL | `55432` | `5432` | `5432` |
+| Neo4j HTTP | `17474` | `7474` | `7474` |
+| Neo4j Bolt | `17687` | `7687` | `7687` |
+
+Only the HOST side is shifted; the container ports stay plain, which is what keeps
+`k8s/base/` identical between dev and the cluster. `13000` and `15173` exist because
+`3000` and `5173` are the two most contested ports on a developer laptop — on this
+machine `3000` is held by an unrelated long-running `open-webui serve --port 3000`, and
+`5173` is taken by catalyst-data's own Vite dev server when both stacks run together
+(`tilt up` from the catalyst-data root include()s this project's Tiltfile).
 
 Neo4j has no ingress in any overlay, on purpose: the cluster's `bolt` Traefik entrypoint is
 already exclusively claimed by `catalyst-data`'s wildcard `IngressRouteTCP`, and ADR-0003

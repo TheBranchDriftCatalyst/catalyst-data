@@ -199,6 +199,9 @@ wheels = [
 name = "catalyst-data-tests"
 version = "0.1.0"
 source = { virtual = "." }
+dependencies = [
+    { name = "pyyaml" },
+]
 
 [package.optional-dependencies]
 bench = [
@@ -240,6 +243,7 @@ requires-dist = [
     { name = "pydantic", marker = "extra == 'test'", specifier = ">=2.0" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8.0" },
     { name = "pytest-cov", marker = "extra == 'test'" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "rdflib", marker = "extra == 'test'", specifier = ">=7.1" },
     { name = "sentence-transformers", marker = "extra == 'local-embed'", specifier = ">=3.0" },
     { name = "torch", marker = "extra == 'local-embed'", specifier = ">=2.4" },

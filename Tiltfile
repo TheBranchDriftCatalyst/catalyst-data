@@ -83,6 +83,42 @@ LABEL_OPS = _label('4-ops')
 # is include()'d from multiple project Tiltfiles in the aggregator.
 include('../../infra/k3d/cluster.Tiltfile')
 
+# ============================================
+# GOV-OS — the second stack, include()d and running as-is (CD-mjkp)
+#
+# packages/govos/ is a vendored project with its own Tiltfile, its own namespace
+# (gov-os), its own images and its own k8s/local overlay. `tilt up` from this
+# directory brings up both stacks.
+#
+# DIRECTION OF THE INCLUDE, and why this way round: this file is the entry point,
+# so it is the CONSUMER — exactly as it already is for infra/k3d/cluster.Tiltfile
+# one line above. packages/govos/Tiltfile was given the same
+# standalone-vs-included treatment THIS file gives itself (PROJECT_NAME /
+# _running_standalone / _label(), see above): it detects whether it is the entry
+# point and prefixes its own labels when it is not. The consumer just calls
+# include(); the includee self-describes. The reverse — gov-os including
+# catalyst-data — would invert the nesting, since gov-os is a package *inside*
+# this repo.
+#
+# NO PATH REWRITING WAS NEEDED over there. Tilt resolves a relative path against
+# the directory of the Tiltfile that CALLS the function, not against the entry
+# point's main_dir, so gov-os's kustomize('k8s/local'), docker_build(context='.')
+# and local_resource cwds all still land inside packages/govos/. Verified with
+# `tilt alpha tiltfile-result` on a two-level include, not assumed.
+#
+# Namespaces stay SEPARATE (gov-os vs catalyst-data) on purpose. The two Neo4j
+# instances have different roles — ours runs n10s/neosemantics, gov-os's is a
+# disposable one-way projection (its ADR-0001) whose projector may not infer —
+# and sharing a namespace or a host port pair would let them quietly share state.
+#
+# Set to False to run catalyst-data alone; the neo4j selector below reads it, so
+# change it here and nowhere else.
+# ============================================
+GOVOS_ENABLED = True
+
+if GOVOS_ENABLED:
+    include('packages/govos/Tiltfile')
+
 # Render the local overlay. --load-restrictor=LoadRestrictionsNone lets
 # the overlay reference individual files in ../base/ (Neo4j + namespace)
 # without duplicating them into k8s/local/. Tilt is dev-only so the
@@ -100,8 +136,29 @@ k8s_resource(
     labels=[LABEL_INFRA],
     resource_deps=['minio'],
 )
+# Tilt names a k8s resource after its workload using the SHORTEST UNAMBIGUOUS
+# form: 'neo4j', else 'neo4j:<kind>', else 'neo4j:<kind>:<namespace>'. gov-os runs
+# a Neo4j too, so once it is include()d the bare name 'neo4j' is AMBIGUOUS and
+# stops being a valid selector — `k8s_resource('neo4j')` then fails with
+# "specified unknown resource", and a k8s_resource error fails the WHOLE Tiltfile
+# load. Tilt keeps serving the last config that did load while every resource
+# reports green, so the only place that error is visible is
+#     tilt get uiresource '(Tiltfile)'
+#
+# Ours is a Deployment and gov-os's is a StatefulSet, so the KIND alone
+# disambiguates — Tilt does not go as far as the namespace. Measured, not guessed.
+#
+# new_name reclaims the bare 'neo4j' for the UI, which is what lets the
+# resource_deps=['neo4j'] and cmd_button(resource='neo4j') below stay untouched.
+_NEO4J = 'neo4j:deployment' if GOVOS_ENABLED else 'neo4j'
+
 k8s_resource(
-    'neo4j',
+    _NEO4J,
+    new_name='neo4j',
+    # 7474/7687 stay HERE, on the real ports: this stack was the incumbent and
+    # gov-os's Neo4j was already published on 17474/17687, so the two never
+    # actually collided. Two instances, two host port pairs, two namespaces, no
+    # shared schema — see the gov-os include block above.
     port_forwards=['7474:7474', '7687:7687'],
     labels=[LABEL_INFRA],
     resource_deps=['k3d-cluster'],
@@ -144,9 +201,27 @@ cmd_button(
 #   dagster-dev-secrets.yaml — gitignored; copy from .yaml.example
 # ============================================
 
+# PORT 23000, NOT 3000. `dagster dev` defaults to 3000 and that is not ours to
+# assume: on this machine an unrelated `open-webui serve --port 3000` has held it
+# since Oct 5. Three processes wanted one well-known port.
+#
+# 2xxxx, NOT 1xxxx. packages/govos/Tiltfile already established the remap
+# convention -- 7474 -> 17474, 3000 -> 13000, 5173 -> 15173 -- so prefix 1 is
+# SPOKEN FOR, and 13000 is gov-os's congress-wtf webserver. Reaching for it here
+# would have replaced a foreign collision with a sibling one. Prefix 2 is
+# catalyst-data's lane; the trailing digits still name the upstream default, so a
+# port is readable at a glance.
+#
+# The host side is the only part that moves. dagster_dev.py ends with
+# `cmd.extend(sys.argv[1:])`, so the flag passes straight through to `dagster dev`
+# and the script needs no edit. Same principle the govos Tiltfile states: a dev
+# stack that assumes it owns well-known host ports is one `brew services start`
+# away from a confusing failure.
+DAGSTER_DEV_PORT = '23000'
+
 local_resource(
     'dagster-dev',
-    serve_cmd='uv run -- python scripts/dev/dagster_dev.py',
+    serve_cmd='uv run -- python scripts/dev/dagster_dev.py --port ' + DAGSTER_DEV_PORT,
     deps=[
         'packages/media-ingest/src',
         'packages/congress-data/src',
@@ -164,7 +239,8 @@ local_resource(
 cmd_button(
     name='btn-open-dagster-dev',
     resource='dagster-dev',
-    argv=['sh', '-c', 'open http://localhost:3000 || echo "Open http://localhost:3000"'],
+    argv=['sh', '-c', 'open http://localhost:' + DAGSTER_DEV_PORT
+          + ' || echo "Open http://localhost:' + DAGSTER_DEV_PORT + '"'],
     text='Open Dagster (local)',
     icon_name='open_in_browser',
 )
