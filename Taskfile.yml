@@ -8,10 +8,30 @@ vars:
 tasks:
   # ── Testing ──────────────────────────────────────────────────────────────
 
+  # EVERY TOOL INVOCATION GOES THROUGH `uv run`, DELIBERATELY.
+  # A bare `pytest` or `ruff` resolves off PATH, and on a machine with another
+  # repo's venv active that is the WRONG BINARY -- measured here resolving to
+  # workspace/gov-os/.venv/bin/pytest, which has no dagster_io, so `task test`
+  # died with ModuleNotFoundError while the workspace venv imported it fine.
+  # Same failure mode as the Dagster one in f4a99b27: os.execvpe fell through
+  # to the next `dagster` on PATH and started a webserver that could not import
+  # a single package in this repo. `uv run` pins the interpreter to the
+  # workspace; nothing else does.
+  #
+  # `--extra test` because pytest lives in the root [test] extra, so a plain
+  # `uv run` prunes it on each sync.
   test:
     desc: Run all unit tests
     cmds:
-      - pytest --tb=short --ignore=packages/media-ingest/tests/test_transcription_qa.py
+      # Scope matched to CI (.github/workflows/ci.yaml). The two integration dirs are
+      # ignored there and were silently ignored here too -- by failing to collect at
+      # all, which reads as a broken task rather than an excluded suite. They hold
+      # real source drift (MAX_CHUNK_CHARS and media_assertions no longer exist), now
+      # visible as its own ticket instead of hidden behind a conftest collision.
+      - uv run --extra test pytest --tb=short
+        --ignore=packages/media-ingest/tests/test_transcription_qa.py
+        --ignore=packages/media-ingest/tests/integration
+        --ignore=packages/congress-data/tests/integration
 
   test:cov:
     desc: "Run all unit tests with coverage; emits coverage.xml at repo root for scripts/analysis/repo_stats.ipynb to pick up"
@@ -27,12 +47,12 @@ tasks:
   test:congress:
     desc: Run congress-data unit tests
     cmds:
-      - pytest packages/congress-data/tests/test_definitions.py -v
+      - uv run --extra test pytest packages/congress-data/tests/test_definitions.py -v
 
   test:media:
     desc: Run media-ingest unit tests
     cmds:
-      - pytest packages/media-ingest/tests/ -v --ignore=packages/media-ingest/tests/integration --ignore=packages/media-ingest/tests/test_transcription_qa.py
+      - uv run --extra test pytest packages/media-ingest/tests/ -v --ignore=packages/media-ingest/tests/integration --ignore=packages/media-ingest/tests/test_transcription_qa.py
 
   # ── Integration Tests ────────────────────────────────────────────────────
 
@@ -47,35 +67,35 @@ tasks:
     env:
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/ -v -s --partition {{.CONGRESS_PARTITION}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/ -v -s --partition {{.CONGRESS_PARTITION}}
 
   integration:congress:bronze:
     desc: Run congress bronze tests only (API calls, no LLM)
     env:
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/ -v -s -k "bronze" --partition {{.CONGRESS_PARTITION}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/ -v -s -k "bronze" --partition {{.CONGRESS_PARTITION}}
 
   integration:congress:silver:
     desc: Run congress bronze + silver tests (API + transforms, no LLM)
     env:
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/ -v -s -k "bronze or silver" --partition {{.CONGRESS_PARTITION}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/ -v -s -k "bronze or silver" --partition {{.CONGRESS_PARTITION}}
 
   integration:congress:full:
     desc: Run full congress pipeline including LLM (requires LLM_API_KEY)
     env:
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/ -v -s --partition {{.CONGRESS_PARTITION}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/ -v -s --partition {{.CONGRESS_PARTITION}}
 
   integration:media:
     desc: Run media-ingest integration tests
     env:
       DAGSTER_CODE_LOCATION: media_ingest
     cmds:
-      - pytest packages/media-ingest/tests/integration/ -v -s
+      - uv run --extra test pytest packages/media-ingest/tests/integration/ -v -s
 
   # ── E2E Tests (Playwright) ───────────────────────────────────────────────
 
@@ -96,14 +116,14 @@ tasks:
   lint:python:
     desc: Run ruff check + format
     cmds:
-      - ruff check .
-      - ruff format --check .
+      - uv run ruff check .
+      - uv run ruff format --check .
 
   lint:fix:
     desc: Auto-fix lint issues
     cmds:
-      - ruff check --fix .
-      - ruff format .
+      - uv run ruff check --fix .
+      - uv run ruff format .
 
   lint:frontend:
     desc: Run frontend linters (catalyst-data-ui)
@@ -316,7 +336,7 @@ tasks:
       PYTHONPATH: "."
       DAGSTER_CODE_LOCATION: media_ingest
     cmds:
-      - pytest packages/media-ingest/tests/integration/test_chunks_cpu.py -v -s {{.CLI_ARGS}}
+      - uv run --extra test pytest packages/media-ingest/tests/integration/test_chunks_cpu.py -v -s {{.CLI_ARGS}}
 
   bench:chunks:regen:congress:
     desc: "Materialize bill_chunks for every entry in packages/congress-data/tests/fixtures/bill_manifest.yaml. Iterates the full 30-bill manifest via TestManifestSweep, runs the full bronze→silver chain per partition. Requires CONGRESS_API_KEY (live API)."
@@ -324,7 +344,7 @@ tasks:
       PYTHONPATH: "."
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/test_pipeline.py::TestManifestSweep -v -s {{.CLI_ARGS}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/test_pipeline.py::TestManifestSweep -v -s {{.CLI_ARGS}}
 
   bench:chunks:regen:leaks:
     desc: "Materialize leak_chunks (unpartitioned, deterministic — no creds required)."
@@ -332,7 +352,7 @@ tasks:
       PYTHONPATH: "."
       DAGSTER_CODE_LOCATION: open_leaks
     cmds:
-      - pytest packages/open-leaks/tests/integration/test_chunks.py -v -s {{.CLI_ARGS}}
+      - uv run --extra test pytest packages/open-leaks/tests/integration/test_chunks.py -v -s {{.CLI_ARGS}}
 
   bench:clean:
     desc: "Clean benchmark artifacts (standard tier: extractions + GT + runs + reports)"

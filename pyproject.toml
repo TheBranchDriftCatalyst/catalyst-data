@@ -46,6 +46,9 @@ test = [
     # isn't a member of that package — declare it here so the n10s/Turtle-star
     # round-trip tests resolve from the root .venv.
     "rdflib>=7.1",
+    # tests/test_step4_wiring_qa.py imports hypothesis and nothing declared it, so
+    # `task test` died at collection. CI never noticed because it --ignores that path.
+    "hypothesis>=6.0",
 ]
 # Bench-side optional deps — DuckDB writer + S3 archive for the audit
 # log (see libs/dagster-io/src/dagster_io/bench/event_store.py, CD-jzkg).

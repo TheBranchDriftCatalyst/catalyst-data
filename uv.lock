@@ -402,6 +402,7 @@ local-embed = [
 ]
 test = [
     { name = "dagster" },
+    { name = "hypothesis" },
     { name = "intervaltree" },
     { name = "pydantic" },
     { name = "pytest" },
@@ -425,6 +426,7 @@ requires-dist = [
     { name = "dagster", marker = "extra == 'test'", specifier = ">=1.9" },
     { name = "datasets", marker = "extra == 'unsloth'", specifier = ">=3.0" },
     { name = "fastapi", marker = "extra == 'bench'", specifier = ">=0.110" },
+    { name = "hypothesis", marker = "extra == 'test'", specifier = ">=6.0" },
     { name = "intervaltree", marker = "extra == 'test'", specifier = ">=3.1" },
     { name = "knowledge-graph", editable = "packages/knowledge-graph" },
     { name = "media-ingest", editable = "packages/media-ingest" },
