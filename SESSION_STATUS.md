@@ -1,9 +1,10 @@
-# Session Status — gov-os
+# Session Status — catalyst-data
 
 <!-- closeout:header -->
 
-**Kind:** Catalyst Spine · evidence-backed institutional map of the US federal government · **Tracker:** beads (`bd`) · **Updated:** 2026-10-07
-**Pick up here:** `gov_os-m2y.6` (B6's last piece — R1 publication: derivations, premises, fact_versions, published_facts, published_tenures, the support snapshot, and withdrawal-by-terminal-version) · **Deadline item:** none dated, but senate.gov nomination-bucket capture loses state daily — see [`ROADMAP.md`](ROADMAP.md) Phase 2
+**Kind:** Dagster ingestion plane + knowledge graph + Catalyst Spine (evidence-backed map of US public office) · **Tracker:** beads (`bd`, prefix `CD-`; gov-os issues imported as `gov_os-*`, labelled `imported-from-gov-os`) · **Updated:** 2026-10-11
+**Pick up here:** `CD-it08` — **P0**: seven predicates are gated on a constitutive instrument that *cannot exist* for a chamber-constituted body, so no congressional committee can ever be established. Then `CD-98ng.1` (specify the IRON layer — the seam between the extraction ladder and the spine).
+**Repo note:** gov-os merged in here on 2026-10-09 and lives at `packages/govos/`. `workspace/gov-os` still exists as a second copy and is retired — see `CD-d2bt` for the deletion audit and its one unmet precondition.
 <!-- /closeout:header -->
 
 > Maintained by `/closeout-session`. Newest session first. The index keeps the **last 10**;
@@ -14,52 +15,84 @@
 
 ## 30-second orientation
 
-PostgreSQL is authoritative. Neo4j is a **disposable projection** that can be deleted and rebuilt
-from PostgreSQL at any time. A FastAPI spine owns identity, evidence, claims, decisions and derived
-facts; a separate projector copies selected state into the graph and is forbidden from inferring
-anything. A React shell renders both — the canvas from the projection, the state panel from
-PostgreSQL, **both revisions always labelled**.
+**Two layers in one repo, and they are different epistemic categories — not two halves of one
+pipeline.**
 
-**Milestone B, five-sixths built.** 21 tables under Alembic, the typed predicate registry, temporal
-extents, URN identifiers, the one-transaction command boundary, the assessment reducer, and the
-placement/cycle validation rules. 421 offline tests, 56 integration against a real PostgreSQL,
-345 in a wheel-only isolated environment, 6 enforced import contracts. What is missing is R1
-publication — so nothing is published yet, and Milestone C has nothing to render until it is.
+The **extraction plane** (`packages/{congress-data,media-ingest,open-leaks,knowledge-graph}`,
+`libs/dagster-io`) runs Dagster over a medallion ladder — bronze documents, silver chunks, gold
+mentions and propositions, platinum canonical entities — and answers *"what did this text say?"*
 
-- **The long arc:** [`ROADMAP.md`](ROADMAP.md) — phases, gates, what is deliberately far-horizon.
-- **Why anything is the way it is:** [`docs/adr/`](docs/adr/) — 16 ADRs. Do not re-derive; read.
-- **Current state in detail:** [`docs/STATUS.md`](docs/STATUS.md).
-- **The seed:** [`docs/grounding/REVIEW.md`](docs/grounding/REVIEW.md) — 398 source occurrences
-  dispositioned against four citable federal authorities, awaiting acceptance.
-- **The original spec:** `catalyst-spine-handoff/` — **read-only, checksummed, scheduled for
-  retirement.** Its `input/` is the provenance anchor for every disposition and must be relocated,
-  never deleted ([migration plan](docs/handoff-migration-plan.md)).
+The **spine** (`packages/govos/`) is PostgreSQL-authoritative with Neo4j as a **disposable
+projection** whose projector is forbidden from inferring. It answers *"what is institutionally
+true, and who says so?"* Evidence → candidate assertion → append-only review decision → published
+fact → derivation ledger. A React shell renders it, with every value carrying its provenance.
+
+The two share `stone` (content-addressed bytes) and meet at `IRON` — a layer ADR-0012 **reserves
+and rejects at construction**, still unspecified (`CD-98ng.1`). One ladder's gold is the other
+ladder's raw material, and **trust does not carry across**: an extracted proposition enters the
+spine as a candidate at the lowest tier, never as a fact.
+
+**State.** The full spine chain runs end to end on real congressional data — 49 committees, 181
+subcommittees, 1,340+ membership observations, working evidence links. 1,044 offline tests, 251
+integration, 9 enforced import contracts. One `tilt up` here brings up both stacks (29 resources,
+two namespaces, two deliberately separate Neo4j instances). Acquisition is reproducible. Nothing
+is deployed to talos00 and that is intentional (`CD-lyqj`).
+
+- **The product argument:** [`PRODUCT.md`](PRODUCT.md) — vision, refusals, and a corrections
+  ledger of the errors this document itself has made.
+- **The long arc:** [`ROADMAP.md`](ROADMAP.md) — phases, gates, far horizon.
+- **Why anything is the way it is:** [`packages/govos/docs/adr/`](packages/govos/docs/adr/) — 20
+  ADRs with YAML frontmatter and an enforced wikilink graph. Do not re-derive; read.
+- **The ontology on the extraction side:** [`ONTOLOGY.md`](ONTOLOGY.md) and
+  [`docs/PROJECTION_LAYERS.md`](docs/PROJECTION_LAYERS.md). Note `ONTOLOGY.md` §20 declares §19
+  stale — read it as direction, not inventory.
+- **The seed:** [`packages/govos/docs/grounding/REVIEW.md`](packages/govos/docs/grounding/REVIEW.md).
+- **The original spec:** `packages/govos/catalyst-spine-handoff/` — **read-only, checksummed**
+  (26/26 verify), scheduled for retirement.
 
 <!-- closeout:next -->
 
 ## Now / next
 
-### Active — `gov_os-m2y.6`, B6's last piece: R1 publication
+### Active — `CD-it08`, the vocabulary cannot name the authority it demands
 
 | | |
 | --- | --- |
-| **Resume here** | An eligible accepted assertion → `derivations` + `derivation_premises` + `fact_versions` + `published_facts` + `published_tenures`. Plus the per-publication support snapshot, withdrawal by repointing to a **terminal** `fact_version` (never DELETE — that makes withdrawn indistinguishable from never-published), and the occupancy/cardinality checks only publication can run. |
-| Do first | The **republication path**, which is what `gov_os-v1f` turned out to be about: withdrawal must remove or supersede the old `published_tenures` row in the same transaction as the new one, or a person conflicts with themselves on the exclusion constraint. |
-| Also owed | The two PostgreSQL timeouts (`idle_in_transaction_session_timeout`, `lock_timeout`) — still unset, and the cheapest high-value fix identified all session: one leaked connection halts every authoritative write and the outbox stops advancing, silently, on a box with no pager. |
-| Decided, not yet built | A **targeted** cycle check at intake — adding edge `A→B` can only create a cycle through that edge, so "does B already reach A?" is one bounded query naming the exact path. The batch SCC pass stays for seed validate, where thousands of edges arrive at once. Same rule, two evaluations; add a property test that they agree. |
+| **Resume here** | `_ESTABLISHING_INSTRUMENT` gates **seven** predicates (`SEAT_OF`, `NOMINATES_FOR`, `CONSENTS_FOR`, `APPOINTS_TO`, `REVIEWS_DECISIONS_OF`, `REGULATES`, `GOVERNS`) on `{constitution, statute, executive_order, regulation}` — and `SourceKind` can name neither a chamber rule nor a resolution. senate.gov: *"Senate Rule XXV establishes standing committees."* So the whole appointment-and-oversight vocabulary is unreachable for both chambers and every committee in them. |
+| Do first | Add `chamber_rule` and `resolution` to `SourceKind`, add them to the gate, and restate the requirement in the registry as **a constitutive instrument appropriate to the institution** rather than an enumeration that happens to describe executive-branch bodies. |
+| Then | `CD-76c5` — the UI label "NOT established" asserts institutional status where the data supports only an evidence state. The Pydantic docstring is already correct; only the surfaced word lies. |
+| Also owed | `CD-98ng.1`, specifying IRON. ADR-0012 reserves it and rejects it at construction; it is the rung where an extraction-ladder output becomes a spine proposal. Naming it makes two overlapping stories into one. |
 
 ### Explicitly **not** next
 
 | | |
 | --- | --- |
-| Moving validation into the rules layer | Blocked on `gov_os-9yi`, the stratification checker. We have adopted stratified negation's semantics with nothing that checks stratification — Soufflé rejects `A(x) :- !B(x). B(x) :- !A(x).` at compile time; a SQL realisation computes wrong answers **silently**. Moving the guard that catches bad data behind a guard that cannot catch bad rules is backwards. |
-| Milestone C (the acceptance gate) | Needs publication output to render. Clear the three remaining non-B6 items first rather than carry them into a UI milestone, where they surface as inexplicable display behaviour. |
-| `congress-wtf` live acquisition | Unchanged from last session: freeze the ingestion seam against a real schema first. Stone capture alone has no spine coupling and could start independently if the lost-state risk starts to bite. |
+| The k8s package-ownership restructure | Planned and approved (`~/.claude/plans/wondrous-napping-swing.md`), blocked on `CD-br9q.3` — retiring gov-os's own Dagster workloads first, so manifests about to be deleted are not moved twice. |
+| Deploying anything to talos00 | `CD-lyqj`. catalyst-data is parked (`replicas: 0` × 11); gov-os has **never** been deployed there and its images are unqualified with no pull secret, so a unified Application would ship three `ImagePullBackOff` Deployments. |
+| Merging the two `Assertion` tables | They are on **two ladders that share stone**, not two rungs of one. catalyst-data's is gold on the extraction ladder; the spine's is a *candidate* at the bottom of the institutional one. Trust does not carry across — `CD-98ng`. |
 <!-- /closeout:next -->
 
 <!-- closeout:sessions -->
 
 ## Sessions
+
+### 2026-10-08 → 10-11 — The chain runs end to end; then gov-os moves into catalyst-data
+
+**Commits:** 40 · **Scope:** `packages/govos` (merged in), `packages/*`, `k8s`, `docs`, `Tiltfile`, `Taskfile.yml`, root tooling
+
+**Filed:** `gov_os-fc5` (consolidation epic), `CD-br9q` (one Dagster), `CD-yx2f` (doc-linter expansion), `CD-98ng` (layer composition), `CD-it08`, `CD-76c5`, `CD-tpoe`, `CD-804m`, `CD-px78`, `CD-d2bt`, `CD-lyqj`, ~40 from the ADR sweep
+**Closed:** `gov_os-6x8`, `gov_os-enz`, `gov_os-hfr`, `gov_os-kue`, `CD-8tnr`, `CD-br9q.1`, `CD-br9q.2`
+**Carried:** `CD-it08` (P0 — the vocabulary gap above) · `CD-br9q.3` (retire gov-os's Dagster; gates the k8s plan) · `CD-d2bt` (delete `workspace/gov-os`, pending a push)
+
+**The full chain ran for the first time.** Ingest → review decision → publication → derivation ledger → read API → UI, on real congressional data: 581 entities, 1,920 evidence records, 1,340 assertions from `congress-legislators`, then 181 subcommittees and 2,555 more roster rows. The UI shows 49 committees with clickable rosters and working evidence links. Acquisition is reproducible — the Dagster pipeline reproduces the committed seed's `content_sha256` byte-for-byte.
+
+**Four P0s closed, and each had been invisible rather than hard.** `CommandKind.RECORD_DECISION` was a bare enum member with no handler, so *nothing could ever publish* and `published_facts` was structurally empty forever. One seatless `HEADS` assertion aborted every command in the dataset. A second source keyed on the same identifier silently minted a duplicate person. And the read API queried a predicate set disjoint from what ingest produced, so 1,340 real assertions could publish and never be visible.
+
+**Then gov-os merged in** via `git subtree` (not a copy — 53 commits grafted, `git blame` walks through the boundary to original paths), beads exported and re-imported 188/188 with zero missing, authority snapshots sha256-verified, handoff checksums 26/26 still good. One `tilt up` at this root now brings up both stacks: 29/29 resources healthy, two namespaces, two Neo4j instances deliberately kept separate (55 n10s procedures vs 0).
+
+**What was found rather than built is the more valuable half.** The Tiltfile had been **failing to load since `41fbb53`** — Tilt kept running a months-old config, rebuilding from stale instructions, while every resource reported green; the error existed only in `tilt get uiresource '(Tiltfile)'`. The gzipped observation log lost **400 of 400** records under concurrent append. `clerk.house.gov` serves a nonexistent roll call as **HTTP 200, `application/xml`, well-formed** — four signals saying success. 31 of 36 subcommittee `thomas_id` suffixes collide across parents, and five subcommittees share one name, so the composite key alone would still have merged them. Dagster had been serving a webserver out of the *retired repo's* venv via a leaked `VIRTUAL_ENV`.
+
+**Costs, plainly.** I reported the stack green when `viewer-api` was failing, because my check read only `buildHistory` — empty for a `serve_cmd` resource that dies at runtime. Three of my claims in an agent briefing were wrong and the agent measured rather than complied (relative paths were never a blocker; Neo4j never collided; the real blocker was a resource-*name* clash). I twice specified a fix that would have been wrong — a unique index that refuses a legitimate write, and a port that would have replaced a foreign collision with a sibling one. And an external review caught that I had spent the session saying 49 committees await an "organic statute": **chamber rules establish congressional committees, and no such statute exists.**
 
 ### 2026-10-06 → 10-07 — Milestone B built to five-sixths, then audited until it hurt
 
@@ -159,6 +192,13 @@ frontend brief's premises.
 <!-- closeout:gotchas -->
 
 ## Standing gotchas
+
+- **A Tiltfile load error freezes the whole config while every resource reports green.** Tilt keeps running the last config that *did* load and rebuilds from it, emitting fresh image tags from stale instructions. `tilt get uiresource '(Tiltfile)'` is the only place the error appears. Also: `touch` does not wake Tilt — it compares content, not mtime.
+- **Check Tilt resources on `updateStatus` AND `runtimeStatus`.** `buildHistory` is empty for a `serve_cmd` resource that dies at runtime, so a scan reading it alone reports a dead service as healthy.
+- **Chamber rules — not statutes — establish congressional committees.** Senate Rule XXV, House Rule X; select and joint committees come from resolutions. A vocabulary that demands a statute can never establish one.
+- **"Absent from the dataset I downloaded" is not "absent from the public record."** State the dataset, period and query when reporting an absence, or the claim is about your fetch rather than the world.
+- **A bare tool name resolves off `PATH`,** which on this machine means another repo's venv. `uv run` pins the interpreter; nothing else does. This produced two separate bugs — a Dagster webserver that could import nothing, and a test suite that collected nothing.
+- **An exit code is not an effect.** A loop reporting "labelled 188" applied zero, because `&&` tested a status while the output was discarded. Verify by counting the tool's own success lines.
 
 Durable invariants. These **survive archival** — when a session entry ages out, any lesson worth
 keeping is distilled up here first. Fuller detail lives in the ADRs and in file-level comments.
