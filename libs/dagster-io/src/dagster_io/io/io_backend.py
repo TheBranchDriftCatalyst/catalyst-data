@@ -36,7 +36,7 @@ def select_io_managers(default_local_dir: str) -> dict[str, Any]:
     """
     backend = os.environ.get("DAGSTER_IO_BACKEND", "minio").lower()
     if backend == "local":
-        from dagster_io.local_io_manager import LocalAppendIOManager, LocalJsonIOManager, LocalOptionalIOManager
+        from dagster_io.io.local_io_manager import LocalAppendIOManager, LocalJsonIOManager, LocalOptionalIOManager
 
         model_tag = os.environ.get("LLM_MODEL", "")
         return {
@@ -46,7 +46,7 @@ def select_io_managers(default_local_dir: str) -> dict[str, Any]:
         }
 
     from dagster_io.append_io_manager import AppendIOManager
-    from dagster_io.io_manager import MinioIOManager, OptionalMinioIOManager
+    from dagster_io.io.io_manager import MinioIOManager, OptionalMinioIOManager
 
     s3_env = {
         "endpoint_url": EnvVar("DAGSTER_S3_ENDPOINT_URL"),
