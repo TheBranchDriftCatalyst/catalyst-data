@@ -12,28 +12,69 @@ kind: Kustomization
 
 namespace: catalyst-data
 
-# HIATUS (2026-08-12): stack scaled to 0 while the project is parked.
-# Remove this block to bring everything back up.
+# ═══════════════════════════════════════════════════════════════════════════
+# BRING-UP LADDER (supersedes the 2026-08-12 HIATUS block)
+# ═══════════════════════════════════════════════════════════════════════════
+# The hiatus comment used to say "remove this block to bring everything back
+# up." DO NOT DO THAT. Two of these eleven entries must stay at 0 forever, and
+# the rest have an ordering dependency the flat list did not express.
+#
+# Raise ONE PHASE PER COMMIT and verify before the next. Each phase is a
+# one-line-per-workload edit from `count: 0` to `count: 1`.
+#
+#   Phase 1  dagster-webserver, dagster-daemon   ← control plane; needs only CNPG
+#   Phase 2  congress-data, media-ingest, open-leaks   ← gRPC code locations
+#   Phase 3  neo4j, then knowledge-graph + knowledge-graph-api
+#            *** also uncomment platform/neo4j-n10s-init.yaml in
+#                k8s/base/kustomization.yaml in the SAME commit ***
+#   Phase 4  catalyst-data-homepage              ← dashboard, cosmetic
+#
+# Phase 3 depends on the n10s fix (initContainer + Recreate strategy) being
+# deployed. Without it neo4j starts WITHOUT the n10s plugin and says nothing
+# about it — see the commit message on k8s/base/platform/neo4j.yaml.
 replicas:
-  - name: catalyst-data-homepage
-    count: 0
+  # ── Phase 1: the Dagster control plane ───────────────────────────────────
+  # Both read CNPG at dagster-postgres-rw with the dagster-postgres-app secret
+  # (k8s/base/platform/dagster-instance.yaml), which is already healthy. The
+  # webserver starts even when every code location is unreachable — it renders
+  # them as failed, which is the intended Phase 1 observation.
+  - name: dagster-webserver
+    count: 1
+  - name: dagster-daemon
+    count: 1
+
+  # ── Phase 2: code locations (gRPC servers the webserver dials) ───────────
   - name: congress-data
     count: 0
-  - name: dagster-daemon
+  - name: media-ingest
     count: 0
-  - name: dagster-postgres
+  - name: open-leaks
     count: 0
-  - name: dagster-webserver
+
+  # ── Phase 3: the graph tier ──────────────────────────────────────────────
+  # neo4j first and on its own: knowledge-graph and knowledge-graph-api both
+  # take NEO4J_URI and will crashloop against a Service with no endpoints.
+  - name: neo4j
     count: 0
   - name: knowledge-graph
     count: 0
   - name: knowledge-graph-api
     count: 0
-  - name: media-ingest
+
+  # ── Phase 4: dashboard ───────────────────────────────────────────────────
+  - name: catalyst-data-homepage
     count: 0
-  - name: neo4j
-    count: 0
-  - name: open-leaks
+
+  # ── PERMANENTLY 0 — NOT PART OF ANY PHASE ────────────────────────────────
+  # *** NEVER RAISE THESE TWO. ***
+  # These are the hand-rolled postgres Deployments that the CNPG clusters
+  # replaced (TALOS-zjh0). They are retained only as the documented rollback,
+  # and their Services (dagster-postgres, postgres-knowledge) currently resolve
+  # with ZERO endpoints while the live databases answer on the CNPG-provided
+  # dagster-postgres-rw / postgres-knowledge-rw. Every consumer already points
+  # at the -rw names. Raising either of these starts a second postgres against
+  # the old local-path PVCs, behind a Service that nothing should be using.
+  - name: dagster-postgres
     count: 0
   - name: postgres-knowledge
     count: 0
