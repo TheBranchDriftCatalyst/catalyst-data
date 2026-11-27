@@ -42,7 +42,7 @@ def _to_serializable(obj: Any) -> Any:
         return obj.model_dump(mode="json")
     if isinstance(obj, dict):
         return {k: _to_serializable(v) for k, v in obj.items()}
-    if isinstance(obj, (list, tuple)):
+    if isinstance(obj, list | tuple):
         return [_to_serializable(v) for v in obj]
     if isinstance(obj, datetime):
         return obj.isoformat()
@@ -94,7 +94,7 @@ class LocalJsonIOManager(ConfigurableIOManager):
     def _detect_format(obj: Any) -> str:
         if isinstance(obj, list):
             return "jsonl"
-        if isinstance(obj, (BaseModel, dict)):
+        if isinstance(obj, BaseModel | dict):
             return "json"
         return "pkl"
 
