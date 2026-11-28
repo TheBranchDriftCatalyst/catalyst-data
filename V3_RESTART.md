@@ -3,6 +3,8 @@
 **Opened:** 2026-11-27 · **Lane:** local Tilt dev first; talos00 deliberately untouched
 **Last repo commit:** `2553534b` (2026-10-11) — 47 days cold
 
+See [`HANDOFF-v3-restart.md`](HANDOFF-v3-restart.md) for a self-contained pickup brief.
+
 Tracking document for restarting catalyst-data after the 2026-08 hiatus. Scope of this
 document is *restart mechanics*: what is parked, what is stale, what is broken, and in what
 order it comes back. It is not a design document — `PRODUCT.md`, `ROADMAP.md` and the 20 ADRs
