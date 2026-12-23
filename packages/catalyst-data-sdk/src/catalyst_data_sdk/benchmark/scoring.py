@@ -1,12 +1,13 @@
 """Extraction quality scoring — mention F1 and proposition F1.
 
-Standalone module with no Dagster dependencies. Used by the benchmark
-tests to compare model extraction output against ground truth.
-
-Relocated verbatim from ``catalyst-data/tests/shared/extraction_scoring.py``;
-the old path is now a deprecation shim. The TypeScript port in
-``image-compare/core/extraction_scoring.ts`` tracks this module and is held to
-4-decimal parity by ``tests/benchmark/test_scoring_parity.py``.
+Standalone module with no Dagster dependencies. Used by the benchmark tests to
+compare model extraction output against ground truth. Relocated verbatim from
+``catalyst-data/tests/shared/extraction_scoring.py``, then split: the wire-shape
+accessors and F1 arithmetic went to :mod:`~catalyst_data_sdk.benchmark.fields`,
+the terminal output to :mod:`~catalyst_data_sdk.benchmark.console`. The
+TypeScript port in ``image-compare/core/extraction_scoring.ts`` tracks this
+module and is held to 4-decimal parity by
+``tests/benchmark/test_scoring_parity.py``.
 
 **This is a pure function over (gold, prediction) and must stay one.** It does
 NOT know which chunks a model actually covered: restricting the gold to a
@@ -14,59 +15,38 @@ partial run's chunks is a *reporting* concern and lives in
 :mod:`catalyst_data_sdk.benchmark.reports`. That separation is deliberate --
 the scoping fix was lost once already by relocating this file, and keeping it
 out of here means the next relocation cannot lose it again.
+``test_the_scorer_itself_stays_unaware_of_coverage`` asserts it against the AST
+of ``scoring``, ``fields`` and ``console`` alike, so the rule cannot now be
+satisfied by moving coverage logic one module sideways.
 
 Usage:
-    from catalyst_data_sdk.benchmark.scoring import score_mentions, score_propositions
+    from catalyst_data_sdk.benchmark.scoring import score_mentions
 
     result = score_mentions(predicted, ground_truth, source_text)
-    print(f"Mention F1: {result['f1']:.3f}")
-
-Field-name compatibility
-------------------------
-Wave 1 (bead llm-g0b) unified the gold-layer wire shape on the canonical
-``catalyst_contracts_core`` ``Mention`` / ``Assertion`` schemas:
-
-  Mention   : ``canonical_type``, ``provenance.chunk_id``
-  Assertion : ``subject_text``, ``object_text``, ``predicted``, ``amr_frame``,
-              ``polarity``, ``modality``, ``provenance.chunk_id``
-
-Bench fixtures written by ``benchmark_harness.py`` (via ``model_dump``)
-always carry the new field names. Legacy GT files on disk (and the
-human-edited ``active.json``) still use ``mention_type`` / ``subject`` /
-``object``. The accessor helpers below prefer the new field, falling back
-to the legacy name so the scorer is shape-agnostic across both inputs.
+    print(f"Mention F1: {result['strict_f1']:.3f}")
 """
 
 from __future__ import annotations
 
-
-def _mention_type(m: dict) -> str:
-    """Return the canonical mention type from either the new wire shape
-    (``canonical_type``) or the legacy GT shape (``mention_type``)."""
-    return m.get("canonical_type") or m.get("mention_type") or ""
-
-
-def _mention_chunk_id(m: dict) -> str:
-    """Resolve a mention's chunk_id from ``provenance.chunk_id`` (new shape)
-    or a top-level ``chunk_id`` (legacy GT shape)."""
-    prov = m.get("provenance") or {}
-    return prov.get("chunk_id") or m.get("chunk_id") or ""
-
-
-def _assertion_subject(p: dict) -> str:
-    """Resolve an assertion's subject text from ``subject_text`` (new shape)
-    or ``subject`` (legacy GT shape)."""
-    return p.get("subject_text") or p.get("subject") or ""
-
-
-def _assertion_object(p: dict) -> str:
-    """Resolve an assertion's object text from ``object_text`` (new shape)
-    or ``object`` (legacy GT shape). May be ``None`` for intransitive AMR
-    predicates."""
-    val = p.get("object_text")
-    if val is None:
-        val = p.get("object")
-    return val or ""
+# Both imports below are re-exports as well as uses: the pre-split path
+# ``benchmark.scoring`` must keep resolving all 15 of its original names for the
+# deprecation shim at ``catalyst-data/tests/shared/extraction_scoring.py`` and,
+# through it, ``media_ingest.assets.training``. The ``fields`` names are also
+# genuinely called below; the ``console`` ones are pure back-compat and go away
+# with the shim in 0.3.0. New call sites should import from the canonical home.
+from catalyst_data_sdk.benchmark.console import (  # noqa: F401  (re-export)
+    print_benchmark_report,
+    print_comparison_table,
+    print_scores,
+)
+from catalyst_data_sdk.benchmark.fields import (  # noqa: F401  (also re-export)
+    _assertion_object,
+    _assertion_subject,
+    _f1,
+    _mention_chunk_id,
+    _mention_type,
+    _normalize,
+)
 
 
 def score_provenance(mentions: list[dict], assertions: list[dict]) -> dict:
@@ -152,17 +132,6 @@ def score_provenance(mentions: list[dict], assertions: list[dict]) -> dict:
     fields["overall"] = round(sum(rates) / len(rates), 4) if rates else 0.0
 
     return fields
-
-
-def _normalize(text: str) -> str:
-    """Lowercase + strip for fuzzy matching."""
-    return text.strip().lower()
-
-
-def _f1(precision: float, recall: float) -> float:
-    if precision + recall == 0:
-        return 0.0
-    return 2 * precision * recall / (precision + recall)
 
 
 def validate_ground_truth(ground_truth: list[dict], source_text: str) -> list[str]:
@@ -451,184 +420,3 @@ def compute_model_scores(
         "quality_speed_ratio": round(m_scores["strict_f1"] / max(duration, 0.1), 4),
         "per_chunk_latency": round(duration / max(chunk_count, 1), 4),
     }
-
-
-def print_scores(
-    mention_scores: dict,
-    proposition_scores: dict,
-    model: str = "",
-    stats: dict | None = None,
-) -> None:
-    """Pretty-print benchmark results including model performance stats."""
-    header = f"  Benchmark Results ({model})" if model else "  Benchmark Results"
-    print(f"\n{'=' * 60}")
-    print(header)
-    print(f"{'=' * 60}")
-
-    if stats:
-        print("\n  Performance")
-        if stats.get("duration_s"):
-            print(f"    Total time:    {stats['duration_s']:.1f}s")
-        if stats.get("chunk_count"):
-            print(f"    Chunks:        {stats['chunk_count']}")
-        if stats.get("duration_s") and stats.get("chunk_count"):
-            per_chunk = stats["duration_s"] / stats["chunk_count"]
-            print(f"    Per chunk:     {per_chunk:.1f}s")
-        if stats.get("total_tokens"):
-            print(f"    Total tokens:  {stats['total_tokens']:,}")
-        if stats.get("tokens_per_sec"):
-            print(f"    Tokens/sec:    {stats['tokens_per_sec']:.1f}")
-        if stats.get("mention_retries") or stats.get("proposition_retries"):
-            print(
-                f"    Retries:       {stats.get('mention_retries', 0)} mention, "
-                f"{stats.get('proposition_retries', 0)} proposition"
-            )
-
-    print(
-        f"\n  Mentions ({mention_scores['predicted_count']} predicted, "
-        f"{mention_scores['ground_truth_count']} ground truth)"
-    )
-    print(
-        f"    Strict  — P: {mention_scores['strict_precision']:.3f}  "
-        f"R: {mention_scores['strict_recall']:.3f}  F1: {mention_scores['strict_f1']:.3f}"
-    )
-    print(
-        f"    Relaxed — P: {mention_scores['relaxed_precision']:.3f}  "
-        f"R: {mention_scores['relaxed_recall']:.3f}  F1: {mention_scores['relaxed_f1']:.3f}"
-    )
-    print(f"    Type accuracy: {mention_scores['type_accuracy']:.3f}")
-    print(f"    Span accuracy: {mention_scores['span_accuracy']:.3f}")
-    if mention_scores["missed"]:
-        print(f"    Missed: {mention_scores['missed'][:5]}")
-    if mention_scores["extra"]:
-        print(f"    Extra:  {mention_scores['extra'][:5]}")
-
-    print(
-        f"\n  Propositions ({proposition_scores['predicted_count']} predicted, "
-        f"{proposition_scores['ground_truth_count']} ground truth)"
-    )
-    print(
-        f"    Strict  — P: {proposition_scores['strict_precision']:.3f}  "
-        f"R: {proposition_scores['strict_recall']:.3f}  F1: {proposition_scores['strict_f1']:.3f}"
-    )
-    print(
-        f"    Relaxed — P: {proposition_scores['relaxed_precision']:.3f}  "
-        f"R: {proposition_scores['relaxed_recall']:.3f}  F1: {proposition_scores['relaxed_f1']:.3f}"
-    )
-    if proposition_scores["missed"]:
-        print(f"    Missed: {proposition_scores['missed'][:5]}")
-    if proposition_scores["extra"]:
-        print(f"    Extra:  {proposition_scores['extra'][:5]}")
-    print(f"{'=' * 60}\n")
-
-
-def print_comparison_table(results: list[dict]) -> None:
-    """Print a comparison table across multiple models.
-
-    Each result dict should have: model, mention_scores, proposition_scores, stats.
-    """
-    print(f"\n{'=' * 100}")
-    print("  Multi-Model Benchmark Comparison")
-    print(f"{'=' * 100}")
-    print(
-        f"\n  {'Model':<22} {'M-F1(s)':<9} {'M-F1(r)':<9} {'P-F1(s)':<9} {'P-F1(r)':<9} "
-        f"{'Time(s)':<9} {'Tok/s':<8} {'Retries':<8} {'Mentions':<9}"
-    )
-    print(f"  {'-' * 92}")
-
-    for r in results:
-        m = r.get("mention_scores", {})
-        p = r.get("proposition_scores", {})
-        s = r.get("stats", {})
-        name = r.get("model", "?")[:22]
-        time_s = f"{s.get('duration_s', 0):.1f}" if s.get("duration_s") else "—"
-        tok_s = f"{s.get('tokens_per_sec', 0):.0f}" if s.get("tokens_per_sec") else "—"
-        retries = s.get("mention_retries", 0) + s.get("proposition_retries", 0)
-        print(
-            f"  {name:<22} {m.get('strict_f1', 0):<9.3f} {m.get('relaxed_f1', 0):<9.3f} "
-            f"{p.get('strict_f1', 0):<9.3f} {p.get('relaxed_f1', 0):<9.3f} "
-            f"{time_s:<9} {tok_s:<8} {retries:<8} {m.get('predicted_count', 0):<9}"
-        )
-
-    print(f"{'=' * 100}\n")
-
-
-def print_benchmark_report(results: list[dict]) -> None:
-    """Print a concise benchmark summary to the terminal.
-
-    Full entity/SPO matrices and detailed charts are in the viewer SPA —
-    the CLI output focuses on the stats table, pipeline health, and scores.
-    """
-    if not results:
-        return
-
-    # ── Classify models ─────────────────────────────────────────────────
-    groups: dict[str, list[dict]] = {"encoder": [], "specialist": [], "llm": []}
-    for r in results:
-        tags = r.get("tags", [])
-        if "encoder" in tags:
-            groups["encoder"].append(r)
-        elif "extraction-specialist" in tags:
-            groups["specialist"].append(r)
-        else:
-            groups["llm"].append(r)
-
-    # ── Quick counts ────────────────────────────────────────────────────
-    total_mentions = sum(r["fixture"].get("stats", {}).get("mention_count", 0) for r in results)
-    total_asserts = sum(r["fixture"].get("stats", {}).get("assertion_count", 0) for r in results)
-    unique_entities: set[str] = set()
-    for r in results:
-        for m in r["fixture"].get("mentions", []):
-            t = m.get("text", "").strip()
-            if t:
-                unique_entities.add(t.lower())
-
-    print(
-        f"\n  {len(results)} models | {len(unique_entities)} unique entities | {total_mentions} mentions | {total_asserts} assertions"
-    )
-
-    # ── Stats Table ─────────────────────────────────────────────────────
-    print(f"\n  {'Model':<22} {'Type':<10} {'NER':>5} {'SPO':>5} {'Time':>7} {'Tok/s':>6} {'Retry':>5} {'Err':>4}")
-    print(f"  {'-' * 70}")
-
-    group_labels = {"encoder": "ENC", "specialist": "SPEC", "llm": "LLM"}
-    for gkey in ["encoder", "specialist", "llm"]:
-        for r in sorted(groups[gkey], key=lambda x: x["fixture"].get("stats", {}).get("duration_s", 999)):
-            s = r["fixture"].get("stats", {})
-            retries = s.get("mention_retries", 0) + s.get("proposition_retries", 0)
-            print(
-                f"  {r['model']:<22} {group_labels[gkey]:<10} "
-                f"{s.get('mention_count', 0):>5} {s.get('assertion_count', 0):>5} "
-                f"{s.get('duration_s', 0):>6.1f}s {s.get('tokens_per_sec', 0):>6.0f} "
-                f"{retries:>5} {s.get('errors', 0):>4}"
-            )
-
-    # ── Pipeline error summary (one line) ───────────────────────────────
-    all_error_codes: dict[str, int] = {}
-    for r in results:
-        pipeline = r["fixture"].get("stats", {}).get("pipeline", {})
-        for stage_info in pipeline.values():
-            for code, count in (stage_info.get("error_codes") or {}).items():
-                all_error_codes[code] = all_error_codes.get(code, 0) + count
-    if all_error_codes:
-        errs = ", ".join(f"{code}: {count}" for code, count in sorted(all_error_codes.items(), key=lambda x: -x[1]))
-        print(f"\n  MCP errors: {errs}")
-
-    # ── F1 scores (if ground truth available) ───────────────────────────
-    scored = [r for r in results if r.get("scores")]
-    if scored:
-        print(f"\n  {'Model':<22} {'Strict F1':>10} {'Relax F1':>10} {'SPO F1':>10} {'Span Acc':>10}")
-        print(f"  {'-' * 62}")
-        for r in sorted(scored, key=lambda x: -(x["scores"].get("mention_strict_f1", 0))):
-            sc = r["scores"]
-            span = sc.get("mention_span_accuracy", 0)
-            print(
-                f"  {r['model']:<22} "
-                f"{sc['mention_strict_f1'] * 100:>9.1f}% "
-                f"{sc['mention_relaxed_f1'] * 100:>9.1f}% "
-                f"{sc.get('proposition_relaxed_f1', 0) * 100:>9.1f}% "
-                f"{span * 100:>9.1f}%"
-            )
-
-    print("\n  Full report: open the benchmark viewer SPA for entity/SPO matrices and charts.")
-    print()

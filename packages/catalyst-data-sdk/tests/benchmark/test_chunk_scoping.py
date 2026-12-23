@@ -154,30 +154,92 @@ def test_scoping_narrows_propositions_too():
     assert unscoped["proposition_strict_recall"] == 0.5
 
 
-def test_the_scorer_itself_stays_unaware_of_coverage():
-    """``scoring.py`` must not learn about chunk coverage.
+def _executable_source(module) -> str:
+    """The module's source with every docstring stripped.
 
-    It is a pure function over (gold, prediction); scoping is this module's job.
-    If a future change teaches the scorer about coverage, the fix becomes
-    relocatable-away again -- which is how it was lost the first time.
+    Comments are already absent from the AST; docstrings are removed explicitly
+    because these modules' own prose necessarily discusses coverage.
     """
     import ast
     import inspect
 
-    from catalyst_data_sdk.benchmark import scoring
-
-    assert score_mentions.__module__ == "catalyst_data_sdk.benchmark.scoring"
-
-    tree = ast.parse(inspect.getsource(scoring))
+    tree = ast.parse(inspect.getsource(module))
     for node in ast.walk(tree):
-        # Drop docstrings and comments so only executable code is inspected --
-        # this module's own prose necessarily discusses coverage.
         if isinstance(node, ast.Module | ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             body = node.body
             first = body[0] if body else None
             if isinstance(first, ast.Expr) and isinstance(getattr(first.value, "value", None), str):
                 node.body = body[1:] or [ast.Pass()]
-    code = ast.unparse(ast.fix_missing_locations(tree))
+    return ast.unparse(ast.fix_missing_locations(tree))
+
+
+@pytest.mark.parametrize("module_name", ["fields", "scoring", "console"])
+def test_the_scorer_itself_stays_unaware_of_coverage(module_name):
+    """Neither the scorer nor the modules it was split into may learn coverage.
+
+    It is a pure function over (gold, prediction); scoping is this module's job.
+    If a future change teaches the scorer about coverage, the fix becomes
+    relocatable-away again -- which is how it was lost the first time.
+
+    All three modules of the split are checked, not just ``scoring``. Asserting
+    only against ``scoring.py`` would let the next change satisfy this test by
+    putting coverage logic in ``fields.py`` (which already reads a *mention's
+    own* ``provenance.chunk_id``, so it is the natural place to reach for) or in
+    ``console.py``, and ``scoring`` re-exports from both -- so the scorer's own
+    callers would pick it up and the guard would read green.
+    """
+    import importlib
+
+    module = importlib.import_module(f"catalyst_data_sdk.benchmark.{module_name}")
+    code = _executable_source(module)
     assert "chunk_ids" not in code
     assert "chunkIds" not in code
     assert "covered" not in code
+
+
+def test_the_split_modules_are_all_covered_by_the_coverage_guard():
+    """Every module in ``benchmark/`` is either guarded above or is the scoper.
+
+    The guard is parametrized by hand, so a fifth module added to the package
+    would silently acquire an exemption. ``reports`` is the one module that is
+    *supposed* to know about coverage -- it owns the scoping -- so it is the
+    only permitted absence.
+    """
+    from pathlib import Path
+
+    import catalyst_data_sdk.benchmark as pkg
+
+    found = {path.stem for path in Path(pkg.__file__).parent.glob("*.py") if path.stem != "__init__"}
+    assert found == {"fields", "scoring", "console", "reports"}, found
+
+
+def test_the_pre_split_import_path_still_resolves_every_name():
+    """All 15 names the shim re-exports must stay importable from ``scoring``.
+
+    ``catalyst-data/tests/shared/extraction_scoring.py`` imports them from
+    ``catalyst_data_sdk.benchmark.scoring`` by name, and production code
+    (``media_ingest.assets.training``) reaches through that shim. The split
+    moved nine of these to ``fields`` and ``console``; ``scoring`` re-exports
+    them. ``is`` rather than ``hasattr``: a re-export that became a copy would
+    pass a name check and then diverge.
+    """
+    from catalyst_data_sdk.benchmark import console, fields, scoring
+
+    for name in fields.__all__:
+        assert getattr(scoring, name) is getattr(fields, name), name
+    for name in console.__all__:
+        assert getattr(scoring, name) is getattr(console, name), name
+
+    defined_here = (
+        "compute_model_scores",
+        "score_mentions",
+        "score_per_chunk",
+        "score_propositions",
+        "score_provenance",
+        "validate_ground_truth",
+    )
+    for name in defined_here:
+        assert getattr(scoring, name).__module__ == "catalyst_data_sdk.benchmark.scoring", name
+
+    assert len(set(fields.__all__) | set(console.__all__) | set(defined_here)) == 15
+    assert score_mentions.__module__ == "catalyst_data_sdk.benchmark.scoring"
