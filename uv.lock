@@ -392,7 +392,7 @@ dev = [{ name = "hypothesis", specifier = ">=6.152.8" }]
 
 [[package]]
 name = "catalyst-data-sdk"
-version = "0.1.1"
+version = "0.2.0"
 source = { editable = "packages/catalyst-data-sdk" }
 dependencies = [
     { name = "beautifulsoup4" },

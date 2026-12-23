@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "catalyst-data-sdk"
-version = "0.1.1"
+version = "0.2.0"
 description = "Thin typed contracts for scoped, immutable local data assets"
 readme = "README.md"
 license = { text = "Proprietary" }
@@ -19,6 +19,11 @@ keywords = [
     "dagster",
 ]
 classifiers = [
+    # LOAD-BEARING, not decorative. PyPI REJECTS any upload carrying this
+    # classifier, which is exactly the guard this package wants: the name
+    # `catalyst-data-sdk` is unclaimed on public PyPI and two distributed
+    # pyprojects depend on it. Publishing targets the private Forgejo index
+    # only. Do not remove this to "clean up metadata".
     "Private :: Do Not Upload",
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -40,10 +45,13 @@ http = ["httpx>=0.28,<1"]
 dagster = ["dagster>=1.13.31,<1.14"]
 
 [project.urls]
-Homepage = "https://github.com/TheBranchDriftCatalyst/catalyst-data-sdk"
-Repository = "https://github.com/TheBranchDriftCatalyst/catalyst-data-sdk"
-Documentation = "https://github.com/TheBranchDriftCatalyst/catalyst-data-sdk/blob/main/ARCHITECTURE.md"
-Issues = "https://github.com/TheBranchDriftCatalyst/catalyst-data-sdk/issues"
+# The SDK is a package INSIDE the catalyst-data monorepo, not its own repo.
+# These previously pointed at github.com/TheBranchDriftCatalyst/catalyst-data-sdk,
+# which does not exist -- a 404 rendered as the homepage on every index page.
+Homepage = "https://github.com/TheBranchDriftCatalyst/catalyst-data/tree/main/packages/catalyst-data-sdk"
+Repository = "https://github.com/TheBranchDriftCatalyst/catalyst-data"
+Documentation = "https://github.com/TheBranchDriftCatalyst/catalyst-data/blob/main/packages/catalyst-data-sdk/ARCHITECTURE.md"
+Issues = "https://github.com/TheBranchDriftCatalyst/catalyst-data/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/catalyst_data_sdk"]
