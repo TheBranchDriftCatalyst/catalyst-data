@@ -1,0 +1,25 @@
+/*
+ * Tailwind 4 entry for the package.
+ *
+ * `source(none)` turns OFF Tailwind's automatic source detection, which
+ * would otherwise walk up from this file and scan the whole catalyst-data
+ * monorepo (including Python packages and node_modules) looking for class
+ * names. The `@source` line below scans exactly this package's sources.
+ *
+ * Verify after any change: `yarn build` must emit a dist/styles.css of
+ * meaningful size containing the utilities the components use. Tailwind 4
+ * fails *silently* when its sources are misconfigured — the build goes
+ * green and ships an empty stylesheet.
+ */
+@import "tailwindcss" source(none);
+
+@source "./**/*.{ts,tsx}";
+
+/*
+ * `bg-surface-1` is a catalyst-ui theme token. A host that already loads
+ * catalyst-ui's theme CSS overrides this; the fallback exists so a
+ * standalone mount is not transparent-on-transparent.
+ */
+@theme {
+  --color-surface-1: oklch(0.21 0.013 258);
+}
