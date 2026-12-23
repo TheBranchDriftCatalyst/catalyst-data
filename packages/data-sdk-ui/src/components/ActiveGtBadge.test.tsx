@@ -80,6 +80,39 @@ describe("ActiveGtBadge (moved from catalyst-data-ui)", () => {
     ]);
   });
 
+  it("honours the operator's pinned GT over the report's reference_model", async () => {
+    // Exercises the storage path the original crashed on under jsdom:
+    // Node 26 shadows jsdom's localStorage, so `window.localStorage` is
+    // undefined unless test/setup.ts shims it.
+    window.localStorage.setItem("viewer:activeGt", "media-v1");
+    const fetchImpl = recordingFetch(routeByPath);
+
+    renderBadge("/data-sdk", fetchImpl);
+
+    // The name renders synchronously from storage; the count arrives with
+    // the report, so wait for the count rather than the name.
+    await screen.findByText(/412 mentions/);
+    expect(screen.getByTestId("active-gt-badge")).toHaveTextContent("GT: media-v1 · 412 mentions");
+  });
+
+  it("scopes the pinned-GT key so two mounts can keep separate selections", async () => {
+    window.localStorage.setItem("portfoliarr:activeGt", "media-v1");
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
+    const fetchImpl = recordingFetch(routeByPath);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <DataSdkProvider baseUrl="/data-sdk" fetch={fetchImpl}>
+          <ActiveGtBadge runId="run-2026-02-01" storageKey="portfoliarr:activeGt" />
+        </DataSdkProvider>
+      </QueryClientProvider>,
+    );
+
+    await screen.findByText(/media-v1/);
+  });
+
   it("degrades to 'No GT' when the host serves no ground truth", async () => {
     const fetchImpl = recordingFetch(() => ({ status: 404, body: "" }));
 

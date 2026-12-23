@@ -89,6 +89,11 @@ export function ActiveGtBadge({ runId, storageKey = "viewer:activeGt" }: ActiveG
 
   const hasGtList = !!gtList?.names?.length;
   const activeGtName = pinnedGt ?? report?.ground_truth?.reference_model;
+  // Inherited quirk, preserved: the count always comes from the run
+  // report, which describes the GT *that run scored against*. Pin a
+  // different GT and the name changes but the count does not, because the
+  // API has no per-GT count endpoint to ask. Worth revisiting when the
+  // bench API grows one; changing it here would be a guess.
   const mentionCount = report?.ground_truth?.mention_count;
 
   const label = activeGtName ? `GT: ${activeGtName} · ${mentionCount ?? "?"} mentions` : "No GT";
