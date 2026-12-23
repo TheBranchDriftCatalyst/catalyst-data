@@ -2,13 +2,13 @@ import hashlib
 import json
 
 import pytest
+from catalyst_data_sdk.capture.store import SnapshotStore
 from catalyst_data_sdk.prompts import (
     FilePromptProvider,
     PromptRegistry,
     PromptTemplate,
 )
-from catalyst_data_sdk.testing.snapshots.prompts import snapshot_prompts
-from catalyst_data_sdk.testing.snapshots.store import SnapshotStore
+from catalyst_data_sdk.testing.prompts import snapshot_prompts
 
 
 def template(body="Hello {{subject}}", version=1):

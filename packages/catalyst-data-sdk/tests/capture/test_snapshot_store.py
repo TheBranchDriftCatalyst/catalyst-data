@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from catalyst_data_sdk.testing.snapshots.store import SnapshotResponse, SnapshotStore
+from catalyst_data_sdk.capture.store import SnapshotResponse, SnapshotStore
 
 
 @pytest.fixture
@@ -52,7 +52,7 @@ def test_exact_bytes_hash_metadata_and_generation_immutability(snapshots):
 
 
 def test_latest_orders_capture_instants_within_same_second(snapshots, monkeypatch):
-    import catalyst_data_sdk.testing.snapshots.store as module
+    import catalyst_data_sdk.capture.store as module
 
     captures = iter(
         [

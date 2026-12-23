@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 
 from catalyst_data_sdk import AssetEnvelope, AssetRef, AssetRegistry
-from catalyst_data_sdk.testing.snapshots.store import SnapshotResponse
+from catalyst_data_sdk.capture.store import SnapshotResponse
 
 
 def assert_registered_capture(

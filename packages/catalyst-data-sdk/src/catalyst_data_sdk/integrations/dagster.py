@@ -9,12 +9,12 @@ from typing import Any, Protocol, TypeVar
 import dagster as dg
 
 from catalyst_data_sdk import AssetRef, DataAssetRevision
+from catalyst_data_sdk.capture.atomic import write_private
 from catalyst_data_sdk.pipelines.concordance import (
     PIPELINE_PREFIX,
     fingerprint,
     projection_metadata,
 )
-from catalyst_data_sdk.testing.snapshots.viewer.review import write_private
 
 
 @dataclass(frozen=True)

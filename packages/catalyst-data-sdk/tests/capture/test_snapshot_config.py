@@ -1,5 +1,5 @@
 import pytest
-from catalyst_data_sdk.testing.snapshots.config import SnapshotConfig
+from catalyst_data_sdk.capture.config import SnapshotConfig
 from pydantic import ValidationError
 
 

@@ -12,7 +12,7 @@ informational source taxonomy. Portfoliarr supplies PostgreSQL, file retention,
 portfolio authorization, indexing and evidence integration. No network fetcher,
 model SDK, scheduler or investment contract is part of this package.
 
-The optional `testing.snapshots` package and `testing` assertions provide a thin
+The optional `capture` / `testing` packages and `testing` assertions provide a thin
 filesystem-backed capture/replay toolkit alongside the storage-independent asset
 contracts. They accept an explicit storage root, preserve exact response bytes and
 immutable generations, distinguish live from synthetic captures, and build an
@@ -213,8 +213,8 @@ portfoliarr's `docs/providers_testing.md`, section "One provider, one selectable
 snapshot sub-suite".
 
 ```python
-from catalyst_data_sdk.testing.snapshots.store import SnapshotResponse
-from catalyst_data_sdk.testing.snapshots.transforms import record_transform, read_transform
+from catalyst_data_sdk.capture.store import SnapshotResponse
+from catalyst_data_sdk.capture.transforms import record_transform, read_transform
 from catalyst_data_sdk.testing.assertions import assert_transformation_replay
 
 # Run your pipeline with the verified source bytes. Each stage consumes the
@@ -272,8 +272,8 @@ root = "snapshots"
 
 ```python
 from pathlib import Path
-from catalyst_data_sdk.testing.snapshots.config import SnapshotConfig
-from catalyst_data_sdk.testing.snapshots.store import SnapshotStore
+from catalyst_data_sdk.capture.config import SnapshotConfig
+from catalyst_data_sdk.capture.store import SnapshotStore
 
 config = SnapshotConfig.from_project(Path("/project/pyproject.toml"))
 store = SnapshotStore(config.root, capture_origin="synthetic")

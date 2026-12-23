@@ -15,7 +15,7 @@ partitioning, and lifecycle are different.
 Keep `pipelines.transformations` independent of storage and testing. Its
 `StageResult` exposes stage/version, input IDs/hashes, and output bytes/media type.
 A production observer can register immutable assets or materialize them through
-an IO adapter. A test observer uses `testing.snapshots.transforms.stage_snapshot`.
+an IO adapter. A test observer uses `capture.transforms.stage_snapshot`.
 Neither observer changes transformation semantics. Snapshot folders are configured
 by the test suite, not by production stages.
 
@@ -27,7 +27,7 @@ flowchart TD
     Result --> Tests[Testing observer]
     Production --> Assets[AssetRegistry / local CAS / S3 adapter]
     Assets --> Catalog[Production asset catalog and provenance]
-    Tests --> Snapshots[testing.snapshots: candidate and accepted baseline]
+    Tests --> Snapshots[capture + testing: candidate and accepted baseline]
     Snapshots --> Receipts[Compatibility comparison and test receipt]
     Receipts -. bound to exact tested digest .-> Catalog
 ```

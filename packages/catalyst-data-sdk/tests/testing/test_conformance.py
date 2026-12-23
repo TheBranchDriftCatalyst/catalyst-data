@@ -3,11 +3,11 @@
 import hashlib
 
 import pytest
-from catalyst_data_sdk.testing.snapshots.baselines import BaselineSelections
-from catalyst_data_sdk.testing.snapshots.compatibility import ComparisonPolicy, compare_json
-from catalyst_data_sdk.testing.snapshots.receipts import manifest_digest
-from catalyst_data_sdk.testing.snapshots.store import SnapshotResponse, SnapshotStore
-from catalyst_data_sdk.testing.snapshots.suite import compare_capture
+from catalyst_data_sdk.capture.digest import manifest_digest
+from catalyst_data_sdk.capture.store import SnapshotResponse, SnapshotStore
+from catalyst_data_sdk.testing.baselines import BaselineSelections
+from catalyst_data_sdk.testing.compatibility import ComparisonPolicy, compare_json
+from catalyst_data_sdk.testing.suite import compare_capture
 
 CASE_ID = "provider:synthetic:" + hashlib.sha256(b"{}").hexdigest()
 
@@ -102,7 +102,7 @@ def test_stage_revision_and_parent_contract_cannot_inherit_green(store):
 def test_large_diff_receipt_stays_readable_and_bounded(store):
     import json
 
-    from catalyst_data_sdk.testing.snapshots.receipts import receipts
+    from catalyst_data_sdk.testing.receipts import receipts
 
     baseline = capture(store, [response("one", b"{}")])
     accept(store, baseline)

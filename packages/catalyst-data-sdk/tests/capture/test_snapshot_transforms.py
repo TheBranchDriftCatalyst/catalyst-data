@@ -1,9 +1,9 @@
 """Standalone transformation snapshots; no application, provider or database imports."""
 
 import pytest
+from catalyst_data_sdk.capture.store import SnapshotResponse, SnapshotStore
+from catalyst_data_sdk.capture.transforms import read_transform, record_transform
 from catalyst_data_sdk.testing.assertions import assert_transformation_replay
-from catalyst_data_sdk.testing.snapshots.store import SnapshotResponse, SnapshotStore
-from catalyst_data_sdk.testing.snapshots.transforms import read_transform, record_transform
 
 
 def test_generic_pipeline_replay_and_tamper_detection(tmp_path):
@@ -30,12 +30,12 @@ def test_generic_pipeline_replay_and_tamper_detection(tmp_path):
 
 
 def test_branching_pipeline_snapshots_retain_actual_parents(tmp_path):
+    from catalyst_data_sdk.capture.transforms import stage_snapshot
     from catalyst_data_sdk.pipelines.transformations import (
         StageValue,
         TransformationPipeline,
         TransformationStage,
     )
-    from catalyst_data_sdk.testing.snapshots.transforms import stage_snapshot
 
     pipeline = TransformationPipeline(
         "synthetic.branch",

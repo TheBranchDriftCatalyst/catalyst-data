@@ -3,14 +3,15 @@
 from pathlib import Path
 
 import pytest
+from catalyst_data_sdk.capture.store import SnapshotResponse, SnapshotStore
+from catalyst_data_sdk.capture.transforms import read_transform
 from catalyst_data_sdk.pipelines.transformations import (
     StageValue,
     TransformationPipeline,
     TransformationStage,
 )
-from catalyst_data_sdk.testing.snapshots.receipts import receipts
-from catalyst_data_sdk.testing.snapshots.store import SnapshotResponse, SnapshotStore
-from catalyst_data_sdk.testing.snapshots.transforms import PipelineSnapshotObserver, read_transform
+from catalyst_data_sdk.testing.observer import PipelineSnapshotObserver
+from catalyst_data_sdk.testing.receipts import receipts
 
 
 def trim(inputs: tuple[StageValue, ...]) -> StageValue:

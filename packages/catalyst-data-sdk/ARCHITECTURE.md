@@ -54,14 +54,34 @@ research connectors remain in the host application.
 from catalyst_data_sdk.providers import DataProvider, ProviderDefinition
 from catalyst_data_sdk.sources import CatalystDataSource, DataSourceRegistry, SourcePolicy
 from catalyst_data_sdk.pipelines.transformations import TransformationPipeline
-from catalyst_data_sdk.testing.snapshots.config import SnapshotConfig
-from catalyst_data_sdk.testing.snapshots.store import SnapshotStore
+from catalyst_data_sdk.capture.config import SnapshotConfig
+from catalyst_data_sdk.capture.store import SnapshotStore
 ```
 
 The package root retains the established asset-contract API (`AssetRef`,
 `AssetEnvelope`, `AssetRegistry`, etc.). Other capabilities use their named
 packages. Imports in Portfoliarr and its tests use the new locations directly;
 there is no parallel set of flat snapshot modules.
+
+### The capture / testing / benchmark seam
+
+```
+capture/     store, identity, digest, bounds, scrub, paths, atomic, preview,
+             transforms, config   -- imports nothing from testing/benchmark/viewer
+testing/     receipts, baselines, compatibility, suite, prompts, assertions,
+             case_identity, observer
+benchmark/   empty; the landing zone for the benchmarking harness
+viewer/      the snapshot review UI, usable by testing/ and benchmark/ alike
+```
+
+`testing/` and `benchmark/` are siblings that must never cross-import. Anything
+both need moves **down** into `capture/`; anything both render moves **sideways**
+into `viewer/`. That is why `viewer/` is top level rather than inside `testing/`:
+the first page showing a score next to a receipt would otherwise force exactly
+the edge the seam forbids.
+
+Pre-restructure paths (`catalyst_data_sdk.testing.snapshots.*`) remain importable
+as re-export shims that emit a `DeprecationWarning`; they are removed in 0.3.0.
 
 ```mermaid
 flowchart TD
@@ -70,12 +90,16 @@ flowchart TD
     Sources --> Providers
     Providers --> Assets[assets: immutable contracts]
     Host --> Pipelines[pipelines: pure transformations]
-    Suite[Test suite / conftest] --> Testing[testing.snapshots]
+    Host --> Capture[capture: store, identity, digest, bounds, scrub, atomic]
+    Suite[Test suite / conftest] --> Testing[testing: receipts, baselines, suite]
     Suite --> Providers
     Suite --> Pipelines
+    Testing --> Capture
     Testing --> Receipts[catalog: check receipts]
-    Viewer[testing.snapshots.viewer] --> Testing
-    Integrations[Optional integrations] --> Receipts
+    Benchmark[benchmark: Phase 3 landing zone] --> Capture
+    Viewer[viewer: snapshot UI] --> Capture
+    Integrations[Optional integrations] --> Capture
+    Integrations --> Receipts
 ```
 
 Production provider and pipeline modules must not import `testing`. Tests observe
@@ -84,8 +108,10 @@ read-only snapshot viewer, and explicit integration adapters can consume receipt
 that does not make snapshot persistence part of normal acquisition.
 
 SDK tests mirror these boundaries under `tests/sources`, `tests/pipelines`,
-`tests/catalog`, `tests/prompts`, and `tests/testing/snapshots`. Architecture tests
-check the production/testing dependency boundary.
+`tests/catalog`, `tests/prompts`, `tests/capture`, `tests/testing`, and
+`tests/viewer`. `tests/architecture` enforces the seam itself: every production
+package against `testing`, `capture` against everything above it, and
+`testing` <-> `benchmark` in both directions.
 
 The larger composition rollout is still in progress: internal agent adapters,
 explicit baseline adoption throughout the host suite, and the standalone/full-stack
@@ -128,7 +154,8 @@ sequenceDiagram
     S-->>V: Outputs, dependencies, status and history
 ```
 
-**Production never imports `testing.snapshots`.** A production host may attach
+**Production never imports `testing`.** It may import `capture`, which is the
+shared primitive layer below the seam. A production host may attach
 its own persistence/telemetry observer, or run without one. Production asset
 storage (including future S3/medallion materializations) and test snapshot storage
 are separate responsibilities. Neither artifact becomes independent evidence
@@ -144,8 +171,8 @@ from pathlib import Path
 from catalyst_data_sdk.pipelines.transformations import (
     StageValue, TransformationStage, TransformationPipeline,
 )
-from catalyst_data_sdk.testing.snapshots.store import SnapshotStore, SnapshotResponse
-from catalyst_data_sdk.testing.snapshots.transforms import PipelineSnapshotObserver
+from catalyst_data_sdk.capture.store import SnapshotStore, SnapshotResponse
+from catalyst_data_sdk.testing.observer import PipelineSnapshotObserver
 TODO: io think maybe we can use mypy or typing to derive some of this... perhaps
 # These functions belong to production code; they know nothing about snapshots.
 def trim(inputs):
@@ -180,11 +207,11 @@ def test_clean_text(tmp_path: Path):
 ```
 
 The runnable, typed version and a later-stage failure example are in
-[`test_pipeline_observer_example.py`](tests/testing/snapshots/test_pipeline_observer_example.py).
+[`test_pipeline_observer_example.py`](tests/testing/test_pipeline_observer_example.py).
 Run them from this package directory:
 
 ```sh
-uv run pytest tests/testing/snapshots/test_pipeline_observer_example.py -q
+uv run pytest tests/testing/test_pipeline_observer_example.py -q
 ```
 
 This minimal example records stage outputs and asserts their content. It does

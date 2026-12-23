@@ -1,37 +1,20 @@
-"""Synthetic render captures for prompt contract tests."""
+"""Deprecated import path: ``testing.snapshots.prompts``.
 
-from pathlib import Path
+Re-exports ``catalyst_data_sdk.testing.prompts``. Kept because live host code imports this path -- notably
+the SDK's own prompt contract tests.
 
-from catalyst_data_sdk.prompts import PromptProvider
+Removal target: 0.3.0.
+"""
 
+from __future__ import annotations
 
-def snapshot_prompts(provider: PromptProvider, root: Path) -> Path:
-    """Retain local template/render examples with explicitly synthetic test parameters."""
-    from catalyst_data_sdk.testing.snapshots.store import SnapshotResponse, SnapshotStore
+import warnings
 
-    responses = []
-    for prompt in provider.catalog():
-        parameters = {name: f"SYNTHETIC_{name}" for name in prompt.parameters}
-        responses.append(
-            SnapshotResponse(
-                content=prompt.render(**parameters).encode(),
-                metadata={
-                    "prompt_id": prompt.prompt_id,
-                    "version": prompt.version,
-                    "template_sha256": prompt.sha256,
-                    "parameters": parameters,
-                },
-            )
-        )
-    return SnapshotStore(
-        root, capture_origin="synthetic", authority="local_prompt_contract_not_model_evaluation"
-    ).record(
-        "prompts.local",
-        {"operation": "render_registered_templates"},
-        responses,
-        {
-            "status": "passed",
-            "checks": ["template_integrity", "parameter_contract"],
-            "model_quality_evaluated": False,
-        },
-    )
+from catalyst_data_sdk.testing.prompts import snapshot_prompts as snapshot_prompts
+
+warnings.warn(
+    "catalyst_data_sdk.testing.snapshots.prompts is deprecated; import from catalyst_data_sdk.testing.prompts instead. "
+    "This shim is removed in 0.3.0.",
+    DeprecationWarning,
+    stacklevel=2,
+)

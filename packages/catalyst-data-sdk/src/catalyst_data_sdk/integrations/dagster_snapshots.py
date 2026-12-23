@@ -7,9 +7,9 @@ from typing import Any, Literal
 
 import dagster as dg
 
+from catalyst_data_sdk.capture.store import SnapshotStore
 from catalyst_data_sdk.integrations.dagster import guarded
 from catalyst_data_sdk.pipelines.concordance import fingerprint
-from catalyst_data_sdk.testing.snapshots.store import SnapshotStore
 
 
 @dataclass(frozen=True)

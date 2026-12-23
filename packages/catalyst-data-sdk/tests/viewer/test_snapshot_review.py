@@ -6,8 +6,8 @@ from html.parser import HTMLParser
 from urllib.parse import unquote
 
 import pytest
-from catalyst_data_sdk.testing.snapshots.store import SnapshotResponse, SnapshotStore
-from catalyst_data_sdk.testing.snapshots.viewer.review import build_snapshot_review
+from catalyst_data_sdk.capture.store import SnapshotResponse, SnapshotStore
+from catalyst_data_sdk.viewer.review import build_snapshot_review
 
 
 class Links(HTMLParser):
