@@ -66,8 +66,9 @@ there is no parallel set of flat snapshot modules.
 ### The capture / testing / benchmark seam
 
 ```
-capture/     store, identity, digest, bounds, scrub, paths, atomic, preview,
-             transforms, config   -- imports nothing from testing/benchmark/viewer
+capture/     store, identity, digest, bounds, scrub, paths, atomic, locking,
+             preview, transforms, config
+             -- imports nothing from testing/benchmark/viewer
 testing/     receipts, baselines, compatibility, suite, prompts, assertions,
              case_identity, observer
 benchmark/   scoring, provenance, reports, console, fields -- the extraction
