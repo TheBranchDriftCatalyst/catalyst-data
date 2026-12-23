@@ -28,7 +28,15 @@ spec:
     - match: Host(`media-explorer.talos00`)
       kind: Rule
       middlewares:
-        - name: authentik
+        # authentik-lan, NOT authentik. The two differ in which outpost they
+        # forward to, and so in which host the BROWSER is sent to:
+        #   authentik     -> embedded outpost -> https://auth.knowledgedump.space (PUBLIC)
+        #   authentik-lan -> talos00-outpost  -> https://auth.talos00            (LAN)
+        # A *.talos00 host is LAN-only. Using the public one also breaks SPAs in
+        # a way that looks like a backend outage: fetch() to /api/* gets a 302 to
+        # a different origin, the browser blocks it for CORS, and the UI reports
+        # "backend unreachable" while the API is healthy.
+        - name: authentik-lan
           namespace: authentik
       services:
         - name: media-ingest
