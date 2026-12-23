@@ -21,7 +21,6 @@ src/catalyst_data_sdk/
 │   └── concordance.py        # Asset concordance commands and projections
 ├── catalog/
 │   ├── contracts.py          # Publication, entries, receipts, catalog port
-│   ├── http.py               # Optional HTTP catalog client
 │   └── tool_documentation.py # Tool/source documentation contracts
 ├── formatting/
 │   └── json.py               # Decimal-preserving JSON presentation
@@ -41,7 +40,7 @@ src/catalyst_data_sdk/
 │       ├── receipts.py       # Check results bound to manifest digests
 │       ├── prompts.py        # Synthetic prompt-render snapshot adapter
 │       └── viewer/           # Browser, previews, offline review generation
-└── integrations/             # Optional Dagster and federated catalog adapters
+└── integrations/             # Optional Dagster adapters
 ```
 
 A provider declares what it can do. A source binds that provider to host policy.
@@ -273,14 +272,12 @@ asset and transformation contracts. The host registry remains authoritative for
 production bytes, exact revisions and access policy; the test suite remains
 authoritative for snapshot artifacts and test outcomes.
 
-There are **two separate Dagster asset families**, plus an optional federated
-catalog projection:
+There are **two separate Dagster asset families**:
 
 | Integration | What appears in Dagster | What execution does |
 | --- | --- | --- |
 | [`integrations/dagster.py`](src/catalyst_data_sdk/integrations/dagster.py) | Retained source `AssetSpec`s and executable `pinned_sources → entity_observations → concordance_candidates` assets | Calls the injected `PipelineHost` over retained inputs. No live provider or model calls in this proof of concept. |
 | [`integrations/dagster_snapshots.py`](src/catalyst_data_sdk/integrations/dagster_snapshots.py) | `catalyst / provider_snapshots / <provider>` assets, inventory metadata, explorer links and checks | Verifies retained bytes or invokes the host's offline provider test suite. It does not acquire live data or refresh snapshots automatically. |
-| [`integrations/federated_catalog.py`](src/catalyst_data_sdk/integrations/federated_catalog.py) | Publisher-qualified assets, parent dependencies, revision metadata and available test receipt metadata | Polls authorized publisher catalogs. Bytes stay with their publisher; disconnected projections are marked stale. |
 
 ```mermaid
 flowchart LR

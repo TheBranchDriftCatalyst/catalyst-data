@@ -69,14 +69,18 @@ of a distributed filesystem/database transaction. Missing or corrupt committed
 bytes fail explicitly. Evidence backfill adds versioned bridges to exact old
 excerpts, preserving existing evidence IDs, hashes, dates and report references.
 
-## Federated data-service contract
+## Published data-service contract
 
 `catalog.CatalogProvider` exposes authorized discovery, exact-revision retrieval and
-change replay. `PublishedRef` prevents cross-host ID collisions. Optional `[http]` and
-`[dagster]` integrations publish host-owned assets to a central catalog without moving
-their bytes or authority. Snapshot descriptors and exact-manifest test receipts travel
-through the same catalog. Setup, interfaces and limits are written up in
-portfoliarr's `docs/federated_catalog.md`.
+change replay. `PublishedRef` prevents cross-host ID collisions. Snapshot descriptors
+and exact-manifest test receipts travel through the same contract. Hosts implement
+these `Protocol`s over their own registries; the SDK ships no catalog client and no
+catalog projection.
+
+The pull-based federated consumer (`catalog.http.HttpCatalog`,
+`integrations/federated_catalog.py`, `integrations/catalog_location.py`) was retired
+in favour of a central catalog whose abstractions domain services extend. It had no
+production call sites and is recoverable from git history.
 
 ## Generated tool documentation
 
