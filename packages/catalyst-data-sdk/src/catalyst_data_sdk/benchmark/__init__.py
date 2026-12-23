@@ -3,7 +3,7 @@
 Established as the landing zone for mac-sdlc-node's benchmarking harness,
 rather than carving it out of ``testing/`` afterwards under pressure.
 
-The scorer arrived here as a single 634-line module and was then split four
+The scorer arrived here as a single 634-line module and was then split five
 ways, bottom to top. Each module below depends only on the ones above it:
 
 * :mod:`~catalyst_data_sdk.benchmark.fields` -- wire-shape accessors
@@ -11,6 +11,11 @@ ways, bottom to top. Each module below depends only on the ones above it:
   ``chunk_id``, ``subject_text`` vs ``subject``) and the F1 arithmetic. Imports
   nothing. Shape tolerance is not a scoring decision, so it is not in the
   scorer.
+* :mod:`~catalyst_data_sdk.benchmark.provenance` -- the provenance-completeness
+  audit. Imports nothing. It is *unary*: it takes one extraction and counts how
+  many provenance fields that extraction populated, and never sees a gold. That
+  is why it is not in the scorer, whose entry condition is a function over
+  ``(gold, prediction)``.
 * :mod:`~catalyst_data_sdk.benchmark.scoring` -- the pure scorer, a function
   over ``(gold, prediction)``. Relocated verbatim from
   ``catalyst-data/tests/shared/extraction_scoring.py``.
@@ -21,8 +26,8 @@ ways, bottom to top. Each module below depends only on the ones above it:
   Imports nothing either: it takes already-computed dicts. This was ~180 lines
   of ``print()`` sitting inside a module documented as a pure scorer.
 
-``scoring`` re-exports the ``fields`` and ``console`` names so the pre-split
-import path keeps resolving for the deprecation shim at
+``scoring`` re-exports the ``fields``, ``console`` and ``provenance`` names so
+the pre-split import path keeps resolving for the deprecation shim at
 ``catalyst-data/tests/shared/extraction_scoring.py``. That block is removed
 with the shim in 0.3.0; new call sites import from the canonical module.
 

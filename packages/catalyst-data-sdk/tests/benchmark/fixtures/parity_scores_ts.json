@@ -68,5 +68,24 @@
     "proposition_strict_precision": 1,
     "proposition_strict_recall": 0.5,
     "quality_speed_ratio": 0.1667
+  },
+  "uncovered-type-leak": {
+    "hallucination_rate": 0,
+    "mention_relaxed_f1": 0.4,
+    "mention_relaxed_precision": 0.5,
+    "mention_relaxed_recall": 0.3333,
+    "mention_span_accuracy": 1,
+    "mention_strict_f1": 0.4,
+    "mention_strict_precision": 0.5,
+    "mention_strict_recall": 0.3333,
+    "mention_type_accuracy": 0.5,
+    "per_chunk_latency": 2,
+    "proposition_relaxed_f1": 0,
+    "proposition_relaxed_precision": 0,
+    "proposition_relaxed_recall": 0,
+    "proposition_strict_f1": 0,
+    "proposition_strict_precision": 0,
+    "proposition_strict_recall": 0,
+    "quality_speed_ratio": 0.2
   }
 }

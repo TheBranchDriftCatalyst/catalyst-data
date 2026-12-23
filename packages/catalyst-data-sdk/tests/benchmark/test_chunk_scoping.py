@@ -139,6 +139,101 @@ def test_a_model_that_covered_nothing_scores_zero_recall_not_full_gold():
     assert scores != score_model(model(), GOLD)
 
 
+# --- type accuracy is scoped too (the TypeScript's remaining asymmetry) ------
+
+# A model that covered c1 and c2 but still emitted "Alan" -- an entity whose
+# gold evidence lives only in c3, the chunk it never processed -- and typed it
+# wrongly. This is the exact shape that exposes the asymmetry: the prediction's
+# text is findable in the full gold but not in the scoped gold.
+LEAKED_TYPE_PREDICTION = [
+    *PREDICTED,
+    {"text": "Alan", "canonical_type": "GPE", "provenance": {"chunk_id": "c2"}},
+]
+
+
+def test_type_accuracy_is_scoped_to_covered_chunks():
+    """A partial run's type accuracy no longer reads evidence it never saw.
+
+    Before: 0.75. Type accuracy was computed against the FULL gold, so "Alan"
+    was looked up in chunk c3 -- which this model never processed -- found to be
+    PERSON there, compared against the predicted GPE, and counted as one wrong
+    out of four. 3/4 == 0.75.
+
+    After: 1.0. The gold is narrowed to {c1, c2} first, so "Alan" is not in the
+    type map at all, is not a text match, and never enters the denominator. The
+    three predictions drawn from chunks the model actually processed are all
+    correctly typed. 3/3 == 1.0.
+
+    The point is not that 1.0 is a nicer number. It is that 0.75 was an answer
+    about chunk c3, reported for a model that never read chunk c3 -- the same
+    "infrastructure failure reads as a bad model" defect already fixed for
+    precision / recall / F1, which was left applied to three metrics out of
+    four. ``extraction_scoring.ts`` still has it (``types`` is built at line 56,
+    outside the loop that scopes at line 63); we deliberately differ. See
+    ``test_scoring_parity.py``.
+    """
+    covering = model(chunk_ids=["c1", "c2"], mentions=LEAKED_TYPE_PREDICTION)
+
+    # BEFORE: what the old full-gold override computed, reproduced directly.
+    before = score_mentions(LEAKED_TYPE_PREDICTION, GOLD["mentions"])
+    assert round(before["type_accuracy"], 4) == 0.75
+
+    # AFTER: what score_model reports now.
+    after = score_model(covering, GOLD)
+    assert after["mention_type_accuracy"] == 1.0, (
+        f"type accuracy must be scoped to covered chunks: "
+        f"full-gold (old) == {round(before['type_accuracy'], 4)}, "
+        f"scoped (new) == {after['mention_type_accuracy']}"
+    )
+
+
+def test_scoping_type_accuracy_can_lower_it_too():
+    """Scoping is not a thumb on the scale -- it cuts the other way as well.
+
+    Here the uncovered-chunk entity "Alan" was typed *correctly*, so the old
+    full-gold lookup counted it as a free win: Ada right, London wrong, Grace
+    right, Alan right == 3/4 == 0.75, with one quarter of that score earned on
+    a chunk the model never opened. Scoped, Alan drops out of both numerator and
+    denominator and the genuine London error stands alone: 2/3 == 0.6667.
+
+    So the fix *lowers* this model's reported type accuracy. Correct is correct
+    in both directions -- the old number was diluted by evidence that was not
+    the model's to be credited for.
+    """
+    predictions = [
+        PREDICTED[0],
+        # London mistyped -- a real error inside a covered chunk.
+        {"text": "London", "canonical_type": "ORG", "provenance": {"chunk_id": "c1"}},
+        PREDICTED[2],
+        # Correctly typed, but its gold evidence is in uncovered c3.
+        {"text": "Alan", "canonical_type": "PERSON", "provenance": {"chunk_id": "c2"}},
+    ]
+    before = score_mentions(predictions, GOLD["mentions"])
+    assert round(before["type_accuracy"], 4) == 0.75
+
+    after = score_model(model(chunk_ids=["c1", "c2"], mentions=predictions), GOLD)
+    assert after["mention_type_accuracy"] == 0.6667, (
+        f"full-gold (old) == {round(before['type_accuracy'], 4)} credited an uncovered chunk; "
+        f"scoped (new) == {after['mention_type_accuracy']}"
+    )
+
+
+def test_absent_coverage_still_scores_type_accuracy_on_everything():
+    """The ``None``-versus-empty distinction holds for type accuracy as well.
+
+    No declared coverage means scored on everything, so the full gold is the
+    scoped gold and the uncovered-chunk entity is legitimately in scope.
+    """
+    unscoped = score_model(model(mentions=LEAKED_TYPE_PREDICTION), GOLD)
+    assert unscoped["mention_type_accuracy"] == 0.75
+
+
+def test_a_model_that_covered_nothing_has_no_type_accuracy_to_report():
+    """Empty coverage empties the type map, so nothing is a text match."""
+    scores = score_model(model(chunk_ids=[], mentions=LEAKED_TYPE_PREDICTION), GOLD)
+    assert scores["mention_type_accuracy"] == 0.0
+
+
 def test_scoping_narrows_propositions_too():
     predicted = [
         {
@@ -173,7 +268,7 @@ def _executable_source(module) -> str:
     return ast.unparse(ast.fix_missing_locations(tree))
 
 
-@pytest.mark.parametrize("module_name", ["fields", "scoring", "console"])
+@pytest.mark.parametrize("module_name", ["fields", "scoring", "console", "provenance"])
 def test_the_scorer_itself_stays_unaware_of_coverage(module_name):
     """Neither the scorer nor the modules it was split into may learn coverage.
 
@@ -181,12 +276,13 @@ def test_the_scorer_itself_stays_unaware_of_coverage(module_name):
     If a future change teaches the scorer about coverage, the fix becomes
     relocatable-away again -- which is how it was lost the first time.
 
-    All three modules of the split are checked, not just ``scoring``. Asserting
+    All four non-scoper modules are checked, not just ``scoring``. Asserting
     only against ``scoring.py`` would let the next change satisfy this test by
     putting coverage logic in ``fields.py`` (which already reads a *mention's
-    own* ``provenance.chunk_id``, so it is the natural place to reach for) or in
-    ``console.py``, and ``scoring`` re-exports from both -- so the scorer's own
-    callers would pick it up and the guard would read green.
+    own* ``provenance.chunk_id``, so it is the natural place to reach for), in
+    ``console.py`` or in ``provenance.py`` -- and ``scoring`` re-exports from
+    all three, so the scorer's own callers would pick it up and the guard would
+    read green.
     """
     import importlib
 
@@ -200,8 +296,8 @@ def test_the_scorer_itself_stays_unaware_of_coverage(module_name):
 def test_the_split_modules_are_all_covered_by_the_coverage_guard():
     """Every module in ``benchmark/`` is either guarded above or is the scoper.
 
-    The guard is parametrized by hand, so a fifth module added to the package
-    would silently acquire an exemption. ``reports`` is the one module that is
+    The guard is parametrized by hand, so a module added to the package would
+    silently acquire an exemption. ``reports`` is the one module that is
     *supposed* to know about coverage -- it owns the scoping -- so it is the
     only permitted absence.
     """
@@ -210,7 +306,7 @@ def test_the_split_modules_are_all_covered_by_the_coverage_guard():
     import catalyst_data_sdk.benchmark as pkg
 
     found = {path.stem for path in Path(pkg.__file__).parent.glob("*.py") if path.stem != "__init__"}
-    assert found == {"fields", "scoring", "console", "reports"}, found
+    assert found == {"fields", "scoring", "console", "reports", "provenance"}, found
 
 
 def test_the_pre_split_import_path_still_resolves_every_name():
@@ -223,23 +319,29 @@ def test_the_pre_split_import_path_still_resolves_every_name():
     them. ``is`` rather than ``hasattr``: a re-export that became a copy would
     pass a name check and then diverge.
     """
-    from catalyst_data_sdk.benchmark import console, fields, scoring
+    from catalyst_data_sdk.benchmark import console, fields, provenance, scoring
 
-    for name in fields.__all__:
-        assert getattr(scoring, name) is getattr(fields, name), name
-    for name in console.__all__:
-        assert getattr(scoring, name) is getattr(console, name), name
+    for module in (fields, console, provenance):
+        for name in module.__all__:
+            assert getattr(scoring, name) is getattr(module, name), name
 
     defined_here = (
         "compute_model_scores",
         "score_mentions",
         "score_per_chunk",
         "score_propositions",
-        "score_provenance",
         "validate_ground_truth",
     )
     for name in defined_here:
         assert getattr(scoring, name).__module__ == "catalyst_data_sdk.benchmark.scoring", name
 
-    assert len(set(fields.__all__) | set(console.__all__) | set(defined_here)) == 15
+    # ``score_provenance`` is reached through ``scoring`` but is no longer
+    # defined there: it is a unary audit of one extraction, with no ground truth
+    # in its signature, so it does not belong among functions over
+    # (gold, prediction). The shim's import must keep working regardless.
+    assert provenance.__all__ == ["score_provenance"]
+    assert scoring.score_provenance.__module__ == "catalyst_data_sdk.benchmark.provenance"
+
+    exported = set(fields.__all__) | set(console.__all__) | set(provenance.__all__) | set(defined_here)
+    assert len(exported) == 15, sorted(exported)
     assert score_mentions.__module__ == "catalyst_data_sdk.benchmark.scoring"

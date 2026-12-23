@@ -4,20 +4,34 @@ Standalone module with no Dagster dependencies. Used by the benchmark tests to
 compare model extraction output against ground truth. Relocated verbatim from
 ``catalyst-data/tests/shared/extraction_scoring.py``, then split: the wire-shape
 accessors and F1 arithmetic went to :mod:`~catalyst_data_sdk.benchmark.fields`,
-the terminal output to :mod:`~catalyst_data_sdk.benchmark.console`. The
-TypeScript port in ``image-compare/core/extraction_scoring.ts`` tracks this
-module and is held to 4-decimal parity by
-``tests/benchmark/test_scoring_parity.py``.
+the terminal output to :mod:`~catalyst_data_sdk.benchmark.console`, and the
+provenance-completeness audit to
+:mod:`~catalyst_data_sdk.benchmark.provenance`.
 
-**This is a pure function over (gold, prediction) and must stay one.** It does
-NOT know which chunks a model actually covered: restricting the gold to a
+**Every function here is a function over (gold, prediction), and that is the
+entry condition.** ``score_provenance`` moved out because it is not one: it
+takes a single extraction and counts how many provenance fields that extraction
+populated, with no ground truth anywhere in its signature. A unary audit sitting
+among the F1 metrics read as though provenance completeness were an extraction
+quality score; it is not, and a model can populate every provenance field on
+entirely wrong entities.
+
+**This is also a pure function over (gold, prediction) and must stay one.** It
+does NOT know which chunks a model actually covered: restricting the gold to a
 partial run's chunks is a *reporting* concern and lives in
 :mod:`catalyst_data_sdk.benchmark.reports`. That separation is deliberate --
 the scoping fix was lost once already by relocating this file, and keeping it
 out of here means the next relocation cannot lose it again.
 ``test_the_scorer_itself_stays_unaware_of_coverage`` asserts it against the AST
-of ``scoring``, ``fields`` and ``console`` alike, so the rule cannot now be
-satisfied by moving coverage logic one module sideways.
+of ``scoring``, ``fields``, ``console`` and ``provenance`` alike, so the rule
+cannot now be satisfied by moving coverage logic one module sideways.
+
+The TypeScript port in ``image-compare/core/extraction_scoring.ts`` is a
+*sibling implementation*, not a specification. ``tests/benchmark/
+test_scoring_parity.py`` asserts this module against expectations derived from
+the definitions of precision / recall / F1, and compares against the TypeScript
+only as an opt-in, non-gating drift diagnostic -- see that file for the one
+divergence currently expected.
 
 Usage:
     from catalyst_data_sdk.benchmark.scoring import score_mentions
@@ -28,12 +42,14 @@ Usage:
 
 from __future__ import annotations
 
-# Both imports below are re-exports as well as uses: the pre-split path
-# ``benchmark.scoring`` must keep resolving all 15 of its original names for the
-# deprecation shim at ``catalyst-data/tests/shared/extraction_scoring.py`` and,
-# through it, ``media_ingest.assets.training``. The ``fields`` names are also
-# genuinely called below; the ``console`` ones are pure back-compat and go away
-# with the shim in 0.3.0. New call sites should import from the canonical home.
+# All three imports below are re-exports as well as (in one case) uses: the
+# pre-split path ``benchmark.scoring`` must keep resolving all 15 of its
+# original names for the deprecation shim at
+# ``catalyst-data/tests/shared/extraction_scoring.py`` and, through it,
+# ``tests/shared/report.py`` and ``media_ingest.assets.training``. The
+# ``fields`` names are also genuinely called below; the ``console`` and
+# ``provenance`` ones are pure back-compat and go away with the shim in 0.3.0.
+# New call sites should import from the canonical home.
 from catalyst_data_sdk.benchmark.console import (  # noqa: F401  (re-export)
     print_benchmark_report,
     print_comparison_table,
@@ -47,91 +63,9 @@ from catalyst_data_sdk.benchmark.fields import (  # noqa: F401  (also re-export)
     _mention_type,
     _normalize,
 )
-
-
-def score_provenance(mentions: list[dict], assertions: list[dict]) -> dict:
-    """Score provenance chain completeness for a model's extraction output.
-
-    Measures how many of the provenance fields are actually populated.
-    Returns per-field coverage rates (0.0-1.0) and an overall completeness score.
-    """
-    if not mentions and not assertions:
-        return {
-            "overall": 0.0,
-            "mention_count": 0,
-            "assertion_count": 0,
-            "mention_has_provenance": 0.0,
-            "has_document_id": 0.0,
-            "has_chunk_id": 0.0,
-            "has_span": 0.0,
-            "has_extraction_model": 0.0,
-            "has_code_location": 0.0,
-            "assertion_has_provenance": 0.0,
-            "assertion_linked_subject": 0.0,
-            "assertion_linked_object": 0.0,
-        }
-
-    # Mention provenance fields
-    m_total = len(mentions)
-    m_has_prov = 0
-    m_has_doc = 0
-    m_has_chunk = 0
-    m_has_span = 0
-    m_has_model = 0
-    m_has_loc = 0
-
-    for m in mentions:
-        prov = m.get("provenance") or {}
-        if isinstance(prov, dict) and prov:
-            m_has_prov += 1
-            if prov.get("source_document_id"):
-                m_has_doc += 1
-            if prov.get("chunk_id"):
-                m_has_chunk += 1
-            if prov.get("span_start") is not None and prov.get("span_end") is not None:
-                m_has_span += 1
-            if prov.get("extraction_model"):
-                m_has_model += 1
-            if prov.get("code_location"):
-                m_has_loc += 1
-
-    # Assertion provenance + linkage
-    a_total = len(assertions)
-    a_has_prov = 0
-    a_linked_subj = 0
-    a_linked_obj = 0
-
-    for a in assertions:
-        prov = a.get("provenance") or {}
-        if isinstance(prov, dict) and prov:
-            a_has_prov += 1
-        if a.get("subject_mention_id"):
-            a_linked_subj += 1
-        if a.get("object_mention_id"):
-            a_linked_obj += 1
-
-    def _rate(n: int, total: int) -> float:
-        return round(n / total, 4) if total else 0.0
-
-    fields = {
-        "mention_count": m_total,
-        "assertion_count": a_total,
-        "mention_has_provenance": _rate(m_has_prov, m_total),
-        "has_document_id": _rate(m_has_doc, m_total),
-        "has_chunk_id": _rate(m_has_chunk, m_total),
-        "has_span": _rate(m_has_span, m_total),
-        "has_extraction_model": _rate(m_has_model, m_total),
-        "has_code_location": _rate(m_has_loc, m_total),
-        "assertion_has_provenance": _rate(a_has_prov, a_total),
-        "assertion_linked_subject": _rate(a_linked_subj, a_total),
-        "assertion_linked_object": _rate(a_linked_obj, a_total),
-    }
-
-    # Overall = average of all rates
-    rates = [v for k, v in fields.items() if k not in ("mention_count", "assertion_count")]
-    fields["overall"] = round(sum(rates) / len(rates), 4) if rates else 0.0
-
-    return fields
+from catalyst_data_sdk.benchmark.provenance import (  # noqa: F401  (re-export)
+    score_provenance,
+)
 
 
 def validate_ground_truth(ground_truth: list[dict], source_text: str) -> list[str]:

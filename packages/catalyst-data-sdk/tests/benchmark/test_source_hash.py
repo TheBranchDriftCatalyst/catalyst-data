@@ -1,18 +1,30 @@
 """The ``source_hash`` byte format is frozen against silent drift.
 
-Every expected digest below is a 64-hex literal produced by **running the
-TypeScript implementation**: ``sourceHash()`` was extracted verbatim from
+**These literals are frozen for data compatibility, not for TypeScript
+parity.** That distinction decides what happens when the two implementations
+disagree. Everywhere else in ``benchmark/`` the TypeScript in
+``image-compare/`` is a sibling implementation with no authority -- where it is
+wrong, the Python is right and the divergence is recorded (see
+``test_scoring_parity.py``). Here the authority is not the TypeScript either:
+it is **the approved goldens already on disk**, which are keyed by this digest.
+Change the separators and every reviewed golden is orphaned -- the review UI
+reports "no golden approved", a fully reviewed corpus reads as unreviewed, and
+someone re-approves a different one. Nothing raises. So these bytes do not get
+"fixed"; they are what the stored data already says they are.
+
+How the literals were obtained is a separate question from why they are
+binding. Each is a 64-hex literal produced by **running the TypeScript
+implementation**: ``sourceHash()`` was extracted verbatim from
 ``image-compare/core/extraction.ts`` (lines 71-85) into a thin ``node``/``tsx``
 harness and fed these exact cases. They are deliberately not derived from the
 Python implementation under test, which would make the assertions tautological,
-and not hand-computed.
+and not hand-computed. The TypeScript was the convenient independent oracle for
+*transcribing* a format both sides already agreed on; it is not the reason the
+format cannot move.
 
-What they pin, and why it matters: the separators are Python's ``json.dumps``
-*defaults* -- ``', '`` between items, ``': '`` after a key -- not the compact
-``separators=(",", ":")`` that capture-side descriptors elsewhere in this SDK
-use. Switching to the compact form changes every digest, and nothing raises:
-the review UI reports "no golden approved", a fully reviewed corpus reads as
-unreviewed, and someone re-approves a different one.
+What they pin: the separators are Python's ``json.dumps`` *defaults* -- ``', '``
+between items, ``': '`` after a key -- not the compact ``separators=(",", ":")``
+that capture-side descriptors elsewhere in this SDK use.
 """
 
 from __future__ import annotations

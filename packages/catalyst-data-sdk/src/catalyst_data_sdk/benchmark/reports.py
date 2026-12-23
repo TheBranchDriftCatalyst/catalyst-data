@@ -15,10 +15,15 @@ the (gold, prediction) comparison:
 2. **The source digest** (``sourceHash``), which binds a report to the exact
    corpus it scored. See :func:`source_hash` for why its byte format is frozen.
 
-Mirrors ``image-compare/core/extraction_scoring.ts`` ``scoreReport()`` and
-``image-compare/core/extraction.ts`` ``sourceHash()``. Parity to 4 decimal
-places is asserted in ``tests/benchmark/test_scoring_parity.py``; the digest
-bytes are pinned in ``tests/benchmark/test_source_hash.py``.
+Tracks ``image-compare/core/extraction_scoring.ts`` ``scoreReport()`` and
+``image-compare/core/extraction.ts`` ``sourceHash()``, but is not held to them:
+that TypeScript is a sibling implementation with its own bugs, and
+:func:`score_model` documents the one place this module deliberately differs
+(it scopes ``mention_type_accuracy``; the TypeScript does not).
+``tests/benchmark/test_scoring_parity.py`` asserts our own expectations and
+keeps the TypeScript comparison only as an opt-in drift diagnostic. The digest
+bytes in :func:`source_hash` are a different matter -- those are pinned exactly
+in ``tests/benchmark/test_source_hash.py`` because stored data depends on them.
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from catalyst_data_sdk.benchmark.scoring import compute_model_scores, score_mentions
+from catalyst_data_sdk.benchmark.scoring import compute_model_scores
 
 __all__ = [
     "chunk_id_of",
@@ -129,35 +134,47 @@ def score_model(
 ) -> dict[str, Any]:
     """Score one model, with the gold narrowed to the chunks it covered.
 
-    Note which metrics the narrowing applies to, because the TypeScript is
-    asymmetric here and this mirrors it exactly:
+    Note which metrics the narrowing applies to:
 
-    * precision / recall / F1 (mention and proposition, strict and relaxed) are
-      computed against the **scoped** gold -- the partial-run fix.
-    * ``mention_type_accuracy`` is computed against the **full** gold.
-      ``extraction_scoring.ts`` builds its ``types`` map from ``gold.mentions``
-      at line 56, outside the per-model loop that scopes at line 63, so a
-      predicted entity whose text only appears in an uncovered chunk still
-      counts toward type accuracy.
+    * precision / recall / F1 (mention and proposition, strict and relaxed) and
+      ``mention_type_accuracy`` are all computed against the **scoped** gold.
+      Every metric that reads the gold is scoped, with no exceptions -- see
+      below for the one that used to be.
     * ``mention_span_accuracy`` / ``hallucination_rate`` use the full chunk
       corpus; they compare a prediction to its own source text and never touch
-      the gold.
+      the gold, so there is no gold for coverage to narrow.
+
+    **Deliberate divergence from the TypeScript.**
+    ``extraction_scoring.ts`` builds its ``types`` map from ``gold.mentions`` at
+    line 56 -- *outside* the per-model loop that scopes coverage at line 63. So
+    in that implementation the partial-run fix reaches precision / recall / F1
+    but not type accuracy: a predicted entity whose text appears only in a chunk
+    the model never saw is still looked up in the full gold, counted into the
+    denominator, and judged right or wrong on evidence from a chunk that was
+    never processed. That is the same "an infrastructure failure reads as a bad
+    model" defect the scoping fix exists to remove, left applied to three
+    metrics out of four.
+
+    This module previously mirrored that asymmetry to hold exact dict equality
+    with the TypeScript. It no longer does. The TypeScript is a sibling
+    implementation, not a specification; where it is wrong the Python is right
+    and the divergence is recorded in
+    ``tests/benchmark/test_scoring_parity.py`` rather than reproduced here.
     """
     fixture = model.get("fixture") or model
     covered = covered_chunk_ids(model)
     scoped = scope_gold(gold, covered)
     chunk_texts = {str(chunk["id"]): chunk["text"] for chunk in chunks or []}
 
+    # ``compute_model_scores`` derives ``mention_type_accuracy`` from the gold it
+    # is handed, so passing the scoped gold scopes type accuracy too. There is
+    # no override after this call any more -- that override WAS the asymmetry.
     scores = compute_model_scores(
         fixture,
         scoped["mentions"],
         scoped["assertions"],
         chunk_texts=chunk_texts or None,
     )
-
-    # Type accuracy against the FULL gold -- see the docstring.
-    full = score_mentions(fixture.get("mentions", []), list(gold.get("mentions") or []))
-    scores["mention_type_accuracy"] = round(full["type_accuracy"], 4)
 
     if not _supports_relationships(model):
         for key in list(scores):
@@ -199,8 +216,11 @@ def source_hash(run: str, chunks: Iterable[Mapping[str, Any]]) -> str:
     review UI would report "no golden approved", a fully reviewed corpus would
     read as unreviewed, and someone would re-approve a different one. Nothing
     would raise. ``tests/benchmark/test_source_hash.py`` pins exact 64-hex
-    literals, computed from the TypeScript implementation, so this cannot drift
-    quietly.
+    literals, so this cannot drift quietly. Note what makes them binding: not
+    agreement with the TypeScript (which has no authority elsewhere in this
+    package) but the approved goldens already stored on disk under these
+    digests. The TypeScript was only the independent oracle used to transcribe
+    them.
 
     Chunks are hashed in the order given; ``"id"`` precedes ``"text"``, which is
     also what ``sort_keys=True`` produced in the original Python.

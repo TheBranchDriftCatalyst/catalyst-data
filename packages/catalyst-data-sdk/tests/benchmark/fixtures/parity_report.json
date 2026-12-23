@@ -287,6 +287,31 @@
         }
       ],
       "assertions": []
+    },
+    {
+      "name": "uncovered-type-leak",
+      "stats": {
+        "duration_s": 2,
+        "chunk_count": 1
+      },
+      "chunkIds": [
+        "c1"
+      ],
+      "mentions": [
+        {
+          "chunkId": "c1",
+          "text": "Ada Lovelace",
+          "type": "PERSON",
+          "span_start": 0,
+          "span_end": 12
+        },
+        {
+          "chunkId": "c1",
+          "text": "Bletchley Park",
+          "type": "GPE"
+        }
+      ],
+      "assertions": []
     }
   ]
 }
