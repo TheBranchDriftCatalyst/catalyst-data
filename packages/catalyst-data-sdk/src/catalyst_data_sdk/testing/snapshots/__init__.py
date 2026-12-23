@@ -1,0 +1,1 @@
+"""Snapshots interfaces and implementations."""

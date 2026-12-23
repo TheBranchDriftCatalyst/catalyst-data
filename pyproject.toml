@@ -33,6 +33,12 @@ dependencies = [
     "open-leaks",
     "knowledge-graph",
     "congress-wtf",
+    # Relocated out of the portfoliarr application repo (see
+    # packages/catalyst-data-sdk/README.md). Not a Dagster code location -- it is
+    # here so the root venv can import catalyst_data_sdk the same way it imports
+    # every other packages/* member, which is what the `packages/*` glob below
+    # already decided by matching the directory.
+    "catalyst-data-sdk",
 ]
 
 [project.optional-dependencies]
@@ -111,6 +117,7 @@ knowledge-graph = { workspace = true }
 # here -- the Dagster dev loop has no use for it, and leaving it out keeps the
 # surface this file touches to the one package that defines a code location.
 congress-wtf = { path = "packages/govos/packages/congress-wtf", editable = true }
+catalyst-data-sdk = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages/congress-data/tests", "packages/media-ingest/tests", "packages/open-leaks/tests"]

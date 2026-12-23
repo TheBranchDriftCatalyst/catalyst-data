@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "catalyst-data-sdk"
+version = "0.1.1"
+description = "Thin typed contracts for scoped, immutable local data assets"
+readme = "README.md"
+license = { text = "Proprietary" }
+requires-python = ">=3.12"
+authors = [{ name = "DJ Daniels", email = "djdanielsh@gmail.com" }]
+keywords = [
+    "data-contracts",
+    "provenance",
+    "snapshot-testing",
+    "data-catalog",
+    "pydantic",
+    "dagster",
+]
+classifiers = [
+    "Private :: Do Not Upload",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+dependencies = [
+    "beautifulsoup4>=4.13,<5",
+    "pydantic>=2.12,<3",
+]
+
+[project.optional-dependencies]
+http = ["httpx>=0.28,<1"]
+dagster = ["dagster>=1.13.31,<1.14"]
+
+[project.urls]
+Homepage = "https://github.com/TheBranchDriftCatalyst/catalyst-data-sdk"
+Repository = "https://github.com/TheBranchDriftCatalyst/catalyst-data-sdk"
+Documentation = "https://github.com/TheBranchDriftCatalyst/catalyst-data-sdk/blob/main/ARCHITECTURE.md"
+Issues = "https://github.com/TheBranchDriftCatalyst/catalyst-data-sdk/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/catalyst_data_sdk"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/",
+    "tests/",
+    "README.md",
+    "ARCHITECTURE.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "provider_pipeline(provider): replay retained input variants through their pipeline",
+    "provider_capture: permits configured provider credentials only with explicit live capture flags",
+]

@@ -56,6 +56,7 @@ jobs:
           pip install -e packages/media-ingest
           pip install -e packages/open-leaks
           pip install -e packages/knowledge-graph
+          pip install -e packages/catalyst-data-sdk
           pip install pytest pytest-cov
       - run: >-
           pytest --tb=short
