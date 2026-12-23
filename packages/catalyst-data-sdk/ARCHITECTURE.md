@@ -70,7 +70,8 @@ capture/     store, identity, digest, bounds, scrub, paths, atomic, preview,
              transforms, config   -- imports nothing from testing/benchmark/viewer
 testing/     receipts, baselines, compatibility, suite, prompts, assertions,
              case_identity, observer
-benchmark/   empty; the landing zone for the benchmarking harness
+benchmark/   scoring, provenance, reports, console, fields -- the extraction
+             scorer and its chunk-scoped reporting; imports capture/, never testing/
 viewer/      the snapshot review UI, usable by testing/ and benchmark/ alike
 ```
 
