@@ -40,8 +40,12 @@ def test_source_contract_import_is_independent_of_provider_import_order():
     import sys
 
     subprocess.run(
-        [sys.executable, '-c',
-         'from catalyst_data_sdk.sources.models import CatalystDataSource, SourcePolicy; '
-         'from catalyst_data_sdk.providers import DataProvider'],
-        check=True, capture_output=True,
+        [
+            sys.executable,
+            "-c",
+            "from catalyst_data_sdk.sources.models import CatalystDataSource, SourcePolicy; "
+            "from catalyst_data_sdk.providers import DataProvider",
+        ],
+        check=True,
+        capture_output=True,
     )

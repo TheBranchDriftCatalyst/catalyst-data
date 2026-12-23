@@ -78,7 +78,14 @@ class GraphTimeline:
             if key not in snapshot:
                 continue
             value = snapshot[key]
-            if type(value) is str and isinstance(rule, tuple) and value in rule or type(value) is bool and rule is bool or type(value) is int and rule is int:
+            # noqa keeps the three accepted value shapes as separate, readable branches.
+            # `ruff check --fix` otherwise collapses them (SIM114) into one 161-character
+            # boolean, in the one module this package exists to generalize.
+            if type(value) is str and isinstance(rule, tuple) and value in rule:  # noqa: SIM114
+                current[key] = value
+            elif type(value) is bool and rule is bool:  # noqa: SIM114
+                current[key] = value
+            elif type(value) is int and rule is int:
                 current[key] = value
             else:
                 raise ValueError("Invalid graph projection value")

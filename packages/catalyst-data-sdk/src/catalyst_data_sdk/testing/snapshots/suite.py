@@ -60,8 +60,7 @@ def compare_capture(
             warnings=int(bool(differences) and not failed),
             details=details,
             differences=tuple(
-                item.model_copy(update={"path": item.path[:200]}).model_dump()
-                for item in differences[:20]
+                item.model_copy(update={"path": item.path[:200]}).model_dump() for item in differences[:20]
             ),
             difference_count=len(differences),
             tested_at=datetime.now(UTC).isoformat(),
@@ -84,9 +83,7 @@ def compare_responses(
     for key in sorted(before.keys() | after.keys()):
         location = "/responses/" + key.replace("~", "~0").replace("/", "~1")
         if key not in before or key not in after:
-            differences.append(
-                Difference(path=location, kind="removed" if key not in after else "added")
-            )
+            differences.append(Difference(path=location, kind="removed" if key not in after else "added"))
         else:
             differences.extend(_response_diff(before[key], after[key], location, policy))
     return differences
@@ -103,15 +100,11 @@ def _response_diff(
     left_media = left.metadata.get("envelope", {}).get("media_type")
     right_media = right.metadata.get("envelope", {}).get("media_type")
     if left_media != right_media:
-        differences.append(
-            Difference(path=location + "/metadata/envelope/media_type", kind="value_changed")
-        )
+        differences.append(Difference(path=location + "/metadata/envelope/media_type", kind="value_changed"))
     media = right.metadata.get("media_type", right_media or "")
     if "json" in media or right.content.lstrip().startswith((b"{", b"[")):
         result = compare_json(left.content, right.content, policy)
-        differences.extend(
-            item.model_copy(update={"path": location + item.path}) for item in result.differences
-        )
+        differences.extend(item.model_copy(update={"path": location + item.path}) for item in result.differences)
     elif left.content != right.content:
         differences.append(Difference(path=location, kind="value_changed"))
     return differences
