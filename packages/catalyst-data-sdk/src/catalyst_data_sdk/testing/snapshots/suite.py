@@ -15,7 +15,7 @@ from catalyst_data_sdk.testing.suite import compare_capture as compare_capture
 
 warnings.warn(
     "catalyst_data_sdk.testing.snapshots.suite is deprecated; import from catalyst_data_sdk.testing.suite instead. "
-    "This shim is removed in 0.3.0.",
+    "This shim is removed in 0.4.0.",
     DeprecationWarning,
     stacklevel=2,
 )

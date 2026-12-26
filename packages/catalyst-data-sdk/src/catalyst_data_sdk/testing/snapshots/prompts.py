@@ -14,7 +14,7 @@ from catalyst_data_sdk.testing.prompts import snapshot_prompts as snapshot_promp
 
 warnings.warn(
     "catalyst_data_sdk.testing.snapshots.prompts is deprecated; import from catalyst_data_sdk.testing.prompts instead. "
-    "This shim is removed in 0.3.0.",
+    "This shim is removed in 0.4.0.",
     DeprecationWarning,
     stacklevel=2,
 )

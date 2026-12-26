@@ -20,7 +20,7 @@ from catalyst_data_sdk.testing.receipts import record_receipt as record_receipt
 
 warnings.warn(
     "catalyst_data_sdk.testing.snapshots.receipts is deprecated; import from catalyst_data_sdk.testing.receipts / catalyst_data_sdk.capture.digest instead. "
-    "This shim is removed in 0.3.0.",
+    "This shim is removed in 0.4.0.",
     DeprecationWarning,
     stacklevel=2,
 )

@@ -19,7 +19,7 @@ from catalyst_data_sdk.viewer.pipeline import stage_preview as stage_preview
 
 warnings.warn(
     "catalyst_data_sdk.testing.snapshots.viewer.pipeline is deprecated; import from catalyst_data_sdk.viewer.pipeline instead. "
-    "This shim is removed in 0.3.0.",
+    "This shim is removed in 0.4.0.",
     DeprecationWarning,
     stacklevel=2,
 )

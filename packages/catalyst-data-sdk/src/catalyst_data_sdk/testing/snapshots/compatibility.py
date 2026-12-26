@@ -16,7 +16,7 @@ from catalyst_data_sdk.testing.compatibility import compare_json as compare_json
 
 warnings.warn(
     "catalyst_data_sdk.testing.snapshots.compatibility is deprecated; import from catalyst_data_sdk.testing.compatibility instead. "
-    "This shim is removed in 0.3.0.",
+    "This shim is removed in 0.4.0.",
     DeprecationWarning,
     stacklevel=2,
 )

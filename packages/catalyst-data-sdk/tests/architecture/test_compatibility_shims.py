@@ -81,7 +81,12 @@ def test_old_path_warns_on_import(dotted):
     deprecations = [w for w in caught if issubclass(w.category, DeprecationWarning)]
     assert deprecations, f"{dotted} imported without a DeprecationWarning"
     assert dotted in str(deprecations[0].message)
-    assert "0.3.0" in str(deprecations[0].message), "the warning must name the removal version"
+    # 0.4.0, not 0.3.0: 0.3.0 SHIPPED with these shims still present
+    # (portfoliarr's live /catalog/snapshots route still imports the old
+    # paths), so a warning naming 0.3.0 asserted a removal that did not
+    # happen. The point of this assertion is that the warning names the
+    # real removal version -- so it has to move when that version does.
+    assert "0.4.0" in str(deprecations[0].message), "the warning must name the removal version"
 
 
 @pytest.mark.parametrize("dotted", UNMOVED)

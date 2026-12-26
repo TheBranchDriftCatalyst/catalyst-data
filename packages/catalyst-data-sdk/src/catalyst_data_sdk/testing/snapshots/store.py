@@ -17,7 +17,7 @@ from catalyst_data_sdk.capture.store import SnapshotStore as SnapshotStore
 
 warnings.warn(
     "catalyst_data_sdk.testing.snapshots.store is deprecated; import from catalyst_data_sdk.capture.store instead. "
-    "This shim is removed in 0.3.0.",
+    "This shim is removed in 0.4.0.",
     DeprecationWarning,
     stacklevel=2,
 )

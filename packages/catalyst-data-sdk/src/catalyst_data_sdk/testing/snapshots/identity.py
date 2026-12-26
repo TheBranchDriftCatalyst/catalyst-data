@@ -18,7 +18,7 @@ from catalyst_data_sdk.testing.case_identity import capture_case_id as capture_c
 
 warnings.warn(
     "catalyst_data_sdk.testing.snapshots.identity is deprecated; import from catalyst_data_sdk.capture.identity / catalyst_data_sdk.testing.case_identity instead. "
-    "This shim is removed in 0.3.0.",
+    "This shim is removed in 0.4.0.",
     DeprecationWarning,
     stacklevel=2,
 )

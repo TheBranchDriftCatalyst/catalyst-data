@@ -21,7 +21,7 @@ from catalyst_data_sdk.testing.observer import (
 
 warnings.warn(
     "catalyst_data_sdk.testing.snapshots.transforms is deprecated; import from catalyst_data_sdk.capture.transforms / catalyst_data_sdk.testing.observer instead. "
-    "This shim is removed in 0.3.0.",
+    "This shim is removed in 0.4.0.",
     DeprecationWarning,
     stacklevel=2,
 )
