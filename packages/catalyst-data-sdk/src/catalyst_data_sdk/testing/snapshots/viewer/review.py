@@ -5,7 +5,7 @@ Re-exports ``catalyst_data_sdk.viewer.review`` and
 `portfoliarr/src/portfoliarr/snapshot_review.py`, which imports
 ``write_private`` -- now a ``capture/`` primitive -- from this path.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

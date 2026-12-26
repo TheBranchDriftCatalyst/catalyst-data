@@ -4,7 +4,7 @@ Re-exports nothing itself; its submodules are the shims. Kept because live host 
 `portfoliarr`, `research-desk` and `research-tools` all import
 ``catalyst_data_sdk.testing.snapshots.*`` from the published 0.2.0 wheel.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

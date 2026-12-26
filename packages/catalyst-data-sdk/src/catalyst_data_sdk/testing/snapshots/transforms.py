@@ -5,7 +5,7 @@ Re-exports ``catalyst_data_sdk.capture.transforms`` and
 `research-desk/research-tools/research_tools/pipelines.py` imports
 ``PipelineSnapshotObserver`` and ``read_transform`` from this one module.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

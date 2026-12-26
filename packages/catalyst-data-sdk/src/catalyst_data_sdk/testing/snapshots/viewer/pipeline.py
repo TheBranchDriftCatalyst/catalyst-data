@@ -4,7 +4,7 @@ Re-exports ``catalyst_data_sdk.viewer.pipeline``. Kept because live host code im
 the viewer's own transformation-chain rendering, reachable from both mounted
 host routes.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

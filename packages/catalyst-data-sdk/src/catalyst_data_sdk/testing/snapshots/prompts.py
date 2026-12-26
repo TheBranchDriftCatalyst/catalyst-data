@@ -3,7 +3,7 @@
 Re-exports ``catalyst_data_sdk.testing.prompts``. Kept because live host code imports this path -- notably
 the SDK's own prompt contract tests.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

@@ -5,7 +5,7 @@ Re-exports ``catalyst_data_sdk.capture.store``. Kept because live host code impo
 `portfoliarr/src/portfoliarr/snapshot_review.py` and
 `research-desk/research_desk/snapshots.py`.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@ Re-exports nothing itself; its submodules are the shims. Kept because live host 
 `portfoliarr/src/portfoliarr/web/snapshots.py` serves a mounted route from
 ``viewer.browser.render_browser``.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

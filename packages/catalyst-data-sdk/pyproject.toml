@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "catalyst-data-sdk"
-version = "0.2.0"
+version = "0.3.0"
 description = "Thin typed contracts for scoped, immutable local data assets"
 readme = "README.md"
 license = { text = "Proprietary" }

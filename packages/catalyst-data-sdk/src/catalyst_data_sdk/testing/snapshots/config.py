@@ -3,7 +3,7 @@
 Re-exports ``catalyst_data_sdk.capture.config``. Kept because live host code imports this path -- notably
 `portfoliarr/src/portfoliarr/config.py`.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

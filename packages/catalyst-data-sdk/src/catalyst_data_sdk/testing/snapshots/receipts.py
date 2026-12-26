@@ -6,7 +6,7 @@ Re-exports ``catalyst_data_sdk.testing.receipts`` and
 `portfoliarr/src/portfoliarr/dagster_provider_checks.py` and
 `research-desk/research_desk/replay.py`.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

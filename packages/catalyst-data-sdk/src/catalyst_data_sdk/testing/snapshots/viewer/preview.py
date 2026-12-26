@@ -5,7 +5,7 @@ Re-exports ``catalyst_data_sdk.capture.preview``. Kept because live host code im
 `research-desk/research_desk/snapshots.py`, both of which import
 ``response_format`` to set a Content-Type on a mounted raw-bytes route.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

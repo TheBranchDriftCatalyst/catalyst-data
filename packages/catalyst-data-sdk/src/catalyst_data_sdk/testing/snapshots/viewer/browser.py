@@ -4,7 +4,7 @@ Re-exports ``catalyst_data_sdk.viewer.browser``. Kept because live host code imp
 `portfoliarr/src/portfoliarr/web/snapshots.py` -- a **mounted** route -- and
 `research-desk/research_desk/snapshots.py`.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations

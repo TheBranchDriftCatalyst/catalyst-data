@@ -5,7 +5,7 @@ Re-exports ``catalyst_data_sdk.capture.identity`` and
 `research-desk/research_desk/compatibility.py` imports both
 ``capture_case_id`` and ``response_key`` from this one module.
 
-Removal target: 0.3.0.
+Removal target: 0.4.0.
 """
 
 from __future__ import annotations
