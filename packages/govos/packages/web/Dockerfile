@@ -3,7 +3,7 @@
 #
 # Build context is the REPO ROOT, matching the two Python images.
 #   docker build -f packages/web/Dockerfile .
-FROM node:24-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 
 # WORKDIR is /app/packages/web, not /app. ADR-0015 §1 puts module UI at
 # packages/<pkg>/web, OUTSIDE this package, and the Vite alias resolves
