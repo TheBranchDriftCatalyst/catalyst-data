@@ -46,3 +46,26 @@ sync_base.jsonl
 # contributors to accidentally commit upstream issue databases.
 # The JSONL files (issues.jsonl, interactions.jsonl) and config files
 # are tracked by git by default since no pattern above ignores them.
+.env
+bd.sock.startlock
+export-state/
+export-state.json
+last_pull
+dolt/
+proxieddb/
+ephemeral.sqlite3
+ephemeral.sqlite3-journal
+ephemeral.sqlite3-wal
+ephemeral.sqlite3-shm
+dolt-server.pid
+dolt-server.log
+dolt-server.lock
+dolt-server.port
+dolt-server.activity
+daemon.*
+*.lock
+*.gate.lock*
+*.corrupt.backup/
+.beads-credential-key
+proxied_server_client_info.json
+push-state.json

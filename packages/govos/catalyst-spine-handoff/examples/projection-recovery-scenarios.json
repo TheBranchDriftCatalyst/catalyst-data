@@ -1,0 +1,75 @@
+{
+  "example_only": true,
+  "dataset_id": "demo",
+  "purpose": "Executable acceptance scenarios for the future implementation, not executed application test results.",
+  "scenarios": [
+    {
+      "name": "graph_outage",
+      "steps": [
+        "Stop Neo4j",
+        "Commit synthetic service-start command in PostgreSQL",
+        "Read successful command receipt and pending graph status",
+        "Restart Neo4j",
+        "Run projector"
+      ],
+      "expected": [
+        "Same command is not rerun to create occupancy",
+        "Projected graph catches up",
+        "One canonical domain change"
+      ]
+    },
+    {
+      "name": "acknowledgment_gap",
+      "steps": [
+        "Commit complete Neo4j snapshot at revision 13",
+        "Crash before recording PG operational acknowledgment",
+        "Retry projector"
+      ],
+      "expected": [
+        "Graph state recognized by epoch/revision/digest",
+        "No duplicate business event",
+        "Operational ack safely catches up"
+      ]
+    },
+    {
+      "name": "stale_worker",
+      "steps": [
+        "Export PG snapshot 12",
+        "Apply graph snapshot 13",
+        "Try applying snapshot 12"
+      ],
+      "expected": [
+        "Graph remains at revision 13",
+        "No institutional state is reverse-synchronized"
+      ]
+    },
+    {
+      "name": "full_rebuild",
+      "steps": [
+        "Persist canonical demo data and publication explanations in PG",
+        "Record normalized graph digest",
+        "Discard only derived Neo4j contents",
+        "Rebuild from current PG snapshot"
+      ],
+      "expected": [
+        "Identical semantic graph digest",
+        "Canonical IDs and evidence retained",
+        "No model/source calls",
+        "No duplicate PG domain events"
+      ]
+    },
+    {
+      "name": "same_revision_repair",
+      "steps": [
+        "Keep authoritative PG revision fixed",
+        "Run an explicit graph-only repair",
+        "Read graph during the repair"
+      ],
+      "expected": [
+        "Publication serial changes",
+        "Readers discard/retry if bracketed marker changes",
+        "No new institutional revision"
+      ]
+    }
+  ]
+}

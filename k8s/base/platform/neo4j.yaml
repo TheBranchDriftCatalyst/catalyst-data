@@ -23,6 +23,19 @@ metadata:
     app.kubernetes.io/part-of: catalyst-data
 spec:
   replicas: 1
+  # ───────────────────────────────────────────────────────────────────────────
+  # Recreate, NOT the default RollingUpdate. This is a correctness requirement,
+  # not a preference.
+  # ───────────────────────────────────────────────────────────────────────────
+  # neo4j-data is a ReadWriteOnce PVC and Neo4j takes an exclusive lock on
+  # /data/databases/store_lock. Under RollingUpdate the new pod is started
+  # BEFORE the old one is terminated, so it finds the lock held and crashloops
+  # with "Lock file has been locked by another process" — while the old pod is
+  # never reaped, because the Deployment is waiting for a new pod that can never
+  # become Ready. That is a permanent deadlock requiring a manual pod delete,
+  # and it is invisible until something changes the pod template.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: neo4j
@@ -31,6 +44,52 @@ spec:
       labels:
         app: neo4j
     spec:
+      # ───────────────────────────────────────────────────────────────────────
+      # n10s (Neosemantics) is fetched HERE, not by NEO4J_PLUGINS.
+      # ───────────────────────────────────────────────────────────────────────
+      # The version is pinned rather than resolved through versions.json: every
+      # 5.26.x entry in that manifest maps to the same n10s 5.26.0 jar, so the
+      # lookup bought nothing and cost a hard dependency on egress during
+      # container startup.
+      #
+      # Why an initContainer at all: if this download fails, the pod does not
+      # start, which is the whole point. The entrypoint's own fetch failure is
+      # only a warning, so Neo4j came up healthy and answered queries while
+      # silently missing every n10s.* procedure.
+      #
+      # Same image as the main container on purpose — it is already pulled, and
+      # it carries both wget and a CA bundle (the image has no curl).
+      initContainers:
+        - name: fetch-n10s
+          image: neo4j:5-community
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -euo pipefail
+              jar=/plugins/neosemantics-5.26.0.jar
+              url=https://github.com/neo4j-labs/neosemantics/releases/download/5.26.0/neosemantics-5.26.0.jar
+              if [ -s "$jar" ]; then
+                echo "n10s jar already present."
+                exit 0
+              fi
+              for attempt in 1 2 3 4 5; do
+                echo "Fetching n10s 5.26.0 (attempt ${attempt})..."
+                # Download to a temp name and rename, so an interrupted transfer
+                # never leaves a truncated jar that Neo4j would try to load.
+                if wget -q --timeout=60 -O "${jar}.part" "$url"; then
+                  mv "${jar}.part" "$jar"
+                  echo "n10s jar fetched."
+                  exit 0
+                fi
+                rm -f "${jar}.part"
+                sleep 5
+              done
+              echo "ERROR: could not fetch the n10s jar after 5 attempts." >&2
+              exit 1
+          volumeMounts:
+            - name: plugins
+              mountPath: /plugins
       containers:
         - name: neo4j
           image: neo4j:5-community
@@ -42,8 +101,18 @@ spec:
           env:
             - name: NEO4J_AUTH
               value: neo4j/neo4j-homelab
+            # apoc ONLY. apoc ships inside the image at
+            # /var/lib/neo4j/labs/apoc-*-core.jar, so the entrypoint installs it
+            # with no network. n10s does NOT ship in the image: NEO4J_PLUGINS
+            # makes the entrypoint fetch versions.json from neo4j-labs.github.io
+            # AT CONTAINER START, and when that fetch fails it logs a warning and
+            # *** STARTS NEO4J ANYWAY, WITHOUT THE PLUGIN ***. That silent
+            # degradation is why neo4j-n10s-init crashlooped forever ("no
+            # procedure with the name n10s.graphconfig.init") and why the Job was
+            # disabled in k8s/base/kustomization.yaml. n10s is now provisioned by
+            # the initContainer above, pinned and fail-loud. DO NOT re-add it here.
             - name: NEO4J_PLUGINS
-              value: '["apoc", "n10s"]'
+              value: '["apoc"]'
             # n10s (Neosemantics) is the RDF-star bridge — lets us export
             # the assertion graph as Turtle-star for geo-KG interop
             # (GeoSPARQL, KnowWhereGraph) without dual-writing.
@@ -62,6 +131,10 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            # The entrypoint also copies the bundled apoc jar in here at startup,
+            # which still works: this is a writable emptyDir, not a read-only mount.
+            - name: plugins
+              mountPath: /var/lib/neo4j/plugins
           resources:
             requests:
               cpu: 250m
@@ -85,6 +158,11 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: neo4j-data
+        # Deliberately ephemeral: the jar is re-fetched on every pod start. It is
+        # ~10 MB and the initContainer gates startup on it, so a cold start is
+        # either correct or loudly broken — never silently plugin-less.
+        - name: plugins
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

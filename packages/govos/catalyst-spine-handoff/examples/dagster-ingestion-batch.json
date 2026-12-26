@@ -1,0 +1,51 @@
+{
+  "example_only": true,
+  "schema_version": "1.0",
+  "batch_id": "urn:catalyst:demo:batch:confirmation-v1",
+  "dataset_id": "demo",
+  "dataset_epoch": "00000000-0000-4000-8000-000000000001",
+  "source_system_id": "synthetic.fixture",
+  "source_binding_id": "urn:catalyst:demo:binding:nomination-fixture",
+  "binding_version": 1,
+  "asset_binding_id": "urn:catalyst:demo:asset-binding:nomination-fixture",
+  "asset_key_segments": [
+    "synthetic",
+    "nomination_snapshots"
+  ],
+  "partition_key": "confirmation-001",
+  "external_run_id": "demo-attempt-1",
+  "input_configuration_revision": 3,
+  "input_spine_revision": 12,
+  "source_snapshot_ids": [
+    "urn:catalyst:demo:evidence:confirmation-001:v1"
+  ],
+  "completeness": {
+    "scope": "single_source_record",
+    "status": "complete",
+    "pages_received": 1,
+    "expected_pages": 1
+  },
+  "extractor_or_interpretation_version": "fixture-extractor-v1",
+  "submitted_at": "2026-01-07T18:02:00Z",
+  "proposed_action": {
+    "action_kind": "SENATE_CONFIRMED",
+    "case_id": "urn:catalyst:demo:nomination:001",
+    "item_ids": [
+      "urn:catalyst:demo:nomination:001:item:01"
+    ],
+    "occurred_on": "2026-01-07",
+    "evidence_ids": [
+      "urn:catalyst:demo:evidence:confirmation-001:v1"
+    ]
+  },
+  "external_artifact_refs": [
+    "fixtures/confirmation-record.json"
+  ],
+  "expected": {
+    "accepted_action_count": 1,
+    "creates_occupancy": false,
+    "graph_visibility_independent": true,
+    "retry_with_changed_run_id_reuses_batch_identity": true
+  },
+  "note": "Fixture annotations are not API fields. The implementation computes payload_hash over a canonical semantic payload excluding attempt-only external_run_id/submitted_at; preserves attempt metadata separately. A changed semantic payload under this batch ID is a conflict."
+}

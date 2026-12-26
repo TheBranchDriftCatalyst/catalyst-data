@@ -1,0 +1,35 @@
+[project]
+name = "congress-wtf"
+version = "0.1.0"
+description = "Legislative source acquisition — Dagster ingestion triggers and the stone layer"
+requires-python = ">=3.13"
+dependencies = [
+    "dagster>=1.9",
+    "dagster-webserver>=1.9",
+    "httpx>=0.28",
+    "pydantic>=2.10",
+    "structlog>=24.4",
+    "zstandard>=0.23",        # stone compression — cas/sha256/.../<hex>.zst
+    # ADDED at scaffold completion: `[project.scripts] wtf` points at
+    # congress_wtf.cli:app, which imports typer. The dependency was missing, so
+    # `uv sync --package congress-wtf` installed a console script that raised
+    # ModuleNotFoundError on first invocation. Found by running `wtf stone-stat`.
+    "typer>=0.15",
+]
+
+# v0 is STONE CAPTURE ONLY (ADR-0013 §2). Deliberately absent:
+#   - boto3/minio  : the local filesystem ArtifactStore is the v0 implementation;
+#                    the S3 one arrives with P1 and is a copy, not a migration
+#   - any spine dep: v0 submits nothing. At P1 this gains a GENERATED OpenAPI
+#                    client, never an import of catalyst_spine
+#   - LLM / embeddings / extraction: those are bronze-and-above concerns
+
+[project.scripts]
+wtf = "congress_wtf.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/congress_wtf"]

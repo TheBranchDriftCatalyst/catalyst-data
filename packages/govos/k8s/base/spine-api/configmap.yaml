@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spine-config
+data:
+  SPINE_DATASET_ID: federal
+  SPINE_POSTGRES_HOST: postgres
+  SPINE_POSTGRES_PORT: "5432"
+  SPINE_POSTGRES_DB: spine
+  SPINE_POSTGRES_USER: spine
+  SPINE_POSTGRES_PASSWORD: spine_dev_only
+  SPINE_NEO4J_URI: bolt://neo4j:7687
+  SPINE_NEO4J_USER: neo4j
+  SPINE_NEO4J_PASSWORD: spine_dev_only
+  SPINE_OTEL_ENABLED: "false"
+  # DELIBERATELY ABSENT: SPINE_ARTIFACT_STORE_URL.
+  # ADR-0013 §5(b) — the spine holds artifact refs and digests but does not resolve
+  # them for ordinary operation. Setting this would make the spine depend on the
+  # object store, which SPEC §1 forbids in P0. Resolution is an optional
+  # verification capability that degrades to "source artifact not available".

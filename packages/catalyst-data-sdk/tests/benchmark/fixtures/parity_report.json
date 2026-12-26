@@ -1,0 +1,317 @@
+{
+  "chunks": [
+    {
+      "id": "c1",
+      "text": "Ada Lovelace met Charles Babbage in London."
+    },
+    {
+      "id": "c2",
+      "text": "Grace Hopper — trabajó en el Mark I; año: café."
+    },
+    {
+      "id": "c3",
+      "text": "Alan Turing joined Bletchley Park."
+    }
+  ],
+  "gold": {
+    "mentions": [
+      {
+        "chunkId": "c1",
+        "text": "Ada Lovelace",
+        "type": "PERSON",
+        "span_start": 0,
+        "span_end": 12
+      },
+      {
+        "chunkId": "c1",
+        "text": "Charles Babbage",
+        "type": "PERSON",
+        "span_start": 17,
+        "span_end": 32
+      },
+      {
+        "chunkId": "c1",
+        "text": "London",
+        "type": "GPE",
+        "span_start": 36,
+        "span_end": 42
+      },
+      {
+        "chunkId": "c2",
+        "text": "Grace Hopper",
+        "type": "PERSON",
+        "span_start": 0,
+        "span_end": 12
+      },
+      {
+        "chunkId": "c2",
+        "text": "Mark I",
+        "type": "PRODUCT",
+        "span_start": 29,
+        "span_end": 35
+      },
+      {
+        "chunkId": "c2",
+        "text": "café",
+        "type": "FOOD",
+        "span_start": 42,
+        "span_end": 46
+      },
+      {
+        "chunkId": "c3",
+        "text": "Alan Turing",
+        "type": "PERSON",
+        "span_start": 0,
+        "span_end": 11
+      },
+      {
+        "chunkId": "c3",
+        "text": "Bletchley Park",
+        "type": "ORG",
+        "span_start": 19,
+        "span_end": 33
+      }
+    ],
+    "assertions": [
+      {
+        "chunkId": "c1",
+        "subject": "Ada Lovelace",
+        "predicate": "met",
+        "object": "Charles Babbage"
+      },
+      {
+        "chunkId": "c2",
+        "subject": "Grace Hopper",
+        "predicate": "trabajó en",
+        "object": "Mark I"
+      },
+      {
+        "chunkId": "c3",
+        "subject": "Alan Turing",
+        "predicate": "joined",
+        "object": "Bletchley Park"
+      }
+    ]
+  },
+  "models": [
+    {
+      "name": "full-coverage",
+      "stats": {
+        "duration_s": 2.5,
+        "chunk_count": 3
+      },
+      "mentions": [
+        {
+          "chunkId": "c1",
+          "text": "Ada Lovelace",
+          "type": "PERSON",
+          "span_start": 0,
+          "span_end": 12
+        },
+        {
+          "chunkId": "c1",
+          "text": "Charles Babbage",
+          "type": "ORG",
+          "span_start": 17,
+          "span_end": 32
+        },
+        {
+          "chunkId": "c1",
+          "text": "London",
+          "type": "GPE",
+          "span_start": 0,
+          "span_end": 6
+        },
+        {
+          "chunkId": "c2",
+          "text": "café",
+          "type": "FOOD",
+          "span_start": 42,
+          "span_end": 46
+        },
+        {
+          "chunkId": "c2",
+          "text": "Mark I",
+          "type": "PRODUCT"
+        },
+        {
+          "chunkId": "c3",
+          "text": "Alan Turing",
+          "type": "PERSON",
+          "span_start": 0,
+          "span_end": 11
+        },
+        {
+          "chunkId": "c1",
+          "text": "Hypothetical Corp",
+          "type": "ORG"
+        }
+      ],
+      "assertions": [
+        {
+          "chunkId": "c1",
+          "subject": "Ada Lovelace",
+          "predicate": "met",
+          "object": "Charles Babbage"
+        },
+        {
+          "chunkId": "c2",
+          "subject": "Grace Hopper",
+          "predicate": "trabajó en",
+          "object": "Mark I"
+        },
+        {
+          "chunkId": "c3",
+          "subject": "Alan Turing",
+          "predicate": "worked at",
+          "object": "Bletchley Park"
+        }
+      ]
+    },
+    {
+      "name": "partial-run",
+      "stats": {
+        "duration_s": 4,
+        "chunk_count": 2
+      },
+      "chunkIds": [
+        "c1",
+        "c2"
+      ],
+      "mentions": [
+        {
+          "chunkId": "c1",
+          "text": "Ada Lovelace",
+          "type": "PERSON",
+          "span_start": 0,
+          "span_end": 12
+        },
+        {
+          "chunkId": "c1",
+          "text": "London",
+          "type": "GPE",
+          "span_start": 36,
+          "span_end": 42
+        },
+        {
+          "chunkId": "c2",
+          "text": "Grace Hopper",
+          "type": "PERSON",
+          "span_start": 0,
+          "span_end": 12
+        }
+      ],
+      "assertions": [
+        {
+          "chunkId": "c1",
+          "subject": "Ada Lovelace",
+          "predicate": "met",
+          "object": "Charles Babbage"
+        }
+      ]
+    },
+    {
+      "name": "encoder-only",
+      "stats": {
+        "duration_s": 1,
+        "chunk_count": 1
+      },
+      "chunkIds": [
+        "c3"
+      ],
+      "supportsRelationships": false,
+      "mentions": [
+        {
+          "chunkId": "c3",
+          "text": "Alan Turing",
+          "type": "PERSON",
+          "span_start": 0,
+          "span_end": 11
+        },
+        {
+          "chunkId": "c3",
+          "text": "Bletchley Park",
+          "type": "ORG",
+          "span_start": 19,
+          "span_end": 33
+        }
+      ],
+      "assertions": []
+    },
+    {
+      "name": "half-even",
+      "stats": {
+        "duration_s": 8,
+        "chunk_count": 4
+      },
+      "mentions": [
+        {
+          "chunkId": "c1",
+          "text": "Ada Lovelace",
+          "type": "PERSON"
+        },
+        {
+          "chunkId": "c1",
+          "text": "London",
+          "type": "GPE"
+        },
+        {
+          "chunkId": "c1",
+          "text": "Zeta One",
+          "type": "ORG"
+        },
+        {
+          "chunkId": "c1",
+          "text": "Zeta Two",
+          "type": "ORG"
+        },
+        {
+          "chunkId": "c1",
+          "text": "Zeta Three",
+          "type": "ORG"
+        },
+        {
+          "chunkId": "c1",
+          "text": "Zeta Four",
+          "type": "ORG"
+        },
+        {
+          "chunkId": "c1",
+          "text": "Zeta Five",
+          "type": "ORG"
+        },
+        {
+          "chunkId": "c1",
+          "text": "Zeta Six",
+          "type": "ORG"
+        }
+      ],
+      "assertions": []
+    },
+    {
+      "name": "uncovered-type-leak",
+      "stats": {
+        "duration_s": 2,
+        "chunk_count": 1
+      },
+      "chunkIds": [
+        "c1"
+      ],
+      "mentions": [
+        {
+          "chunkId": "c1",
+          "text": "Ada Lovelace",
+          "type": "PERSON",
+          "span_start": 0,
+          "span_end": 12
+        },
+        {
+          "chunkId": "c1",
+          "text": "Bletchley Park",
+          "type": "GPE"
+        }
+      ],
+      "assertions": []
+    }
+  ]
+}

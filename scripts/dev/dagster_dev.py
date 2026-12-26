@@ -44,7 +44,29 @@ _DEPRECATED_VARS = (
     "PROMPT_REGISTRY_DIR",
 )
 
-CODE_LOCATIONS = ("media_ingest", "congress_data", "open_leaks")
+# The modules passed as `dagster dev -m <mod>`. All of them load into ONE process,
+# which is why the repo root is a uv workspace (see pyproject.toml): no arrangement
+# of per-package venvs can satisfy a single interpreter that must import all four.
+#
+# `congress_wtf.definitions`, NOT `congress_wtf`. The first three packages assign
+# `defs = Definitions(...)` in their `__init__.py`, so the package name is loadable
+# directly. congress-wtf puts it in a `definitions` submodule and its own gov-os
+# Tiltfile already addresses it that way (`dagster job execute -m
+# congress_wtf.definitions`); `-m congress_wtf` would load a module with no
+# Definitions in it and report the location as failed. Matching gov-os's spelling is
+# also the smaller change: nothing inside congress-wtf is touched by adding it here.
+#
+# congress-wtf is installed into this venv as an editable PATH dependency pointing at
+# packages/govos/packages/congress-wtf. That is an install-time fact only. ADR-0013 §5
+# and the import-linter `independence` contract -- congress_wtf and catalyst_spine
+# never import each other -- are untouched, and catalyst_spine is not in this venv at
+# all.
+CODE_LOCATIONS = (
+    "media_ingest",
+    "congress_data",
+    "open_leaks",
+    "congress_wtf.definitions",
+)
 
 
 def _load_yaml_data(path: Path, section: str) -> dict[str, str]:

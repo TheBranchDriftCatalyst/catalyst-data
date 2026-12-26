@@ -16,10 +16,10 @@ from dagster_io.chunking import (
 from dagster_io.concordance import ConcordanceEngine, CrossSourceAligner
 from dagster_io.document import Document
 from dagster_io.embedding_config import EmbeddingConfig, EmbeddingConfigResource
-from dagster_io.io_backend import select_io_managers
-from dagster_io.io_manager import MinioIOManager, OptionalMinioIOManager
+from dagster_io.io.io_backend import select_io_managers
+from dagster_io.io.io_manager import MinioIOManager, OptionalMinioIOManager
+from dagster_io.io.local_io_manager import LocalAppendIOManager, LocalJsonIOManager, LocalOptionalIOManager
 from dagster_io.llm import EmbeddingResource, LLMResource
-from dagster_io.local_io_manager import LocalAppendIOManager, LocalJsonIOManager, LocalOptionalIOManager
 from dagster_io.logging import configure_logging, get_logger
 from dagster_io.manifest import AssetManifest, MaterializationRecord
 from dagster_io.metrics import (

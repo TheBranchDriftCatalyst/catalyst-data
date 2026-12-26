@@ -1,0 +1,55 @@
+{
+  "example_only": true,
+  "dataset_id": "demo",
+  "person_id": "urn:catalyst:demo:person:001",
+  "canonical_name": "Example Occupant Alpha",
+  "contexts": [
+    {
+      "seat_id": "urn:catalyst:demo:seat:director",
+      "organization_id": "urn:catalyst:demo:organization:agency",
+      "capacity": "substantive",
+      "leadership_kind": "executive_head",
+      "occupancy_basis": "accepted_tenure",
+      "effective_extent": {
+        "kind": "dated_interval",
+        "valid_from": "2026-01-09",
+        "valid_to": null
+      },
+      "assessment": "accepted",
+      "evidence_class": "synthetic_fixture"
+    }
+  ],
+  "source_bindings": [
+    {
+      "id": "urn:catalyst:demo:binding:agency-fixture",
+      "connector_key": "synthetic.fixture",
+      "enabled": false,
+      "record_scope": "organization",
+      "selector": {
+        "fixture": "demonstration-agency.json"
+      }
+    }
+  ],
+  "evidence_refs": [
+    "urn:catalyst:demo:evidence:action-003"
+  ],
+  "freshness": "not_checked",
+  "recommended_cadence_seconds": 86400,
+  "note": "PG-backed snapshot, independent of graph freshness. Daily cadence is a hint for the external scheduler. Synthetic example; no real run or API connection exists.",
+  "dataset_epoch": "00000000-0000-4000-8000-000000000001",
+  "snapshot_revision": 12,
+  "configuration_revision": 3,
+  "asset_bindings": [
+    {
+      "id": "urn:catalyst:demo:asset-binding:nomination-fixture",
+      "source_binding_id": "urn:catalyst:demo:binding:agency-fixture",
+      "orchestrator": "dagster",
+      "asset_key_segments": [
+        "synthetic",
+        "nomination_snapshots"
+      ],
+      "enabled": false,
+      "binding_version": 1
+    }
+  ]
+}

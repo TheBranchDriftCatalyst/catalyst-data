@@ -45,6 +45,18 @@ spec:
       containers:
         - name: minio
           image: minio/minio:latest
+          # IfNotPresent, not the `:latest` default of Always (CD-mjkp).
+          # `minio/minio:latest` and `minio/mc:latest` ARE NO LONGER ANONYMOUSLY
+          # PULLABLE from Docker Hub — the kubelet gets
+          #   insufficient_scope: authorization failed
+          # and the pod sits in ImagePullBackOff. quay.io/minio/* :latest is
+          # unauthorized too. The images are still in the local Docker cache on
+          # this machine, so `k3d image import minio/minio:latest minio/mc:latest
+          # -c catalyst-dev` plus this policy is what makes the dev overlay come up.
+          # k8s/local is dev-only, so preferring a cached image is fine here; the
+          # real fix (a pinned pullable tag, a mirror, or a registry credential) is
+          # a decision for whoever owns the MinIO dependency.
+          imagePullPolicy: IfNotPresent
           args:
             - server
             - /data
@@ -122,6 +134,8 @@ spec:
       containers:
         - name: mc
           image: minio/mc:latest
+          # Same reason as the minio container above.
+          imagePullPolicy: IfNotPresent
           command:
             - /bin/sh
             - -c

@@ -1,0 +1,43 @@
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+.codex/
+.claude/
+.agents/
+.import_linter_cache/
+.mypy_cache/
+# Stray tool artifacts
+.playwright-mcp/
+~/
+.DS_Store
+
+# Fetched authority snapshots — large, re-fetchable, checksummed in MANIFEST.json
+docs/grounding/authorities/*.zip
+docs/grounding/authorities/opm-plum-all.csv
+docs/grounding/authorities/govman/
+
+# Local runtime state: the stone store and the published snapshot directories a
+# Dagster materialisation writes. Re-fetchable, content-addressed, and already
+# skipped by the Tiltfile's build context and by the documentation registry's
+# _NEVER_WALK list — but NOT by git until now, so a local `dagster job execute`
+# left 1.4MB of fetched YAML showing up as untracked files.
+.local/
+
+# Python / Node
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# `tsc -b` incremental state. Produced by `yarn build`; not source.
+*.tsbuildinfo
+
+# Coverage data from a test run; not source.
+.coverage
+.coverage.*

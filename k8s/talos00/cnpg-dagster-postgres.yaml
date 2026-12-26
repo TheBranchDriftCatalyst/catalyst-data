@@ -28,9 +28,24 @@ metadata:
   labels:
     app.kubernetes.io/name: dagster-postgres
     app.kubernetes.io/part-of: catalyst-data
+  annotations:
+    # *** PRUNE PROTECTION — LOAD-BEARING, DO NOT REMOVE. ***
+    # This Application syncs with automated.prune=true. When this manifest is replaced by a
+    # CatalystCNPGAppDB composite (talos-homelab TALOS-bna2) the Cluster disappears from the
+    # desired state, and without this annotation Argo CD would DELETE it — and CNPG would
+    # then delete its PVCs. Prune=false makes Argo CD skip the deletion; IgnoreExtraneous
+    # keeps the now-unmanaged resource from parking the Application permanently OutOfSync.
+    # Verified empirically against Argo CD v3.5.1 with a canary before it was relied on.
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
 spec:
   # velero.io/exclude-from-backup is stamped by the cluster-wide Kyverno policy.
-  instances: 1
+  # THREE, NOT ONE — and this is a precondition of the local-path storage below, not a
+  # preference. local-path is WaitForFirstConsumer, so each PV pins to the node that first
+  # mounts it; a single instance on local-path is stranded by a node loss with no copy
+  # anywhere. CNPG's default pod anti-affinity puts these three on three different nodes,
+  # so a lost node becomes a promotion. *** NEVER set this to 1 while on local-path. ***
+  instances: 3
   imageName: ghcr.io/cloudnative-pg/postgresql:18.4-standard-trixie
   imagePullPolicy: IfNotPresent
   storage:
@@ -38,7 +53,13 @@ spec:
     # event_logs (323779 rows). Dagster's event store grows steadily once the
     # platform is unparked, so this gets more headroom than postgres-knowledge.
     size: 10Gi
-    storageClass: fatboy-nfs-appdata # node-independent, reclaimPolicy Retain
+    # local-path = the node's own NVMe (Talos mounts its EPHEMERAL partition at /var, which
+    # is exactly where local-path provisions). Moved off fatboy-nfs-appdata 2026-08-23,
+    # talos-homelab TALOS-npt4 / TALOS-bna2. Every Postgres commit is a WAL fsync, and on
+    # NFS that was a network round trip to the Synology. Durability now comes from three
+    # streaming replicas plus barman WAL archiving to MinIO, not from the filesystem.
+    # ONLY SAFE BECAUSE instances IS 3 — see the note there.
+    storageClass: local-path
   monitoring:
     enablePodMonitor: false # covered by the cluster-wide cnpg-clusters PodMonitor
   bootstrap:
@@ -83,6 +104,11 @@ apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
   name: dagster-postgres
+  annotations:
+    # See the Cluster above — this Application prunes, and these three objects are all
+    # replaced by one CatalystCNPGAppDB composite.
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
   labels:
     app.kubernetes.io/name: dagster-postgres
     app.kubernetes.io/part-of: catalyst-data
@@ -107,12 +133,20 @@ apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
   name: dagster-postgres-daily
+  annotations:
+    # See the Cluster above — this Application prunes, and these three objects are all
+    # replaced by one CatalystCNPGAppDB composite.
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
   labels:
     app.kubernetes.io/name: dagster-postgres
     app.kubernetes.io/part-of: catalyst-data
 spec:
-  # 02:00 daily — postgres-knowledge runs at 02:10 so the two do not overlap.
-  schedule: "0 0 2 * * *"
+  # 02:05 daily. Was 02:00, which collided head-on with forgejo/forgejo-postgres-daily
+  # (talos-homelab TALOS-2neg) — two base backups opening streams to MinIO in the same
+  # second. 02:05 was free; postgres-knowledge stays at 02:10, so the three now sit five
+  # minutes apart. CNPG cron is 6-field: sec min hour dom mon dow.
+  schedule: "0 5 2 * * *"
   immediate: true
   backupOwnerReference: self
   method: plugin

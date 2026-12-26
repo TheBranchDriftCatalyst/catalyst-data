@@ -1,0 +1,105 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Overlay: k3d (catalyst-dev), the LOCAL DEV TARGET.
+#
+# Tilt builds images and port-forwards; this overlay trims resource requests so the
+# whole stack fits alongside every other project on the shared dev cluster, and makes
+# the three dev-only relaxations that live reload requires.
+#
+# NOT the deployment validator and NOT a second dev loop — ADR-0006 §3 makes Tilt
+# against this overlay the primary loop, and `make dev` is the entry point.
+#
+# There are deliberately no ExternalSecrets here: the ClusterSecretStore does not
+# exist in k3d, and P0 needs no credentials anyway (SPEC §1).
+
+namespace: gov-os
+resources:
+  - ../base
+
+patches:
+  # ── resource trims for the shared dev cluster ──────────────────────────────
+  - target: { kind: StatefulSet, name: neo4j }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 768Mi
+  - target: { kind: Deployment, name: congress-wtf-webserver }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 384Mi
+
+  # ── DEV ONLY: a writable root filesystem, so live_update can land files ─────
+  #
+  # k8s/base sets readOnlyRootFilesystem: true on both spine containers, and that is
+  # correct for the cluster — nothing the spine does at runtime needs to write to its
+  # own image. But Tilt's live_update works by writing the synced files INTO the
+  # running container, so a read-only root makes every sync fail with EROFS and Tilt
+  # falls back to a full image rebuild on every keystroke. The hardening belongs in
+  # base; the relaxation belongs here and nowhere else.
+  - target: { kind: Deployment, name: spine-api }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem
+        value: false
+  - target: { kind: Deployment, name: spine-projector }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem
+        value: false
+
+  # ── DEV ONLY: in-process reload for each workload ──────────────────────────
+  #
+  # Why not Tilt's restart_process() extension: it bakes a wrapper ENTRYPOINT into
+  # the image, and spine-projector's Deployment sets `command:`, which overrides the
+  # entrypoint. One image, two consumers, one of which would silently not restart.
+  # Reloading in-process sidesteps that entirely and keeps the image identical to the
+  # one the cluster runs.
+  #
+  # Both use watchfiles, which is already present via uvicorn[standard] — no
+  # dependency was added for the dev loop.
+  - target: { kind: Deployment, name: spine-api }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/command
+        value:
+          - uvicorn
+          - catalyst_spine.api.main:app
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+          - --reload
+          # Watch the EDITABLE source tree, which is exactly where live_update syncs.
+          # Without --reload-dir, uvicorn watches the CWD (/app) and also walks
+          # /app/.venv, which is ~8000 files and makes the reloader spin.
+          - --reload-dir
+          - /app/packages/catalyst-spine/src
+
+  - target: { kind: Deployment, name: spine-projector }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/command
+        value:
+          - watchfiles
+          - "spine project --watch"
+          - /app/packages/catalyst-spine/src
+
+  - target: { kind: Deployment, name: congress-wtf-webserver }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - watchfiles
+          - "dagster-webserver -h 0.0.0.0 -p 3000 -m congress_wtf.definitions"
+          - /app/packages/congress-wtf/src
+
+  - target: { kind: Deployment, name: congress-wtf-daemon }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/args
+        value:
+          - watchfiles
+          - "dagster-daemon run -m congress_wtf.definitions"
+          - /app/packages/congress-wtf/src
