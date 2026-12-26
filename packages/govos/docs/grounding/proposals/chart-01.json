@@ -1,0 +1,2036 @@
+{
+  "chart_id": "chart-01",
+  "grounded_at": "2026-10-05T21:30:02Z",
+  "authorities_snapshot": "2026-10-05T20:48:57Z",
+  "nodes": [
+    {
+      "occurrence_id": "chart-01:line-62:node-LEG",
+      "source_local_id": "LEG",
+      "source_label": "Legislative Branch<br/>Article I",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+      "proposed_canonical_name": "Legislative Branch of the Government of the United States",
+      "proposed_aliases": [
+        "Article I branch",
+        "LEG (chart-01 local id)",
+        "Congress (branch sense)"
+      ],
+      "rationale": "SPEC section 3.2 requires a branch to be an InstitutionalScope, not an organization with a head. The chart's '<br/>Article I' fragment is a provenance annotation naming the constitutional article, not part of any entity name. The occurrence maps to a real scope essentially as drawn, so the node is retained; the error in this chart is in the EDGE direction (line-69), which is handled separately. No seat, officer, or leadership unit is proposed for this scope.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1, verbatim: \"All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that Article I vests legislative power and names the Congress and its two chambers. It does NOT establish a \"Legislative Branch\" organization: the text names a scope of vested power, and no officer or head of the branch as such is created."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — count of <Entity>/<Category> values across the 105 top-level entities: \"Legislative Branch\" = 7 (EntityId 70 Congress, 73 Architect of the Capitol, 74 United States Botanic Garden, 75 Government Accountability Office, 76 Government Publishing Office, 77 Library of Congress, 79 Congressional Budget Office)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Government Manual's own branch classification assigns exactly these seven top-level bodies to the Legislative Branch. It does NOT establish any containment relation among them: all seven carry ParentId=\"0\" and are siblings in the file."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-64:node-CONGRESS",
+      "source_local_id": "CONGRESS",
+      "source_label": "Congress",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
+      "proposed_canonical_name": "Congress of the United States",
+      "proposed_aliases": [
+        "Congress",
+        "U.S. Congress",
+        "United States Congress"
+      ],
+      "rationale": "Both retrieved registries that cover the legislative branch treat Congress as a single named body, and GOVMAN carries it as a top-level entity with the two chambers as its children. Retained as an Organization (SPEC 3.2 explicitly allows 'chamber' and by extension the bicameral body). NOTE a verified negative: Congress has NO record in the Federal Register agency registry (an exhaustive scan of all 473 records for 'Congress' in name/slug/short_name returns only 'Library of Congress' id 277 and 'Copyright Office, Library of Congress' id 87), so FR cannot be cited for Congress's identity — this is expected, since FR's scope is agencies that publish in the Federal Register.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"70\" ParentId=\"0\">, <AgencyName>Congress</AgencyName>, <Category>Legislative Branch</Category>; its <MissionStatement> quotes Article I, Section 1 and states the first Congress under the Constitution met March 4, 1789 in Federal Hall, New York City",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Government Manual's canonical entity for Congress, its branch classification, and its own statement of constitutional origin and first sitting date. It does NOT supply a current membership roster or any officeholder for Congress as a whole."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 (\"...shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the constitutional creation and bicameral composition of Congress. It does NOT establish Congress as an administrative parent of the legislative support agencies."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "exhaustive scan of the 473-record array: zero records whose name, slug or short_name contains \"Congress\" other than id 277 \"Library of Congress\" and id 87 \"Copyright Office, Library of Congress\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that this authority contains NO record for Congress itself. It does NOT establish that Congress does not exist — FR's stated scope is agencies that publish in the Federal Register."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether the spine should also mint per-Congress temporal entities (e.g. the 119th Congress) distinct from the continuing institution. Nothing retrieved settles that; SPEC section 6 temporal forms would govern."
+    },
+    {
+      "occurrence_id": "chart-01:line-66:node-HOUSE",
+      "source_local_id": "HOUSE",
+      "source_label": "House of Representatives",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:house-of-representatives",
+      "proposed_canonical_name": "House of Representatives",
+      "proposed_aliases": [
+        "House",
+        "U.S. House of Representatives",
+        "HOUSE (FR short_name)"
+      ],
+      "rationale": "Two independent authorities carry the chamber. Retained as an Organization. A conflict worth recording: FR carries the House as a ROOT record (parent_id null), i.e. FR's hierarchy does not express House-within-Congress, while GOVMAN nests it under Congress. The containment claim therefore rests on GOVMAN plus Article I, Section 1, not on FR.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=502, slug=\"u-s-house-of-representatives\", name=\"U.S. House of Representatives\", short_name=\"HOUSE\", parent_id=null, child_ids=[]",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a stable registry identifier and the FR-published name/acronym for the chamber. It explicitly does NOT establish containment under Congress: parent_id is null and child_ids is empty."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"70\"> Congress / <Childrens> / <SubEntityLevelOne EntityId=\"72\"> <AgencyName>The House of Representatives</AgencyName>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Government Manual nests the House as a sub-entity of Congress. It does NOT characterise the relation as administrative control; GOVMAN nesting is an editorial organizational hierarchy."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 and Section 2 (House \"composed of Members chosen every second Year by the People of the several States\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the House as a constitutionally created chamber of Congress. It does NOT establish the number of seats (435 is statutory, not constitutional)."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether the spine represents the 435 voting districts, the non-voting delegates, and the Resident Commissioner as Seats of this Organization. SPEC 3.3 forbids manufacturing numbered positions without justified identity and requires explicit district-continuity mapping across redistricting."
+    },
+    {
+      "occurrence_id": "chart-01:line-67:node-SENATE",
+      "source_local_id": "SENATE",
+      "source_label": "Senate",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:senate",
+      "proposed_canonical_name": "Senate",
+      "proposed_aliases": [
+        "The Senate",
+        "U.S. Senate",
+        "United States Senate"
+      ],
+      "rationale": "Retained as an Organization on GOVMAN plus the constitutional text. Verified negative: the Senate has NO record in the Federal Register agency registry (exhaustive scan of all 473 records for 'senate' in name/slug/short_name returns zero hits) and NO rows in the OPM PLUM data (zero rows for any Agency value containing 'SENATE'). Both absences are consistent with those authorities' stated scopes and are not evidence against the Senate's existence.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"70\"> Congress / <Childrens> / <SubEntityLevelOne EntityId=\"202\"> <AgencyName>The Senate</AgencyName>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Government Manual's canonical entity for the Senate and its nesting under Congress. Its leadership tables for this entity are NOT usable as current-occupant evidence — see the open question."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 and Section 3 (\"The Senate of the United States shall be composed of two Senators from each State\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate as a constitutionally created chamber with two Senators per State. It does NOT establish any current membership."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "exhaustive scan of the 473-record array: zero records whose name, slug or short_name contains \"senate\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate is absent from this registry. Establishes nothing about existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The GOVMAN 2025 leadership table for this entity is internally inconsistent and must not be used for occupancy: it lists the Vice President/President of the Senate as J.D. Vance alongside 'Majority Leader—Democrat: Charles E. Schumer' and 'Minority Leader—Republican: A. Mitchell McConnell'. The owner should record this authority as unusable for current Senate floor leadership.",
+      "open_question": "No occupant or leadership seat is proposed for the Senate here. The Seats visible in the retrieved sources (President of the Senate, President pro tempore, floor leaders, Secretary of the Senate, Sergeant at Arms, Chaplain, Parliamentarian) need a separate sourced seat pass; the leadership_roles field in congress-legislators would be the candidate authority, with that project's own caveat that the current/historical split 'may not be updated immediately when a legislator leaves office'."
+    },
+    {
+      "occurrence_id": "chart-01:line-77:node-HOUSE_LEG",
+      "source_local_id": "HOUSE_LEG",
+      "source_label": "Legislation",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-01:house-legislation",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "SPEC 3.4 and the disposition definitions make a functional category box a view group or a Taxon, never an institution and never a supervisor. This node is a Mermaid leaf label naming a constitutional capability, so it is namespaced as a display element under view.chart-01.*. The capability it names is itself verified (see evidence) and the owner may promote it to a Taxon with CLASSIFIED_AS edges, but it must not become an Organization, a Seat, or an authority edge target. Explicitly NOT merged with SENATE_LEG (line-81) despite the identical label: the House's and the Senate's roles in enacting legislation are different capabilities held by different organizations, and SPEC 3.1 forbids merging on name similarity.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 (legislative powers vested in Congress) and Article I, Section 7, Clause 2 (\"Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that enactment requires passage by BOTH chambers, i.e. that the House holds a share of the legislative power rather than a separable \"Legislation\" function of its own. It does NOT establish any institution named \"Legislation\"."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-78:node-HOUSE_BUDGET",
+      "source_local_id": "HOUSE_BUDGET",
+      "source_label": "Revenue / Appropriations",
+      "parent_subgraph": "",
+      "proposed_disposition": "split",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": null,
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "This single display box bundles two capabilities that are constitutionally DIFFERENT in both authority and holder, which is exactly the decomposition the chart-01 review checklist calls for. (a) Origination of revenue bills is House-specific (Art. I, Sec. 7, Cl. 1). (b) The appropriations requirement is a limitation on drawing from the Treasury that binds the whole government and is satisfied by law, i.e. by Congress acting bicamerally (Art. I, Sec. 9, Cl. 7) — it is NOT a House-only power. Proposed split into two display/taxon concepts: urn:catalyst:gov-os:view:chart-01:house-revenue-bill-origination and urn:catalyst:gov-os:view:chart-01:appropriations-by-law. No single canonical id is proposed for the bundle.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 7, Clause 1, verbatim: \"All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes House origination of revenue bills AND the Senate's amendment power over them. It does NOT give the House exclusive control of revenue legislation."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 9, Clause 7, verbatim: \"No Money shall be drawn from the Treasury, but in Consequence of Appropriations made by Law; and a regular Statement and Account of the Receipts and Expenditures of all public Money shall be published from time to time.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that spending requires an appropriation made by law and that accounts be published. It does NOT assign the appropriations power to the House alone, and it names no committee."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A bundled label is being decomposed into two claims with different constitutional holders; the owner must accept the decomposition and decide whether these become Taxon concepts or stay view-only.",
+      "open_question": "Whether the spine should instead model appropriations through the actual committee structure. congress-committees-current.yaml carries House and Senate Appropriations committees as separate Organizations, which would be a better-grounded representation than a functional box, but that is a modelling decision the owner must make."
+    },
+    {
+      "occurrence_id": "chart-01:line-79:node-HOUSE_IMPEACH",
+      "source_local_id": "HOUSE_IMPEACH",
+      "source_label": "Impeachment",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-01:house-impeachment",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "SPEC 3.4 and the disposition definitions make a functional category box a view group or a Taxon, never an institution and never a supervisor. This node is a Mermaid leaf label naming a constitutional capability, so it is namespaced as a display element under view.chart-01.*. The capability it names is itself verified (see evidence) and the owner may promote it to a Taxon with CLASSIFIED_AS edges, but it must not become an Organization, a Seat, or an authority edge target. Correctly kept distinct from SENATE_TRIAL (line-84): impeachment by the House and trial by the Senate are two different capabilities under two different clauses, and the source chart already separates them.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 2, Clause 5, verbatim fragment: \"...shall have the sole Power of Impeachment.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the power of impeachment rests solely with the House. It does NOT establish any power to try or remove, which Article I, Section 3, Clause 6 assigns to the Senate."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-81:node-SENATE_LEG",
+      "source_local_id": "SENATE_LEG",
+      "source_label": "Legislation",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-01:senate-legislation",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "SPEC 3.4 and the disposition definitions make a functional category box a view group or a Taxon, never an institution and never a supervisor. This node is a Mermaid leaf label naming a constitutional capability, so it is namespaced as a display element under view.chart-01.*. The capability it names is itself verified (see evidence) and the owner may promote it to a Taxon with CLASSIFIED_AS edges, but it must not become an Organization, a Seat, or an authority edge target. Deliberately NOT merged with HOUSE_LEG (line-77): identical labels in one chart are not evidence of one concept, and these are two chambers' distinct shares of the legislative power.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 and Article I, Section 7, Clause 2 (bicameral passage before presentment)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate's necessary share in enactment. It does NOT establish an institution named \"Legislation\"."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-82:node-SENATE_CONFIRM",
+      "source_local_id": "SENATE_CONFIRM",
+      "source_label": "Advice & Consent",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-01:senate-consent-to-appointments",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [
+        "Advice and Consent (appointments sense)"
+      ],
+      "rationale": "SPEC 3.4 and the disposition definitions make a functional category box a view group or a Taxon, never an institution and never a supervisor. This node is a Mermaid leaf label naming a constitutional capability, so it is namespaced as a display element under view.chart-01.*. The capability it names is itself verified (see evidence) and the owner may promote it to a Taxon with CLASSIFIED_AS edges, but it must not become an Organization, a Seat, or an authority edge target. The chart label is the constitutional phrase, which in Art. II, Sec. 2, Cl. 2 covers BOTH treaty consent and appointment consent. Because this chart draws SENATE_TREATY (line-83) as a separate box, this box is read as the APPOINTMENT consent capability only. That disambiguation is an interpretation of the drawing, not something a source states, and is flagged.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 2, Clause 2, verbatim: \"He shall have Power, by and with the Advice and Consent of the Senate, to make Treaties, provided two thirds of the Senators present concur; and he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers of the United States, whose Appointments are not herein otherwise provided for, and which shall be established by Law: but the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone, in the Courts of Law, or in the Heads of Departments.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes one clause carrying TWO distinct capabilities (treaty consent at a two-thirds threshold; appointment consent) and also establishes that Congress may by law vest inferior-officer appointments elsewhere entirely — so Senate consent is NOT universal across federal offices."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The split of the single constitutional phrase 'Advice and Consent' between this box and SENATE_TREATY is inferred from the drawing, not stated by any source.",
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-83:node-SENATE_TREATY",
+      "source_local_id": "SENATE_TREATY",
+      "source_label": "Treaties",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-01:senate-treaty-consent",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "SPEC 3.4 and the disposition definitions make a functional category box a view group or a Taxon, never an institution and never a supervisor. This node is a Mermaid leaf label naming a constitutional capability, so it is namespaced as a display element under view.chart-01.*. The capability it names is itself verified (see evidence) and the owner may promote it to a Taxon with CLASSIFIED_AS edges, but it must not become an Organization, a Seat, or an authority edge target. Denotes treaty consent specifically, which carries a two-thirds threshold that the appointment-consent capability does not — one concrete reason the chart-01 checklist is right to demand these be separated rather than bundled as 'advice and consent'.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 2, Clause 2 (\"to make Treaties, provided two thirds of the Senators present concur\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate treaty-consent capability and its two-thirds threshold. It does NOT address executive agreements, treaty termination, or the House."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-84:node-SENATE_TRIAL",
+      "source_local_id": "SENATE_TRIAL",
+      "source_label": "Impeachment Trials",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-01:senate-impeachment-trial",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "SPEC 3.4 and the disposition definitions make a functional category box a view group or a Taxon, never an institution and never a supervisor. This node is a Mermaid leaf label naming a constitutional capability, so it is namespaced as a display element under view.chart-01.*. The capability it names is itself verified (see evidence) and the owner may promote it to a Taxon with CLASSIFIED_AS edges, but it must not become an Organization, a Seat, or an authority edge target. The verified clause also shows why trial must not be collapsed into 'oversight': it carries its own oath requirement, a two-thirds conviction threshold, a presiding-officer rule, and a bounded judgment.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 3, Clause 6, verbatim fragment: \"...sole Power to try all Impeachments. When sitting for that Purpose, they shall be on Oath or Affirmation. When the President of the United States is tried, the Chief Justice shall preside: And no Person shall be convicted without the Concurrence of two thirds of the Members present. Judgment in Cases of Impeachment shall not extend further than to removal from Office, and disqualification to hold and enjoy any Office of honor, Trust or Profit under the United States...\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate trial capability, the oath, the two-thirds conviction threshold, the Chief Justice presiding rule for a presidential trial, and the limit on judgment. It does NOT make the Senate a reviewing court of executive action generally."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-90:node-LEGIS_AGENCIES",
+      "source_local_id": "LEGIS_AGENCIES",
+      "source_label": "Legislative Support Agencies",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-01:legislative-support-agencies",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` container. Per the disposition definitions, subgraph containers are display groupings and must not become institutional entities or edge endpoints; the incoming CONGRESS arrow (line-101) is therefore split onto the six members. The grouping does correspond loosely to GOVMAN's 'Legislative Branch' category (7 top-level entities = Congress plus exactly these six), but correspondence to a classification is not an institution. Critically, the box ALSO implies peer-level independence among its six members, and that implication is false for at least the Botanic Garden — see the line-101 split.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — count of <Entity>/<Category> values across the 105 top-level entities: \"Legislative Branch\" = 7 (EntityId 70 Congress, 73 Architect of the Capitol, 74 United States Botanic Garden, 75 Government Accountability Office, 76 Government Publishing Office, 77 Library of Congress, 79 Congressional Budget Office)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Government Manual's own branch classification assigns exactly these seven top-level bodies to the Legislative Branch. It does NOT establish any containment relation among them: all seven carry ParentId=\"0\" and are siblings in the file."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether the owner wants a Taxon (e.g. 'legislative branch agency') carrying CLASSIFIED_AS edges instead of, or in addition to, this view group. GOVMAN's Category field would be the authority."
+    },
+    {
+      "occurrence_id": "chart-01:line-93:node-CBO",
+      "source_local_id": "CBO",
+      "source_label": "CBO<br/>Congressional Budget Office",
+      "parent_subgraph": "LEGIS_AGENCIES",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:congressional-budget-office",
+      "proposed_canonical_name": "Congressional Budget Office",
+      "proposed_aliases": [
+        "CBO"
+      ],
+      "rationale": "Three authorities agree on identity. The statute is unusually explicit about the institutional relation: 2 U.S.C. 601(a)(1) establishes CBO as 'an office of the Congress', its Director is appointed by the Speaker and the President pro tempore, and the Director 'may be removed by either House by resolution'. That is the strongest containment evidence of any of the six support bodies in this subgraph, and it is why CBO (unlike GAO) is proposed for COMPONENT_OF Congress in the line-101 split. Verified negative: CBO has ZERO rows in the OPM PLUM data, consistent with its Director not being a presidential appointment and therefore outside PLUM's 5 U.S.C. 3330f scope.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=81, slug=\"congressional-budget-office\", name=\"Congressional Budget Office\", short_name=\"CBO\", parent_id=null; description names the Congressional Budget Act of 1974 (2 U.S.C. 601)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a stable registry id, the FR-published name and acronym, and the establishing statute. parent_id=null establishes NOTHING about independence — FR's hierarchy is shallow and sparse (only 24 of 473 records have any children)."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"79\" ParentId=\"0\">, <AgencyName>Congressional Budget Office</AgencyName>, <Category>Legislative Branch</Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes branch placement. Does NOT establish a parent organization."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/html/USCODE-2023-title2-chap17.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 2, Chapter 17, Sec. 601(a)(1): \"There is established an office of the Congress to be known as the Congressional Budget Office\"; Sec. 601(a)(2): Director \"appointed by the Speaker of the House of Representatives and the President pro tempore of the Senate after considering recommendations received from the Committees on the Budget\"; Sec. 601(a)(3): 4-year term; Sec. 601(a)(4): \"The Director may be removed by either House by resolution.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes CBO as a statutory office OF Congress, and establishes the Director Seat with a selection method that involves neither the President nor Senate confirmation. It does NOT establish a committee-level supervisor; the Budget Committees only recommend."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "exhaustive filter on the Agency column: zero rows with Agency = \"CONGRESSIONAL BUDGET OFFICE\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes CBO positions are absent from the PLUM register. Establishes nothing about their existence; PLUM's scope is executive-branch policy and supporting positions under 5 U.S.C. 3330f."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Seats are not proposed here. Director of the Congressional Budget Office and Deputy Director are statutorily established by 2 U.S.C. 601(a)(1) and would be well-grounded Seats in a seat pass."
+    },
+    {
+      "occurrence_id": "chart-01:line-94:node-GAO",
+      "source_local_id": "GAO",
+      "source_label": "GAO<br/>Government Accountability Office",
+      "parent_subgraph": "LEGIS_AGENCIES",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:government-accountability-office",
+      "proposed_canonical_name": "Government Accountability Office",
+      "proposed_aliases": [
+        "GAO",
+        "General Accounting Office",
+        "Comptroller General of the United States (office sense)"
+      ],
+      "rationale": "Retained. The earlier name 'General Accounting Office' is recorded as an ALIAS, not a separate historical entity: per SPEC 3.1 a rename does not create a new organization, and the rename is documented in FR's own description (GAO Human Capital Reform Act of 2004, cited there as the 'GAO Capital Reform Act of 2004', 31 U.S.C. 702 note). IMPORTANT FINDING for the chart-01 checklist: 31 U.S.C. 702(a) describes GAO as 'an instrumentality of the United States Government independent of the executive departments' — it does NOT make GAO a component of Congress. So GAO gets IN_SCOPE (legislative branch) in the line-101 split but NOT COMPONENT_OF Congress, even though FR's prose calls it 'the investigative arm of the Congress'. Descriptive prose is not a containment instrument.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=213, slug=\"government-accountability-office\", short_name=\"GAO\", parent_id=null; description states GAO \"was established as the General Accounting Office by the Budget Accounting Act of 1921 (31 U.S.C. 702)\" and \"was renamed the Government Accountability Office pursuant to the GAO Capital Reform Act of 2004 (31 U.S.C. 702 note)\", and calls it \"the investigative arm of the Congress\" and \"an independent, nonpartisan Agency that works for Congress\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry id, the current and former names, and the renaming instrument. The phrases \"investigative arm of the Congress\" and \"works for Congress\" are FR editorial description and do NOT establish an organizational containment relation."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"75\" ParentId=\"0\">, <Category>Legislative Branch</Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes branch placement only."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleI-chap7.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 31, Chapter 7, Sec. 702(a): \"The Government Accountability Office is an instrumentality of the United States Government independent of the executive departments.\"; Sec. 702(b): \"The head of the Office is the Comptroller General of the United States.\"; Sec. 703(a)(1): \"The Comptroller General and Deputy Comptroller General are appointed by the President, by and with the advice and consent of the Senate.\"; Sec. 703(a)(2): a congressional commission (Speaker, President pro tempore, both chambers' majority and minority leaders, and named committee chairs and ranking members) recommends candidates; Sec. 703(b): 15-year non-renewable term",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes GAO's statutory character as independent of the executive departments, its head Seat, and a hybrid selection method (congressional recommendation commission plus presidential nomination and Senate consent). It does NOT establish GAO as a component or subordinate of Congress."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The chart places GAO inside a box labelled 'Legislative Support Agencies' under an arrow from Congress. The statute supports branch scope but not containment. The owner must decide whether the spine records any Congress-to-GAO relation at all beyond IN_SCOPE, and if so under which predicate.",
+      "open_question": "Whether GAO's statutory duty to report to Congress warrants a predicate the registry does not yet have. No existing predicate (ADVISES, GOVERNS, COMPONENT_OF) is a sound fit for a statutory audit-and-report duty, and asserting one would overstate the retrieved evidence."
+    },
+    {
+      "occurrence_id": "chart-01:line-95:node-GPO",
+      "source_local_id": "GPO",
+      "source_label": "GPO<br/>Government Publishing Office",
+      "parent_subgraph": "LEGIS_AGENCIES",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:government-publishing-office",
+      "proposed_canonical_name": "Government Publishing Office",
+      "proposed_aliases": [
+        "GPO",
+        "Government Printing Office",
+        "Public Printer (former head title)"
+      ],
+      "rationale": "Retained; 'Government Printing Office' is an alias from a documented statutory rename, not a separate or historical entity. The rename instrument is verifiable twice over: FR's description states the December 2014 legislation changed the name, and the 44 U.S.C. 301 amendment notes cite Pub. L. 113-235, div. H, title I, Sec. 1301(c) (substituting 'Director of the Government Publishing Office' for 'Public Printer') and Sec. 1301(d) (Dec. 16, 2014) redirecting references. On the chart-01 checklist's governance question: the Joint Committee on Printing has statutory remedial powers over public printing and binding (44 U.S.C. 103), which is narrower than governing GPO as an organization — so no GOVERNS edge is proposed for GPO.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=217, slug=\"government-publishing-office\", short_name=\"GPO\", parent_id=null; description: \"The Government Printing Office was created by Congress in June of 1860 as an agency of the legislative branch of the Federal Government\" and \"In December 2014 legislation was passed that changed the agency's name from Government Printing Office to Government Publishing Office.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes registry id, both names, the 1860 creation, legislative-branch character, and the 2014 rename. It does NOT name the renaming public law."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"76\" ParentId=\"0\">, <Category>Legislative Branch</Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes branch placement only."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title44/html/USCODE-2023-title44-chap3-sec301.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 44, Sec. 301(a): \"The President of the United States shall nominate and, by and with the advice and consent of the Senate, appoint a suitable person to take charge of and manage the Government Publishing Office. The title shall be Director of the Government Publishing Office.\"; Sec. 301(b): 10-year term (added by Pub. L. 117-213, Oct. 17, 2022); \"Change of Name\" note citing Pub. L. 113-235, div. H, title I, Sec. 1301(c), (d), Dec. 16, 2014, 128 Stat. 2537",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Director Seat, its selection method (presidential nomination + Senate consent), its 10-year term as amended in 2022, and the exact 2014 renaming instrument. It does NOT place GPO under any committee."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title44/html/USCODE-2023-title44-chap1.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 44, Chapter 1, Sec. 101 (Joint Committee on Printing membership: the chairman and four members of Senate Rules and Administration and the chairman and four members of the House committee) and Sec. 103: \"The Joint Committee on Printing may use any measures it considers necessary to remedy neglect, delay, duplication, or waste in the public printing and binding and the distribution of Government publications.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Joint Committee on Printing as a real body with scoped remedial powers over public printing, binding and distribution. It does NOT establish organizational control of GPO, does not appoint or remove its Director, and the membership text is stale on its face (it says \"Committee on House Oversight\", renamed back to House Administration by H.Res. 5, 106th Congress, per the section's own Change of Name note)."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency = \"GOVERNMENT PUBLISHING OFFICE\": 4 rows. Organization \"OFFICE OF THE DIRECTOR\", Position Title \"DIRECTOR\", Appointment Type PAS, Pay Plan EX level II, Position Status Filled; also DEPUTY DIRECTOR (XS, Vacant), INSPECTOR GENERAL (XS, Filled), SUPERINTENDENT OF DOCUMENTS (XS, Filled)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that these POSITIONS exist in the PLUM register and that the Director is coded PAS, corroborating 44 U.S.C. 301. It does NOT establish any current occupant (no name is used here) and the per-row Position Status is a dated observation under OPM's as-of date, with accuracy delegated to the agency."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-96:node-LOC",
+      "source_local_id": "LOC",
+      "source_label": "LOC<br/>Library of Congress",
+      "parent_subgraph": "LEGIS_AGENCIES",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:library-of-congress",
+      "proposed_canonical_name": "Library of Congress",
+      "proposed_aliases": [
+        "LOC",
+        "LC"
+      ],
+      "rationale": "Retained. Unlike the other five members of the subgraph, LOC has registry-expressed children in FR (Copyright Office id 87 and two others) and in GOVMAN (Congressional Research Service), so the chart's flat leaf representation understates its structure — a completeness gap, not an error. Governance finding for the checklist: the Joint Committee of Congress on the Library is a real statutory body (2 U.S.C. 132b), and GOVMAN's Trust Fund Board table seats its Chair and Vice Chair ex officio, but nothing retrieved makes the Joint Committee the governing authority of the Library as an organization, so no GOVERNS edge is proposed for LOC.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=277, slug=\"library-of-congress\", short_name=\"LOC\", parent_id=null, child_ids=[87, 88, 89]; description cites the act of April 24, 1800 (2 Stat. 56) and 2 U.S.C. 131-168d, and states \"The Librarian, appointed by the President with the advice and consent of the Senate, directs the Library.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes registry id, three child records, the 1800 establishing act, and the Librarian's selection method. Note FR's description does NOT mention the 10-year term added in 2015."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"77\" ParentId=\"0\">, <Category>Legislative Branch</Category>, with <Childrens>/<SubEntityLevelOne EntityId=\"78\"> Congressional Research Service; and a <LeaderShipTable Header=\"Library of Congress Trust Fund Board\"> whose rows include \"(Chair, Joint Committee on the Library)\" and \"( Vice Chair, Joint Committee on the Library)\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes branch placement, that CRS is a sub-entity of LOC, and that the Trust Fund Board seats the Joint Committee on the Library's chair and vice chair ex officio. The NAMES in that table are stale edition data and are not used."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/html/USCODE-2023-title2-chap5.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 2, Chapter 5, Sec. 131 (collections composing the Library); Sec. 136 (\"The Librarian of Congress shall make rules and regulations for the government of the Library\") with a 2015 amendment note recording that Pub. L. 114-86 \"struck out provisions relating to appointment of Librarian of Congress\"; Sec. 136-1(a)-(d): \"The President shall appoint the Librarian of Congress, by and with the advice and consent of the Senate\", 10-year term, applicable to appointments made on or after November 5, 2015; Sec. 132b: the Joint Committee of Congress on the Library consists of the chairman and four members of Senate Rules and Administration and the chairman and four members of the House committee",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Librarian Seat, its current selection method and 10-year term, that the appointment provision moved out of Sec. 136 in 2015 (so citing Sec. 136 for appointment is now wrong), and the Joint Committee's statutory membership. It does NOT establish the Joint Committee as the Library's governing body."
+        },
+        {
+          "authority": "congress-committees-current",
+          "source_url": "https://raw.githubusercontent.com/unitedstates/congress-legislators/main/committees-current.yaml",
+          "locator": "the joint committee with thomas_id \"JSLC\", name \"Joint Committee of Congress on the Library\", type \"joint\", house_committee_id \"JL\", senate_committee_id \"JSLC\"; and the House Committee on House Administration entry whose jurisdiction text says it \"oversees several federal organizations such as the Library of Congress and Smithsonian Institution\" (jurisdiction_source https://cha.house.gov/about)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Joint Committee on the Library currently exists as a named committee body with a join key. The House Administration jurisdiction text is that committee's own self-description, which is an oversight claim, NOT a statutory governance instrument."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency = \"LIBRARY OF CONGRESS\": 18 rows across Organizations OFFICE OF THE LIBRARIAN, LIBRARY OF CONGRESS TRUST FUND BOARD, AMERICAN FOLKLIFE CENTER BOARD OF TRUSTEES, PERMANENT COMMITTEE FOR THE OLIVER WENDELL HOLMES DEVISE. Position Title \"LIBRARIAN OF CONGRESS\", Appointment Type PAS, Pay Plan EX level II appears twice, once with Position Status Vacant and once Historical.",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Librarian of Congress position is in the PLUM register as a PAS position and that LOC has several board-type sub-units with appointed memberships. It does NOT establish that the office is currently vacant: a PLUM Position Status is a dated agency-reported observation, OPM delegates accuracy to agencies, and GOVMAN's 2025 edition names a sitting Librarian — the two authorities conflict and neither is used here to assert occupancy or vacancy."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "PLUM reports the Librarian of Congress position as Vacant while the GOVMAN 2025 edition names an incumbent. Per the grounding rules, unknown is not vacancy and expiry is not proof; the conflict is surfaced rather than resolved.",
+      "open_question": "Whether Copyright Office (FR id 87) and Congressional Research Service (GOVMAN SubEntityLevelOne 78) should be seeded as COMPONENT_OF children of LOC. Both authorities support it, but they are not occurrences in chart-01 and so are outside this chart's ledger."
+    },
+    {
+      "occurrence_id": "chart-01:line-97:node-BOT",
+      "source_local_id": "BOT",
+      "source_label": "U.S. Botanic Garden",
+      "parent_subgraph": "LEGIS_AGENCIES",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-botanic-garden",
+      "proposed_canonical_name": "United States Botanic Garden",
+      "proposed_aliases": [
+        "U.S. Botanic Garden",
+        "USBG",
+        "Botanic Garden",
+        "Botanical Garden (statutory spelling)"
+      ],
+      "rationale": "The entity is real and the chart's label is just an abbreviation of GOVMAN's AgencyName, so the node is retained. BUT the chart's PLACEMENT of it as a peer of the other five support agencies is not supportable, which is precisely what the chart-01 checklist warns against. Two statutes point elsewhere: 2 U.S.C. 2142 puts the Botanic Garden's superintendent and assistants 'under the direction of the Joint Committee on the Library', and 2 U.S.C. 2144 disburses its appropriations 'in the same manner as other appropriations under the control of the Architect of the Capitol'. GOVMAN reinforces the latter by listing the Botanic Garden's Executive Director inside the Architect of the Capitol's own leadership tables. The correction is carried on the line-101 relation; the node identity itself needs no correction. Verified negative: NO record in the Federal Register registry (zero hits for 'botanic' or 'garden' across all 473 records).",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"74\" ParentId=\"0\">, <AgencyName>United States Botanic Garden</AgencyName>, <Category>Legislative Branch</Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the formal name and branch placement as a separate top-level GOVMAN entity. It does NOT establish independence from the Architect of the Capitol — GOVMAN's top level is flat and all seven legislative entities carry ParentId=\"0\"."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"73\"> Architect of the Capitol / <LeaderShipTables> / a <LeaderShipTable> whose rows are <TitleColumnValue>EXECUTIVE DIRECTOR</TitleColumnValue> followed by <TitleColumnValue>U.S. Botanic Garden</TitleColumnValue>; the adjacent table is headed \"Jurisdictions Reporting to the Architect\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Government Manual presents the Botanic Garden's Executive Director within the Architect of the Capitol's leadership listing. It does NOT by itself state a legal containment, and the incumbent name in that row is stale edition data that is not used here."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/html/USCODE-2023-title2-chap30.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 2, Chapter 30, Subchapter VI (BOTANIC GARDEN AND NATIONAL GARDEN), Sec. 2142 \"Superintendent of Botanic Garden and greenhouses\": \"There shall be a superintendent and assistants in the Botanical Garden and greenhouses, who shall be under the direction of the Joint Committee on the Library.\" (R.S. Sec. 1827); Sec. 2143: with the approval of the Joint Committee on the Library the Architect of the Capitol may use personnel under his control for administrative and clerical duties in connection with maintenance and operation of the Garden; Sec. 2144: \"all appropriations made on account of the Botanic Garden shall be disbursed for that purpose in the same manner as other appropriations under the control of the Architect of the Capitol.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a direction relation from the Joint Committee on the Library over the Garden's superintendent and assistants, and a fiscal/administrative relation to the Architect of the Capitol. It does NOT establish that the Garden is a component of Congress, nor that it is a peer of GAO, GPO, CBO or LOC. Note Sec. 2142 derives from Revised Statutes Sec. 1827 and uses the older spelling \"Botanical Garden\"."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two authorities point at two different superior bodies for different aspects (Joint Committee on the Library for direction of staff; Architect of the Capitol for appropriations and personnel support). The owner must decide which, if either, is the COMPONENT_OF parent and which is a scoped GOVERNS or administrative relation.",
+      "open_question": "2 U.S.C. 2142 is a 19th-century provision (R.S. Sec. 1827) and the title it governs was reclassified from Title 40 in 2002. Whether a later organic act or appropriations provision has superseded the Joint Committee's direction of the Garden was not determined from what was retrieved; the 2023 U.S. Code edition is the latest consulted and uscode.house.gov was under maintenance at observation time."
+    },
+    {
+      "occurrence_id": "chart-01:line-98:node-AOC",
+      "source_local_id": "AOC",
+      "source_label": "Architect of the Capitol",
+      "parent_subgraph": "LEGIS_AGENCIES",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:architect-of-the-capitol",
+      "proposed_canonical_name": "Architect of the Capitol",
+      "proposed_aliases": [
+        "AOC",
+        "Office of the Architect of the Capitol"
+      ],
+      "rationale": "Read as the AGENCY, which is how the subgraph uses it and how both registries carry it. A namesake hazard must be recorded: the identical string also names a Seat (the office of the Architect, 2 U.S.C. 1801a), and SPEC 3.3 requires the agency and the office to be separate entities. A SUBSTANTIVE statutory finding that contradicts widely repeated descriptions: 2 U.S.C. 1801 — presidential appointment with Senate advice and consent — was REPEALED by Pub. L. 118-31, div. E, title LVII, Sec. 5702(d)(1), Dec. 22, 2023, and replaced by 2 U.S.C. 1801a, under which the Architect is appointed by MAJORITY VOTE OF A CONGRESSIONAL COMMISSION, for a 10-year term, removable by majority vote of that commission, for appointments made on or after December 22, 2023. OPM's PLUM register still codes the position PAS, which is inconsistent with the current statute.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=27, slug=\"architect-of-the-capitol\", short_name=\"AOC\", parent_id=null, child_ids=[]; description cites permanent authority for care and maintenance of the Capitol established by the act of August 15, 1876 (40 U.S.C. 162, 163)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes registry id, name and acronym, and an establishing-authority citation. It says nothing about the appointment method, and its 40 U.S.C. citations predate the 2002 enactment of Title 40 and the later reclassification into Title 2."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"73\" ParentId=\"0\">, <Category>Legislative Branch</Category>; <LeaderShipTable> rows include \"ARCHITECT OF THE CAPITOL\", \"Deputy Architect of the Capitol\", and tables headed \"Jurisdictions Reporting to the Architect\" and \"Jurisdictions Reporting to the Chief Operating Officer\" listing Capitol Grounds and Arboretum, Capitol Police Buildings Grounds and Security, Capitol Power Plant, Supreme Court Building and Grounds, and the Capitol, House Office, Library, and Senate Office building superintendencies",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the agency's branch placement and that its internal jurisdictions are FACILITIES, including buildings of other branches. It therefore does NOT support any organizational authority of the Architect over the Supreme Court, the Library of Congress, or the Capitol Police as institutions — care of a building is not control of its occupant."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/html/USCODE-2023-title2-chap28.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 2, Chapter 28, Sec. 1801: \"Repealed. Pub. L. 118-31, div. E, title LVII, Sec. 5702(d)(1), Dec. 22, 2023, 137 Stat. 960\", with the note that the repealed section \"related to appointment of Architect of the Capitol by the President by and with the advice and consent of the Senate for a term of 10 years. See section 1801a of this title.\"; Sec. 1801a(a): appointment \"upon a majority vote of a congressional commission\" consisting of the Speaker, the Senate majority leader, both chambers' minority leaders, and the chairs and ranking members of House and Senate Appropriations, House Administration, and Senate Rules and Administration; Sec. 1801a(b): 10-year term, reappointable by majority vote; Sec. 1801a(c): removable at any time by majority vote of the commission; Sec. 1801a(e): applies to appointments made on or after December 22, 2023",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Architect Seat's selection and removal method changed in December 2023 from presidential appointment with Senate consent to appointment and removal by a congressional commission. It does NOT retroactively change the status of an Architect appointed before that date."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency = \"ARCHITECT OF THE CAPITOL\": exactly 1 row — Organization \"ARCHITECT OF THE CAPITOL\", Position Title \"ARCHITECT\", Appointment Type PAS, Pay Plan EX, Position Status Vacant",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the position is carried in the PLUM register. It does NOT establish vacancy (a dated, agency-reported observation under OPM's as-of date, with GOVMAN's 2025 edition naming an Acting Architect), and its \"PAS\" appointment-type coding CONFLICTS with 2 U.S.C. 1801a as amended December 22, 2023."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Three issues the owner must decide: (1) the agency and the Seat share one name and must be separate entities; (2) PLUM's PAS coding conflicts with 2 U.S.C. 1801a; (3) PLUM reports the position Vacant while GOVMAN names an Acting Architect — no occupancy or vacancy is asserted here.",
+      "open_question": "Whether the Architect of the Capitol Seat (urn:catalyst:gov-os:seat:us-federal:architect-of-the-capitol) LEADS the agency with leadership_kind=executive_head and administrative_head over the Botanic Garden's appropriations. The statutory text supports the former; the latter needs the owner's reading of 2 U.S.C. 2143-2144."
+    },
+    {
+      "occurrence_id": "chart-01:line-107:node-EXEC",
+      "source_local_id": "EXEC",
+      "source_label": "Executive Branch",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
+      "proposed_canonical_name": "Executive Branch of the Government of the United States",
+      "proposed_aliases": [
+        "Article II branch"
+      ],
+      "rationale": "A branch is an InstitutionalScope per SPEC 3.2, never an organization with a chief executive. In this chart it appears only as the target of two 'oversight' arrows, so no structure is proposed for it here.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 1, verbatim: \"The executive Power shall be vested in a President of the United States of America.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that executive power is vested in a Seat (the President), not in a branch-level organization. It therefore supports treating the Executive Branch as a scope and the President as a Seat, and does NOT support an \"Executive Branch\" organization with a head."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Category> controlled vocabulary across the 105 top-level entities uses three separate executive values: \"Executive Branch: The President\" (2), \"Executive Branch: Departments\" (15), and \"Executive Branch: Independent Agencies and Government Corporations\" (59)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the official handbook itself subdivides the executive branch into three editorial categories rather than presenting it as one organization. It does NOT establish that these categories are institutions or that the 59 independent agencies form a branch."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-108:node-POTUS",
+      "source_local_id": "POTUS",
+      "source_label": "President",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Seat",
+      "proposed_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+      "proposed_canonical_name": "President of the United States of America",
+      "proposed_aliases": [
+        "President",
+        "POTUS",
+        "President of the United States"
+      ],
+      "rationale": "A Seat, not an Organization: the Constitution vests executive power in the office. No occupant is proposed - the grounding rules forbid supplying a current officeholder, and no OCCUPIES or REPORTED_OCCUPANT assertion is made anywhere in this chart.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 1 (\"The executive Power shall be vested in a President of the United States of America. He shall hold his Office during the Term of four Years...\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the office and its four-year term. It establishes NO occupant."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"96\">, <AgencyName>The President</AgencyName>, <Category>Executive Branch: The President</Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the official handbook carries the Presidency as a distinct top-level entry separate from the Executive Office of the President and the departments."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether the spine also needs an Organization for the Presidency as an institution distinct from the Seat (GOVMAN carries 'The President' as an entity, which is an editorial entry, not evidence of a separate organization). The Executive Office of the President is a separate FR record (id 538) and a chart-02 occurrence."
+    },
+    {
+      "occurrence_id": "chart-01:line-109:node-CABINET",
+      "source_local_id": "CABINET",
+      "source_label": "Cabinet / Executive Departments",
+      "parent_subgraph": "",
+      "proposed_disposition": "split",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": null,
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "This one box is two different things joined by a slash, and neither is an appointable office - which is the exact problem the chart-01 checklist flags. (a) 'Cabinet': verified negative - there is NO record whose name or slug contains 'cabinet' in any of the 473 Federal Register agency records, and no GOVMAN top-level entity for a Cabinet; the two authorities that would carry a federal organization do not carry one. (b) 'Executive Departments': GOVMAN carries exactly 15 entities under <Category>Executive Branch: Departments</Category>, i.e. 15 distinct Organizations, not one. Proposed split into urn:catalyst:gov-os:view:chart-01:cabinet (an advisory/collective display concept pending sourced characterisation) and the 15 individual department Organizations, which belong to charts 02 and 03. Critically, an appointment-consent arrow cannot terminate here at all: Senate consent runs to Seats.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "exhaustive scan of the 473-record array: zero records whose name or slug contains \"cabinet\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Federal Register agency registry contains no Cabinet record. It does NOT establish that no Cabinet exists - FR's scope is agencies that publish in the Federal Register, and a collective advisory body need not publish."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Category> value counts across the 105 top-level entities: \"Executive Branch: Departments\" = 15; no top-level entity is named Cabinet (the 105 names were enumerated)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the official handbook represents the departments as 15 separate entities and carries no Cabinet entity. It does NOT establish that the Cabinet has no institutional reality in practice."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 2, Clause 1 (\"he may require the Opinion, in writing, of the principal Officer in each of the executive Departments\") and Clause 2 (\"...the Heads of Departments\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Constitution speaks of the principal Officer of each executive Department individually. It does NOT create or name a Cabinet."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A bundled, non-appointable target is being decomposed, one half of which (the Cabinet) has no supporting record in either registry. The owner must decide whether the Cabinet becomes a view concept, a Taxon, or an Organization on evidence not retrieved here.",
+      "open_question": "What instrument, if any, establishes the Cabinet as an entity rather than a practice. Nothing retrieved answers this. A sourced answer would likely come from the Federal Register itself or from an executive order, neither of which was searched for this purpose."
+    },
+    {
+      "occurrence_id": "chart-01:line-111:node-JUD",
+      "source_local_id": "JUD",
+      "source_label": "Judicial Branch",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+      "proposed_canonical_name": "Judicial Branch of the Government of the United States",
+      "proposed_aliases": [
+        "Article III branch",
+        "Federal Judiciary"
+      ],
+      "rationale": "A branch scope per SPEC 3.2. 'Federal Judiciary' is recorded as an alias ONLY as a label variant seen in chart-02; whether the chart-02 occurrence denotes the same scope or a narrower court system is left to the cross-chart check and is not asserted here.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article III, Section 1, verbatim: \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that judicial power is vested in courts, and that below the Supreme Court the courts exist only as Congress establishes them. It does NOT create a branch-level organization or any administrative head of the judiciary."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Category>Judicial Branch</Category> on 6 top-level entities: EntityId 80 The Supreme Court of the United States, 81 Lower Courts, 88 Special Courts, 93 Administrative Office of the United States Courts, 94 Federal Judicial Center, 95 United States Sentencing Commission",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the handbook's judicial-branch membership. Note two of these (\"Lower Courts\", \"Special Courts\") are editorial AGGREGATES, not single institutions - so this evidence must not be read as six peer organizations."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-112:node-SCOTUS",
+      "source_local_id": "SCOTUS",
+      "source_label": "Supreme Court",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
+      "proposed_canonical_name": "Supreme Court of the United States",
+      "proposed_aliases": [
+        "Supreme Court",
+        "SCOTUS",
+        "the supreme Court (constitutional spelling)"
+      ],
+      "rationale": "Retained; the chart label is an abbreviation of the formal name, so no correction is needed on the node. Verified negatives: NO record in the Federal Register agency registry (zero hits for 'supreme' across all 473 records) and NO rows in PLUM (zero Agency values containing 'SUPREME'; the only court-like PLUM agency is 'COURT SERVICES AND OFFENDER SUPERVISION AGENCY FOR THE DISTRICT OF COLUMBIA', a different entity). Identity therefore rests on GOVMAN plus Article III.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"80\">, <AgencyName>The Supreme Court of the United States</AgencyName>, <Category>Judicial Branch</Category>; <LeaderShipTable Header=\"MEMBERS\"> rows \"CHIEF JUSTICE OF THE UNITED STATES\" plus eight rows titled \"Associate Justice\"; <LeaderShipTable Header=\"OFFICERS\"> rows Clerk, Court Counsel, Curator, Director of Information Technology, Librarian, Marshal, Public Information Officer, Reporter of Decisions, Counselor to the Chief Justice",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the formal name, branch placement, and the EXISTENCE of a Chief Justice office, eight associate justiceships, and nine named officer positions in the 2025 edition. It does NOT establish current occupants (edition-dated names are not used), and the eight identically titled Associate Justice rows do NOT establish eight individually identifiable seats."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article III, Section 1 (\"one supreme Court\") and Article I, Section 3, Clause 6 (\"When the President of the United States is tried, the Chief Justice shall preside\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Court's constitutional existence and that the Chief Justice is a constitutionally named office. It does NOT fix the number of Justices, which is statutory."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "exhaustive scan of the 473-record array: zero records whose name, slug or short_name contains \"supreme\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes absence from this registry; establishes nothing about existence."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether the eight associate justiceships become eight Seats or one Seat with a cardinality policy. SPEC 3.3 forbids manufacturing numbered positions for a collective body unless their identity can be justified, and nothing retrieved justifies numbering them."
+    },
+    {
+      "occurrence_id": "chart-01:line-130:node-HEALTH_XREF",
+      "source_local_id": "HEALTH_XREF",
+      "source_label": "Health Agencies — Cross Reference",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-01:health-agencies-cross-reference",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` whose own label says 'Cross Reference', and whose only incoming edge is a dotted line labelled 'source chart referenced'. This is provenance/navigation, exactly what SPEC 3.4 says belongs in view configuration and not in the institutional authority graph. It must not become an institution, and the arrow into it (line-136) must not become an authority edge. Its three members' ACTUAL containment is dispositioned separately against the registries and lands under HHS, not under the House.",
+      "evidence": [],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Which prior source image this cross-reference was preserving. The handoff text does not identify it, so the provenance note can record only that chart-01 displayed these three agencies in this position."
+    },
+    {
+      "occurrence_id": "chart-01:line-131:node-CDC",
+      "source_local_id": "CDC",
+      "source_label": "CDC",
+      "parent_subgraph": "HEALTH_XREF",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:centers-for-disease-control-and-prevention",
+      "proposed_canonical_name": "Centers for Disease Control and Prevention",
+      "proposed_aliases": [
+        "CDC",
+        "Centers for Disease Control"
+      ],
+      "rationale": "Retained as an Organization. Its parent_subgraph in the inventory is HEALTH_XREF, a display container, so subgraph membership is recorded as provenance and contributes NOTHING to containment. Containment is taken instead from two independent registries that agree it sits under the Department of Health and Human Services. FR's own description places CDC 'as part of the Public Health Service', an intermediate layer the chart does not show and which FR's shallow hierarchy does not model either.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=44, slug=\"centers-for-disease-control-and-prevention\", parent_id=221 (Health and Human Services Department); HHS record id=221 lists this id in its child_ids array, so the edge is reciprocated in both directions",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes an immediate parent-child containment edge in the Federal Register registry, reciprocated in both directions. It does NOT carry a date: this endpoint publishes no currency or as-of statement at all, so the only observation date is the manifest retrieval."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"117\"> Department of Health and Human Services / <Childrens> / <SubEntityLevelOne EntityId=\"313\"> Centers for Disease Control and Prevention",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently confirms the containment in the official handbook's 2025 edition. It does NOT establish the position as of today: 2025-12-31 is an edition identifier, not a per-record verification date."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Sub-departmental reorganizations are frequent and neither authority is a live feed (FR publishes no as-of; GOVMAN's date is an edition label). A later instrument could have moved or renamed this component; nothing retrieved here speaks to events after those snapshots."
+    },
+    {
+      "occurrence_id": "chart-01:line-132:node-FDA",
+      "source_local_id": "FDA",
+      "source_label": "FDA",
+      "parent_subgraph": "HEALTH_XREF",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:food-and-drug-administration",
+      "proposed_canonical_name": "Food and Drug Administration",
+      "proposed_aliases": [
+        "FDA"
+      ],
+      "rationale": "Retained as an Organization. Its parent_subgraph in the inventory is HEALTH_XREF, a display container, so subgraph membership is recorded as provenance and contributes NOTHING to containment. Containment is taken instead from two independent registries that agree it sits under the Department of Health and Human Services. ",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=199, slug=\"food-and-drug-administration\", parent_id=221 (Health and Human Services Department); HHS record id=221 lists this id in its child_ids array, so the edge is reciprocated in both directions",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes an immediate parent-child containment edge in the Federal Register registry, reciprocated in both directions. It does NOT carry a date: this endpoint publishes no currency or as-of statement at all, so the only observation date is the manifest retrieval."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"117\"> Department of Health and Human Services / <Childrens> / <SubEntityLevelOne EntityId=\"315\"> Food and Drug Administration",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently confirms the containment in the official handbook's 2025 edition. It does NOT establish the position as of today: 2025-12-31 is an edition identifier, not a per-record verification date."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Sub-departmental reorganizations are frequent and neither authority is a live feed (FR publishes no as-of; GOVMAN's date is an edition label). A later instrument could have moved or renamed this component; nothing retrieved here speaks to events after those snapshots."
+    },
+    {
+      "occurrence_id": "chart-01:line-133:node-NIH",
+      "source_local_id": "NIH",
+      "source_label": "NIH",
+      "parent_subgraph": "HEALTH_XREF",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-institutes-of-health",
+      "proposed_canonical_name": "National Institutes of Health",
+      "proposed_aliases": [
+        "NIH"
+      ],
+      "rationale": "Retained as an Organization. Its parent_subgraph in the inventory is HEALTH_XREF, a display container, so subgraph membership is recorded as provenance and contributes NOTHING to containment. Containment is taken instead from two independent registries that agree it sits under the Department of Health and Human Services. ",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=353, slug=\"national-institutes-of-health\", parent_id=221 (Health and Human Services Department); HHS record id=221 lists this id in its child_ids array, so the edge is reciprocated in both directions",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes an immediate parent-child containment edge in the Federal Register registry, reciprocated in both directions. It does NOT carry a date: this endpoint publishes no currency or as-of statement at all, so the only observation date is the manifest retrieval."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"117\"> Department of Health and Human Services / <Childrens> / <SubEntityLevelOne EntityId=\"318\"> National Institutes of Health",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently confirms the containment in the official handbook's 2025 edition. It does NOT establish the position as of today: 2025-12-31 is an edition identifier, not a per-record verification date."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Sub-departmental reorganizations are frequent and neither authority is a live feed (FR publishes no as-of; GOVMAN's date is an edition label). A later instrument could have moved or renamed this component; nothing retrieved here speaks to events after those snapshots."
+    },
+    {
+      "occurrence_id": "chart-01:line-138:node-HHS",
+      "source_local_id": "HHS",
+      "source_label": "HHS<br/>Actual Executive Parent",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
+      "proposed_canonical_name": "Department of Health and Human Services",
+      "proposed_aliases": [
+        "HHS",
+        "Health and Human Services Department",
+        "Department of Health, Education, and Welfare (predecessor name)"
+      ],
+      "rationale": "Retained. The label's second line, 'Actual Executive Parent', is a chart annotation correcting the HEALTH_XREF display placement - it is not part of any entity name and must not enter canonical_name; it is recorded as provenance. The annotation's substance is independently confirmed: both registries place CDC, FDA and NIH under this department. 'Department of Health, Education, and Welfare' is recorded as a predecessor NAME per FR's own description, not as a separate historical entity, consistent with SPEC 3.1 - but note FR describes a creation-and-rename, which SPEC 3.1 warns is not automatically the same as a simple rename, so the alias is flagged rather than asserted as an identity continuity decision.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=221, slug=\"health-and-human-services-department\", name=\"Health and Human Services Department\", short_name=\"HHS\", parent_id=null, child_ids=[5, 7, 8, 44, 45, 48, 49, 153, 199, 222, 237, 245, 353, 356, 439, 442, 448, 479, 559, 587, 615] (21 children); description: \"The Department of Health and Human Services (HHS) was created as the Department of Health, Education, and Welfare on April 11, 1953 (5 U.S.C. app.)\" and \"HHS is the Cabinet-level department of the Federal executive branch\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the registry id, the FR-published name, 21 child components including CDC (44), FDA (199) and NIH (353), and FR's statement of creation under a former name. It does NOT establish the statutory instrument of the 1979/1980 renaming, and it does NOT date the child list."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"117\">, <AgencyName>Department of Health and Human Services</AgencyName>, <Category>Executive Branch: Departments</Category>, with 11 <SubEntityLevelOne> children including 313 Centers for Disease Control and Prevention, 315 Food and Drug Administration, 318 National Institutes of Health",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently confirms the formal name, executive-department status, and the three containments. Note the handbook lists 11 children where FR lists 21 - the two authorities differ in granularity, which is a coverage difference, not a contradiction."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency values \"DEPARTMENT OF HEALTH AND HUMAN SERVICES\" and \"DEPARTMENT OF HEALTH AND HUMAN SERVICES OFFICE OF THE INSPECTOR GENERAL\"; Position Title \"SECRETARY, HEALTH AND HUMAN SERVICES\", Organization \"OFFICE OF THE SECRETARY\", Appointment Type PAS, Pay Plan EX level I, appearing on three rows with Position Status Historical, Historical and Filled",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that a Senate-confirmed department-head POSITION exists in the statutory PLUM register at Executive Schedule level I. No incumbent name is read or used here, and the Position Status values are dated agency-reported observations, not a tenure."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two review items: (1) whether 'Department of Health, Education, and Welfare' is an alias of this same organization or a predecessor requiring an explicit sourced continuity decision under SPEC 3.1 - FR says 'created as', which is ambiguous between the two; (2) HHS component structure is subject to reorganization and neither retrieved authority is current to the observation date.",
+      "open_question": "Whether any HHS reorganization after the GOVMAN 2025 edition and the undated FR snapshot has moved, renamed, or re-parented CDC, FDA or NIH. This was NOT investigated and nothing retrieved speaks to it. A Federal Register notice or an HHS organizational-delegation document would settle it."
+    }
+  ],
+  "relations": [
+    {
+      "occurrence_id": "chart-01:line-69:edge",
+      "source_local_id": "LEG",
+      "target_local_id": "CONGRESS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+          "qualifiers": {
+            "scope": "Article I legislative scope of the federal government",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Const. art. I, sec. 1"
+          },
+          "temporal_note": "Continuous since the Constitution took effect; GOVMAN states the first Congress under the Constitution met March 4, 1789. No end.",
+          "direction_note": "Source arrow runs scope -> organization. This assertion reverses it to the registry's IN_SCOPE direction (Organization -> InstitutionalScope). The source direction is a drawing convention, not a claim that the branch commands Congress."
+        }
+      ],
+      "rationale": "Corrected on direction and predicate. As drawn, a branch box points down at Congress as though the branch were a parent organization; SPEC 3.2 forbids that reading. The only registry predicate connecting an Organization to an InstitutionalScope is IN_SCOPE, which runs the other way. No COMPONENT_OF is proposed: a scope is not an organization and cannot contain one.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that legislative power is vested in Congress, i.e. that Congress is the body operating within the Article I scope. It does NOT make the branch an organization."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"70\"> Congress with <Category>Legislative Branch</Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the official handbook's own branch classification of Congress - the classification form this IN_SCOPE assertion mirrors. It does NOT describe a reporting relation."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-70:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "HOUSE",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:house-of-representatives",
+          "predicate": "COMPONENT_OF",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
+          "qualifiers": {
+            "scope": "constitutional composition of Congress within the Article I legislative scope",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Const. art. I, sec. 1"
+          },
+          "temporal_note": "Continuous since the Constitution took effect. No end.",
+          "direction_note": "Source arrow runs parent -> child. COMPONENT_OF is defined child -> parent, so the direction is reversed here; the containment itself is unchanged."
+        }
+      ],
+      "rationale": "Corrected on direction. The containment is real but COMPONENT_OF is defined as child -> parent. Evidence is GOVMAN's nesting plus the constitutional composition clause. FR carries the House as record id=502 with parent_id=null, so FR does NOT express this containment. A caution on predicate fit: COMPONENT_OF is defined as 'immediate organizational containment', and a chamber's relation to Congress is constitutional composition rather than administrative subordination - the chambers are not administered by a Congress-level management. The predicate is proposed as the closest available fit and flagged.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"70\"> Congress / <Childrens> / <SubEntityLevelOne EntityId=\"72\"> The House of Representatives",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the handbook nests this chamber within Congress. It does NOT characterise the relation as administrative control."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 (\"...a Congress of the United States, which shall consist of a Senate and House of Representatives.\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that Congress CONSISTS OF the two chambers, i.e. composition. It does NOT establish a chain of command."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "COMPONENT_OF is being used for constitutional composition rather than administrative containment. The owner should confirm that reading or add a composition qualifier, since SPEC 4 requires acyclicity checks on immediate administrative containment and a mis-typed edge would be validated under the wrong rule.",
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-71:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "SENATE",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:senate",
+          "predicate": "COMPONENT_OF",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
+          "qualifiers": {
+            "scope": "constitutional composition of Congress within the Article I legislative scope",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Const. art. I, sec. 1"
+          },
+          "temporal_note": "Continuous since the Constitution took effect. No end.",
+          "direction_note": "Source arrow runs parent -> child. COMPONENT_OF is defined child -> parent, so the direction is reversed here; the containment itself is unchanged."
+        }
+      ],
+      "rationale": "Corrected on direction. The containment is real but COMPONENT_OF is defined as child -> parent. Evidence is GOVMAN's nesting plus the constitutional composition clause. The Senate has no FR record at all, so FR cannot speak to this containment either way. A caution on predicate fit: COMPONENT_OF is defined as 'immediate organizational containment', and a chamber's relation to Congress is constitutional composition rather than administrative subordination - the chambers are not administered by a Congress-level management. The predicate is proposed as the closest available fit and flagged.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"70\"> Congress / <Childrens> / <SubEntityLevelOne EntityId=\"202\"> The Senate",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the handbook nests this chamber within Congress. It does NOT characterise the relation as administrative control."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 (\"...a Congress of the United States, which shall consist of a Senate and House of Representatives.\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that Congress CONSISTS OF the two chambers, i.e. composition. It does NOT establish a chain of command."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "COMPONENT_OF is being used for constitutional composition rather than administrative containment. The owner should confirm that reading or add a composition qualifier, since SPEC 4 requires acyclicity checks on immediate administrative containment and a mis-typed edge would be validated under the wrong rule.",
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-77:edge",
+      "source_local_id": "HOUSE",
+      "target_local_id": "HOUSE_LEG",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Denotes the House's share of the legislative power. The target is a functional display box (view.chart-01.house-legislation), so no structural edge can be drawn to it. Dispositioned process_only: the arrow asserts a capability, not organizational structure, and its target is a display element rather than an entity. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 and Article I, Section 7, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the House's necessary share in enacting law and the presentment requirement. It does NOT make \"Legislation\" an institution or the House its owner."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-79:edge",
+      "source_local_id": "HOUSE",
+      "target_local_id": "HOUSE_IMPEACH",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Denotes the House's sole impeachment capability, correctly kept distinct in the source from the Senate's trial capability at line-84. Dispositioned process_only: the arrow asserts a capability, not organizational structure, and its target is a display element rather than an entity. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 2, Clause 5 (\"...shall have the sole Power of Impeachment.\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a House-exclusive capability to impeach. It does NOT establish any power to try, convict, or remove - that is the Senate's under Article I, Section 3, Clause 6."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-81:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "SENATE_LEG",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Denotes the Senate's share of the legislative power. Deliberately NOT merged with line-77 despite the identical target label: two chambers' distinct shares are not one claim. Dispositioned process_only: the arrow asserts a capability, not organizational structure, and its target is a display element rather than an entity. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 1 and Article I, Section 7, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate's necessary share in enacting law. It does NOT make this a Senate-exclusive function."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-82:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "SENATE_CONFIRM",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Denotes the appointment-consent capability. Where that capability becomes a usable registry assertion is line-117 and line-118, as CONSENTS_FOR running to specific Seats; here it is only a functional box. Note the capability PERSISTS independently of any individual nomination's outcome (SPEC 4). Dispositioned process_only: the arrow asserts a capability, not organizational structure, and its target is a display element rather than an entity. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 2, Clause 2 (nomination by the President; appointment \"by and with the Advice and Consent of the Senate\"; and the proviso that \"the Congress may by Law vest the Appointment of such inferior Officers ... in the President alone, in the Courts of Law, or in the Heads of Departments\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate appointment-consent capability AND that it does not reach inferior officers whose appointment Congress has vested elsewhere. It does NOT establish which specific offices require consent."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-83:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "SENATE_TREATY",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Denotes treaty consent, which carries a different threshold from appointment consent and so must not be bundled with it. Dispositioned process_only: the arrow asserts a capability, not organizational structure, and its target is a display element rather than an entity. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 2, Clause 2 (\"to make Treaties, provided two thirds of the Senators present concur\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the treaty-consent capability and its two-thirds threshold. It does NOT cover executive agreements or treaty termination, on which it is silent."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-84:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "SENATE_TRIAL",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Denotes the Senate's impeachment-trial capability. Dispositioned process_only: the arrow asserts a capability, not organizational structure, and its target is a display element rather than an entity. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 3, Clause 6 (\"...sole Power to try all Impeachments... no Person shall be convicted without the Concurrence of two thirds of the Members present\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate trial capability, its oath, its two-thirds conviction threshold, the Chief Justice presiding rule in a presidential trial, and the bounded judgment. It does NOT make the Senate a general reviewer of executive conduct."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-01:line-78:edge",
+      "source_local_id": "HOUSE",
+      "target_local_id": "HOUSE_BUDGET",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "split",
+      "proposed_assertions": [],
+      "rationale": "Split, because the slash-bundled target packs two capabilities with DIFFERENT constitutional authorities and DIFFERENT holders, and the arrow as drawn attributes both to the House. Claim 1: origination of revenue-raising bills is House-specific (Art. I, sec. 7, cl. 1), subject to the Senate's express power to propose or concur with amendments - so even this claim is not House-exclusive control. Claim 2: the appropriations requirement (Art. I, sec. 9, cl. 7) is a limit on withdrawals from the Treasury satisfied by LAW, which requires both chambers and presentment; attributing it to the House alone is wrong as drawn. No proposed_assertions are emitted because the registry has no capability predicate (see SPEC 4) and because the target is a view element; emitting a structural edge here would manufacture authority the sources do not support.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 7, Clause 1, verbatim: \"All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes House origination for revenue bills and the Senate amendment power. It does NOT give the House exclusive control over revenue law, and it says nothing about appropriations."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 9, Clause 7, verbatim: \"No Money shall be drawn from the Treasury, but in Consequence of Appropriations made by Law...\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that spending requires an appropriation made by law. It does NOT assign appropriations to the House, name a committee, or create an origination rule for appropriations bills."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The split reassigns one of the two bundled claims away from the House to Congress acting bicamerally. That is a substantive correction to the source chart and needs the owner's acceptance.",
+      "open_question": "Whether the widely stated practice that appropriations bills also originate in the House is a constitutional rule or a House rule and custom. Nothing retrieved establishes it as constitutional - Art. I, sec. 7, cl. 1 covers revenue bills only - and the question was not pursued into House rules or precedent, which would be the place to settle it."
+    },
+    {
+      "occurrence_id": "chart-01:line-101:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "LEGIS_AGENCIES",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:congressional-budget-office",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+          "qualifiers": {
+            "scope": "legislative branch of the federal government, per the Government Manual's own Category field",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Government Manual 2025 edition, <Category>Legislative Branch</Category>"
+          },
+          "temporal_note": "Observed in the GOVMAN 2025 edition (edition date 2025-12-31, which is an edition label, not a verification date). Start of the classification not established.",
+          "direction_note": "Source arrow runs Congress -> display container. This assertion replaces it with a classification edge to the branch scope and asserts nothing about Congress."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:government-accountability-office",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+          "qualifiers": {
+            "scope": "legislative branch of the federal government, per the Government Manual's own Category field",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Government Manual 2025 edition, <Category>Legislative Branch</Category>"
+          },
+          "temporal_note": "Observed in the GOVMAN 2025 edition (edition date 2025-12-31, which is an edition label, not a verification date). Start of the classification not established.",
+          "direction_note": "Source arrow runs Congress -> display container. This assertion replaces it with a classification edge to the branch scope and asserts nothing about Congress."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:government-publishing-office",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+          "qualifiers": {
+            "scope": "legislative branch of the federal government, per the Government Manual's own Category field",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Government Manual 2025 edition, <Category>Legislative Branch</Category>"
+          },
+          "temporal_note": "Observed in the GOVMAN 2025 edition (edition date 2025-12-31, which is an edition label, not a verification date). Start of the classification not established.",
+          "direction_note": "Source arrow runs Congress -> display container. This assertion replaces it with a classification edge to the branch scope and asserts nothing about Congress."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:library-of-congress",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+          "qualifiers": {
+            "scope": "legislative branch of the federal government, per the Government Manual's own Category field",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Government Manual 2025 edition, <Category>Legislative Branch</Category>"
+          },
+          "temporal_note": "Observed in the GOVMAN 2025 edition (edition date 2025-12-31, which is an edition label, not a verification date). Start of the classification not established.",
+          "direction_note": "Source arrow runs Congress -> display container. This assertion replaces it with a classification edge to the branch scope and asserts nothing about Congress."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-botanic-garden",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+          "qualifiers": {
+            "scope": "legislative branch of the federal government, per the Government Manual's own Category field",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Government Manual 2025 edition, <Category>Legislative Branch</Category>"
+          },
+          "temporal_note": "Observed in the GOVMAN 2025 edition (edition date 2025-12-31, which is an edition label, not a verification date). Start of the classification not established.",
+          "direction_note": "Source arrow runs Congress -> display container. This assertion replaces it with a classification edge to the branch scope and asserts nothing about Congress."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:architect-of-the-capitol",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+          "qualifiers": {
+            "scope": "legislative branch of the federal government, per the Government Manual's own Category field",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "U.S. Government Manual 2025 edition, <Category>Legislative Branch</Category>"
+          },
+          "temporal_note": "Observed in the GOVMAN 2025 edition (edition date 2025-12-31, which is an edition label, not a verification date). Start of the classification not established.",
+          "direction_note": "Source arrow runs Congress -> display container. This assertion replaces it with a classification edge to the branch scope and asserts nothing about Congress."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:congressional-budget-office",
+          "predicate": "COMPONENT_OF",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
+          "qualifiers": {
+            "scope": "statutory office of the Congress within the legislative branch",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "2 U.S.C. 601(a)(1)"
+          },
+          "temporal_note": "Since the Congressional Budget Act of 1974. No end established.",
+          "direction_note": "Child -> parent, as COMPONENT_OF requires."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:joint-committee-on-the-library",
+          "predicate": "GOVERNS",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-botanic-garden",
+          "qualifiers": {
+            "scope": "direction of the superintendent and assistants of the Botanic Garden and greenhouses; and approval of the Architect of the Capitol's use of personnel for its maintenance and operation",
+            "capacity": null,
+            "condition": "scoped to the staff-direction and personnel-approval matters named in the statute; NOT general control of the organization",
+            "authority_ref": "2 U.S.C. 2142; 2 U.S.C. 2143"
+          },
+          "temporal_note": "Statutory text derives from R.S. sec. 1827 (19th century), reclassified from Title 40 in 2002, present in the 2023 edition of the U.S. Code. Currency beyond that edition not established.",
+          "direction_note": "New edge not drawn in the source chart; the Joint Committee on the Library is not a chart-01 occurrence."
+        }
+      ],
+      "rationale": "Split: the target is a Mermaid subgraph container, so the single arrow must become per-member claims, and those claims are NOT uniform - which is exactly why the chart-01 checklist says not to infer peer-level independence from box placement. (1) All six members are classified in the legislative branch by GOVMAN's own Category field, so IN_SCOPE is proposed for each. (2) Only CBO has statutory language making it a component of Congress ('an office of the Congress', 2 U.S.C. 601(a)(1)), so COMPONENT_OF is proposed for CBO alone. (3) GAO is deliberately given NO COMPONENT_OF edge: 31 U.S.C. 702(a) calls it 'an instrumentality of the United States Government independent of the executive departments', which situates it against the executive and does not subordinate it to Congress; FR's prose 'investigative arm of the Congress' is description, not an instrument. (4) The Botanic Garden is NOT a peer of the other five: its superintendent and assistants are statutorily 'under the direction of the Joint Committee on the Library', so a scoped GOVERNS edge is proposed - introducing an entity that does not appear in this chart. (5) No GOVERNS edge is proposed for GPO even though the Joint Committee on Printing exists, because 44 U.S.C. 103 grants remedial powers over public printing and binding, which is narrower than governing the organization. (6) No edge is proposed from Congress to GAO, GPO, LOC, the Botanic Garden or AOC, because an arrow from a chamber-less 'Congress' box to a display container is not evidence of any particular authority over any particular agency.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — count of <Entity>/<Category> values across the 105 top-level entities: \"Legislative Branch\" = 7 (EntityId 70 Congress, 73 Architect of the Capitol, 74 United States Botanic Garden, 75 Government Accountability Office, 76 Government Publishing Office, 77 Library of Congress, 79 Congressional Budget Office)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Government Manual's own branch classification assigns exactly these seven top-level bodies to the Legislative Branch. It does NOT establish any containment relation among them: all seven carry ParentId=\"0\" and are siblings in the file."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/html/USCODE-2023-title2-chap17.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 2, Sec. 601(a)(1): \"There is established an office of the Congress to be known as the Congressional Budget Office\"; Sec. 601(a)(2) and (a)(4): Director appointed by the Speaker and the President pro tempore, removable by either House by resolution",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes CBO as a statutory office of Congress with congressional appointment and removal. This is the only member of the six for which retrieved statute supports COMPONENT_OF Congress."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleI-chap7.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 31, Sec. 702(a): \"The Government Accountability Office is an instrumentality of the United States Government independent of the executive departments.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes GAO's independence FROM THE EXECUTIVE DEPARTMENTS. It does NOT make GAO a component or subordinate of Congress, and it is cited here for what it declines to establish."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/html/USCODE-2023-title2-chap30.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 2, Sec. 2142: \"There shall be a superintendent and assistants in the Botanical Garden and greenhouses, who shall be under the direction of the Joint Committee on the Library.\"; Sec. 2143: the Architect of the Capitol may use his personnel for the Garden's maintenance and operation \"with the approval of the Joint Committee on the Library\"; Sec. 2144: Garden appropriations \"disbursed ... in the same manner as other appropriations under the control of the Architect of the Capitol\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a direction relation over the Garden's staff and an approval role over Architect-provided personnel, plus a fiscal relation to the Architect. It does NOT establish the Joint Committee as the Garden's organizational parent, nor the Garden as a peer of the other support agencies."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title44/html/USCODE-2023-title44-chap1.htm",
+          "locator": "U.S. Code, 2023 edition, via govinfo — Title 44, Sec. 103: the Joint Committee on Printing \"may use any measures it considers necessary to remedy neglect, delay, duplication, or waste in the public printing and binding and the distribution of Government publications.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes scoped remedial powers over a subject matter. It does NOT establish governance of GPO as an organization, and is cited here to explain why no GOVERNS edge is proposed for GPO."
+        },
+        {
+          "authority": "congress-committees-current",
+          "source_url": "https://raw.githubusercontent.com/unitedstates/congress-legislators/main/committees-current.yaml",
+          "locator": "joint committees present in the file: JSCE Commission on Security and Cooperation in Europe, JSEC Joint Economic Committee, JSLC Joint Committee of Congress on the Library, JSPR Joint Committee on Printing, JSTX Joint Committee on Taxation",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Joint Committee of Congress on the Library and the Joint Committee on Printing are currently existing committee bodies with stable thomas_id join keys - so the GOVERNS subject proposed here is a real body, not an invented one. The file is community-maintained with no official currency statement, and its \"current\" split is the maintainers' own, so this is a dated observation."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "This split (a) asserts a non-uniform structure where the source drew a uniform box, (b) withholds a Congress-to-GAO containment edge that the chart implies, and (c) introduces the Joint Committee of Congress on the Library, which is not a chart-01 occurrence, as the subject of a GOVERNS edge. All three need the owner's acceptance.",
+      "open_question": "Which body, if any, is the Botanic Garden's COMPONENT_OF parent. The statutes give the Joint Committee on the Library direction over its staff and the Architect of the Capitol control of its appropriations and a personnel-support role, while GOVMAN lists it both as its own top-level legislative entity and inside the Architect's leadership tables. Nothing retrieved resolves this into a single containment parent."
+    },
+    {
+      "occurrence_id": "chart-01:line-114:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "POTUS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "passes legislation",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Dispositioned process_only. The edge describes a step in the Article I, Section 7 lawmaking PROCESS - presentment of a bill that has passed both chambers - not an organizational relation and not a standing authority of Congress over the President. Note also that the target POTUS is a Seat, and the registry has no Organization -> Seat predicate for presentment. The spine should carry this as an InstitutionalAction type (SPEC 3.2 and 8) rather than an edge. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 7, Clause 2, verbatim opening: \"Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that presentment follows passage by BOTH chambers - so the chart's subject \"Congress\" is correct here and a chamber-level subject would have been wrong. It does NOT establish a continuing institutional authority relation."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether the spine needs an InstitutionalAction taxonomy for legislative-process events (passage, presentment, signature, return with objections, override, pocket veto). SPEC 8 covers appointment processes explicitly but the handoff does not define a lawmaking process contract."
+    },
+    {
+      "occurrence_id": "chart-01:line-115:edge",
+      "source_local_id": "POTUS",
+      "target_local_id": "CONGRESS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "signs / vetoes",
+      "proposed_disposition": "split",
+      "proposed_assertions": [],
+      "rationale": "Split, because the slash-bundled label is two different institutional acts with different consequences, and the clause in fact supports a third. (1) Approval by signature, after which the bill becomes law. (2) Return to the originating chamber with objections - the veto - which is not a termination: the clause provides for reconsideration and passage by two thirds of each House. (3) The clause also provides that a bill becomes law without signature after ten days unless Congress by adjournment prevents its return, which is a distinct outcome the chart does not show at all. None of the three is an organizational relation, so no proposed_assertions are emitted; all three are InstitutionalAction types. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 7, Clause 2, verbatim: \"If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated, who shall enter the Objections at large on their Journal, and proceed to reconsider it. If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law.\"; and, for the third outcome: \"If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes signature, return with objections, the journal-entry requirement, the two-thirds override path through both chambers, and the ten-day lapse rule with its adjournment exception. It does NOT make the veto final, and it does NOT describe a standing authority of the President over Congress."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A bundled edge label is decomposed into three distinct institutional actions, one of which (becoming law without signature) is not drawn in the source at all. The owner must accept adding it.",
+      "open_question": "Whether the override path should be modelled here or deferred to chart-07, which carries a CONGRESS_OVERRIDE node. Nothing in chart-01 represents it."
+    },
+    {
+      "occurrence_id": "chart-01:line-117:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "CABINET",
+      "arrow_syntax": "-->",
+      "source_edge_label": "confirms senior appointments",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:senate",
+          "predicate": "CONSENTS_FOR",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Officers of the United States whose appointments are not otherwise provided for and which are established by law, per U.S. Const. art. II, sec. 2, cl. 2 - the object of each assertion must be an individual Seat, enumerated in charts 02 and 03, never the Cabinet and never a department as an organization",
+            "capacity": "constitutional consent capability of the chamber, persisting independently of the outcome of any individual nomination",
+            "condition": "does NOT reach inferior officers whose appointment Congress has by law vested in the President alone, in the Courts of Law, or in the Heads of Departments",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2; OPM PLUM appointment-type code PAS"
+          },
+          "temporal_note": "Capability continuous since the Constitution took effect. The set of Seats it reaches is statutory and changes over time; no dated membership of that set is asserted here.",
+          "direction_note": "Source arrow runs Senate -> an organizational/display bundle. This assertion retargets it to the Seat range CONSENTS_FOR requires; the object is left null because no single Seat is named by the source."
+        }
+      ],
+      "rationale": "Split and retargeted. Three separate defects. (1) RANGE: CONSENTS_FOR is defined Organization or Seat -> Seat. Senate consent runs to an OFFICE being filled, never to the Cabinet and never to a department as an organization - this is exactly the error the chart-01 checklist names. (2) TARGET: 'Cabinet / Executive Departments' is itself two things (see the CABINET node row), neither of which is an office, so the arrow has no valid endpoint as drawn. (3) SCOPE: 'senior appointments' is not a defined class; the constitutional class is officers whose appointments are not otherwise provided for and are established by law, and the same clause lets Congress vest inferior-officer appointments elsewhere entirely. The one assertion emitted carries a null object deliberately: the Seats must be enumerated from a per-seat source in charts 02 and 03, and minting fifteen department-head Seats from this chart would exceed the evidence. OPM PLUM is identified as the authority that can enumerate them: it carries 1,684 rows coded PAS, including a department-head example verified below.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 2, Clause 2, verbatim: \"...he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers of the United States, whose Appointments are not herein otherwise provided for, and which shall be established by Law: but the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone, in the Courts of Law, or in the Heads of Departments.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that consent attaches to the appointment of named and statutory OFFICES, and that the class is bounded and partly at Congress's disposal. It does NOT mention a Cabinet, does NOT define \"senior appointments\", and does NOT make consent run to a department as an organization."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Appointment Type column: 1,684 rows coded PAS across the 18,051-row file. Worked example of the correct Seat-shaped target: Agency \"DEPARTMENT OF HEALTH AND HUMAN SERVICES\", Organization \"OFFICE OF THE SECRETARY\", Position Title \"SECRETARY, HEALTH AND HUMAN SERVICES\", Appointment Type PAS, Pay Plan EX, Level \"I\".",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the statutory PLUM register identifies Senate-confirmed POSITIONS - i.e. Seats - and can supply the enumeration this assertion leaves null. It does NOT enumerate the Cabinet, does NOT cover the legislative or judicial branches, and by OPM's own statement is incomplete: newly established entities and acting incumbencies are acknowledged as not yet included, and accuracy is delegated to the reporting agencies."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Category>Executive Branch: Departments</Category> on exactly 15 top-level entities",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the \"Executive Departments\" half of the bundle is 15 Organizations. It does NOT identify their head Seats, and department heads are not the only PAS positions."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "An assertion with a null object is being proposed so that a real constitutional capability is not lost while no Seat is invented. The owner must decide whether to accept a capability row with an unresolved range or defer the whole edge to the charts that carry the department-head Seats.",
+      "open_question": "Which Seats the spine should bind this capability to, and from which authority. PLUM is the candidate but its scope is executive-branch policy and supporting positions only, and OPM concedes gaps; a statute-by-statute pass would be authoritative but was not performed."
+    },
+    {
+      "occurrence_id": "chart-01:line-118:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "SCOTUS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "confirms federal judges",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:senate",
+          "predicate": "CONSENTS_FOR",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:chief-justice-of-the-united-states",
+          "qualifiers": {
+            "scope": "appointment to the office of Chief Justice of the United States",
+            "capacity": "constitutional consent capability of the chamber",
+            "condition": null,
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2 ('Judges of the supreme Court'); art. I, sec. 3, cl. 6 names the Chief Justice; U.S. Government Manual leadership table for EntityId 80"
+          },
+          "temporal_note": "Capability continuous since the Constitution took effect. No occupant and no vacancy asserted.",
+          "direction_note": "Source arrow runs Senate -> the Court as an organization. This assertion retargets it to the Seat range CONSENTS_FOR requires."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:senate",
+          "predicate": "CONSENTS_FOR",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "the eight associate justiceships of the Supreme Court of the United States, treated as an unenumerated Seat set pending an explicit seat-identity policy",
+            "capacity": "constitutional consent capability of the chamber",
+            "condition": "SPEC 3.3 forbids manufacturing numbered positions for a collective body unless their identity can be justified; nothing retrieved justifies numbering the associate justiceships, so no per-seat object is minted",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2; U.S. Government Manual leadership table for EntityId 80 listing eight rows titled 'Associate Justice'"
+          },
+          "temporal_note": "The number of Justices is statutory, not constitutional, so the size of this set is not fixed by the authority cited. Observed as eight in the GOVMAN 2025 edition.",
+          "direction_note": "Senate -> Seat set; the object is null because the set is not resolved into identified Seats."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:senate",
+          "predicate": "CONSENTS_FOR",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "judgeships of the inferior federal courts that Congress ordains and establishes - the half of the edge label 'federal judges' that the drawn target SCOTUS omits entirely",
+            "capacity": "constitutional consent capability of the chamber",
+            "condition": "these offices exist only as Congress establishes them by law (U.S. Const. art. III, sec. 1), so the Seat set is statutory and time-varying",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2 ('all other Officers of the United States, whose Appointments are not herein otherwise provided for, and which shall be established by Law'); art. III, sec. 1"
+          },
+          "temporal_note": "Varies with the statutes creating each court and judgeship; nothing retrieved enumerates them.",
+          "direction_note": "Senate -> Seats of courts other than the Supreme Court; no object, because this chart draws no node for any inferior court."
+        }
+      ],
+      "rationale": "Split, and the target is incomplete as drawn. The label says 'federal judges' - which covers Article III judges generally - while the arrow terminates only at the Supreme Court, so the drawing silently drops every court of appeals, district court and specialised court judgeship. Three claims result: consent to the Chief Justice office (the one Seat here that is constitutionally NAMED, in Art. I, sec. 3, cl. 6, and therefore mintable), consent to the associate justiceships (left unenumerated on purpose under SPEC 3.3), and consent to judgeships of courts Congress establishes (no object, because no inferior court is a node in this chart). The range correction is the same as line-117: consent runs to Seats, not to a court as an organization. Also verified: the Supreme Court has NO rows in PLUM and no FR record, so neither of those authorities can supply judicial Seats.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article II, Section 2, Clause 2 (naming \"Judges of the supreme Court\" expressly, and reaching \"all other Officers of the United States, whose Appointments are not herein otherwise provided for, and which shall be established by Law\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that Supreme Court judgeships are a named consent class and that other federal judgeships fall in the statutory class. It does NOT enumerate any court or fix the number of Justices."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article III, Section 1 (\"...in such inferior Courts as the Congress may from time to time ordain and establish\") and Article I, Section 3, Clause 6 (\"the Chief Justice shall preside\")",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that inferior courts and their judgeships are statutory creations, and that the Chief Justice is a constitutionally named office distinct from the associate justiceships. It does NOT establish how many inferior courts exist."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"80\"> The Supreme Court of the United States / <LeaderShipTable Header=\"MEMBERS\">: one row titled \"CHIEF JUSTICE OF THE UNITED STATES\" and eight rows titled \"Associate Justice\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the EXISTENCE of the Chief Justice office and eight associate justiceships in the 2025 edition. It does NOT individuate the eight, and the incumbent names in that table are edition-dated and are not used."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "exhaustive filter: zero rows with any Agency value containing \"SUPREME\"; the only court-like Agency value in the file is \"COURT SERVICES AND OFFENDER SUPERVISION AGENCY FOR THE DISTRICT OF COLUMBIA\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the PLUM register cannot supply judicial Seats. Establishes nothing about their existence; PLUM covers executive-branch positions under 5 U.S.C. 3330f."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "One Seat (Chief Justice of the United States) is being minted from this chart, and two assertions are proposed with null objects. The owner must accept the Seat and decide how the associate justiceships and the inferior-court judgeships are identified, most likely in chart-04.",
+      "open_question": "Whether every Article III judgeship becomes an individually identified Seat, and if so from which authority. Neither FR, GOVMAN nor PLUM carries a federal judgeship roster; the Administrative Office of the United States Courts would be the candidate publisher and was not consulted."
+    },
+    {
+      "occurrence_id": "chart-01:line-120:edge",
+      "source_local_id": "HOUSE",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-->",
+      "source_edge_label": "oversight",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "Unresolved, and this is a determinate finding rather than a shrug. Three independent obstacles. (1) PREDICATE: the registry in SPEC section 4 has no predicate for investigative or supervisory oversight, and the spec forbids a catch-all; REGULATES, GOVERNS and REVIEWS_DECISIONS_OF are all defined Organization -> Organization with different meanings, and using any of them would assert control that the sources do not support. (2) RANGE: the drawn object is the Executive Branch, an InstitutionalScope; the only registry predicate with a Scope range is IN_SCOPE, which means membership and would be nonsense here. (3) CONTENT: 'oversight' is an unlabelled bundle. Nothing retrieved tells us which authorities the chart intends, and the candidate components are each already represented elsewhere in this chart or are not constitutional at all - impeachment is at line-79 and line-84, appropriations is inside the line-78 bundle, appointment consent is at line-82/117/118, and the investigative and subpoena powers are not enumerated anywhere in the constitutional text retrieved. I searched Article I and Article II of the official Senate transcript for any enumerated oversight, investigation, or subpoena power and found none; no statutory oversight instrument was retrieved either. Carrying this forward as any edge would be inventing authority. NOTE the House of Representatives undoubtedly conducts oversight; what is unresolved is how to represent it in this registry, not whether it happens.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Sections 1-9 and Article II, Sections 1-4, searched for an enumerated oversight, investigation, subpoena, or supervision power over the executive",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the constitutional text retrieved enumerates impeachment, appropriation by law, revenue origination, treaty consent and appointment consent, but contains NO enumerated general oversight, investigation or subpoena power. It does NOT establish that no such authority exists - congressional oversight is generally grounded in implication from the legislative power and in statute and precedent, none of which was retrieved here."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Category> values show the executive side split across \"Executive Branch: The President\" (2), \"Executive Branch: Departments\" (15), and \"Executive Branch: Independent Agencies and Government Corporations\" (59)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the drawn object aggregates 76 top-level entities plus their sub-entities. It therefore establishes that a single edge to \"the Executive Branch\" cannot be a scoped authority claim, which is the range objection above."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two source occurrences are left without any assertion. The owner must either add a predicate with domain/range rules, temporal behavior, evidence requirements and tests as SPEC 4 requires, or accept that these arrows carry no institutional edge.",
+      "open_question": "Whether to add an OVERSEES or INVESTIGATES predicate to the registry, and with what range - Organization -> Organization per-agency, or a new Organization -> InstitutionalScope form. A sourced answer would need the statutory and rules-based basis for committee oversight jurisdiction; congress-committees-current.yaml carries per-committee jurisdiction prose and jurisdiction_source URLs that would be the place to start, but committee-level oversight is not what this chamber-level arrow draws."
+    },
+    {
+      "occurrence_id": "chart-01:line-121:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-->",
+      "source_edge_label": "oversight",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "Unresolved, and this is a determinate finding rather than a shrug. Three independent obstacles. (1) PREDICATE: the registry in SPEC section 4 has no predicate for investigative or supervisory oversight, and the spec forbids a catch-all; REGULATES, GOVERNS and REVIEWS_DECISIONS_OF are all defined Organization -> Organization with different meanings, and using any of them would assert control that the sources do not support. (2) RANGE: the drawn object is the Executive Branch, an InstitutionalScope; the only registry predicate with a Scope range is IN_SCOPE, which means membership and would be nonsense here. (3) CONTENT: 'oversight' is an unlabelled bundle. Nothing retrieved tells us which authorities the chart intends, and the candidate components are each already represented elsewhere in this chart or are not constitutional at all - impeachment is at line-79 and line-84, appropriations is inside the line-78 bundle, appointment consent is at line-82/117/118, and the investigative and subpoena powers are not enumerated anywhere in the constitutional text retrieved. I searched Article I and Article II of the official Senate transcript for any enumerated oversight, investigation, or subpoena power and found none; no statutory oversight instrument was retrieved either. Carrying this forward as any edge would be inventing authority. NOTE the Senate undoubtedly conducts oversight; what is unresolved is how to represent it in this registry, not whether it happens.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Sections 1-9 and Article II, Sections 1-4, searched for an enumerated oversight, investigation, subpoena, or supervision power over the executive",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the constitutional text retrieved enumerates impeachment, appropriation by law, revenue origination, treaty consent and appointment consent, but contains NO enumerated general oversight, investigation or subpoena power. It does NOT establish that no such authority exists - congressional oversight is generally grounded in implication from the legislative power and in statute and precedent, none of which was retrieved here."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Category> values show the executive side split across \"Executive Branch: The President\" (2), \"Executive Branch: Departments\" (15), and \"Executive Branch: Independent Agencies and Government Corporations\" (59)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the drawn object aggregates 76 top-level entities plus their sub-entities. It therefore establishes that a single edge to \"the Executive Branch\" cannot be a scoped authority claim, which is the range objection above."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two source occurrences are left without any assertion. The owner must either add a predicate with domain/range rules, temporal behavior, evidence requirements and tests as SPEC 4 requires, or accept that these arrows carry no institutional edge.",
+      "open_question": "Whether to add an OVERSEES or INVESTIGATES predicate to the registry, and with what range - Organization -> Organization per-agency, or a new Organization -> InstitutionalScope form. A sourced answer would need the statutory and rules-based basis for committee oversight jurisdiction; congress-committees-current.yaml carries per-committee jurisdiction prose and jurisdiction_source URLs that would be the place to start, but committee-level oversight is not what this chamber-level arrow draws."
+    },
+    {
+      "occurrence_id": "chart-01:line-123:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "JUD",
+      "arrow_syntax": "-->",
+      "source_edge_label": "creates lower federal courts",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Dispositioned process_only: this is a legislative CAPABILITY, not organizational structure, and it has no registry predicate. The underlying fact is verified and not in doubt - Congress may constitute tribunals inferior to the Supreme Court and may ordain and establish inferior courts - so this is not a factual unresolved. What blocks an assertion is that (a) the registry has no establishment/creation predicate, and (b) the drawn object is the Judicial Branch scope, which no authority predicate may target. A precision point the chart loses: the Supreme Court itself is NOT created by Congress - Article III vests judicial power in 'one supreme Court' directly - so an edge from Congress to the whole judicial scope overstates the power. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 8, Clause 9, verbatim: \"To constitute Tribunals inferior to the supreme Court\"; and Article III, Section 1, verbatim: \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the congressional power to create courts BELOW the Supreme Court, and establishes by the same text that the Supreme Court is not among them. It does NOT give Congress power over the existence of the Supreme Court, and it does NOT establish control over any court once created."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Category>Judicial Branch</Category> includes EntityId 81 \"Lower Courts\" and 88 \"Special Courts\" as editorial aggregates alongside EntityId 80 The Supreme Court of the United States",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the handbook itself distinguishes the Supreme Court from aggregates of lower and special courts. It does NOT enumerate the individual courts, so no per-court object is available."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "No assertion is proposed for a verified constitutional power, because emitting one would require a predicate the registry does not define. The owner should decide whether such capabilities are first-class rows or stay as evidence-only provenance.",
+      "open_question": "Whether the spine should model statutory establishment as a typed capability (parallel to NOMINATES_FOR and CONSENTS_FOR, which SPEC 4 already treats as capabilities rather than events). Nothing in the handoff decides this."
+    },
+    {
+      "occurrence_id": "chart-01:line-124:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "JUD",
+      "arrow_syntax": "-->",
+      "source_edge_label": "sets statutory jurisdiction",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Dispositioned process_only for the same reasons as line-123, and the source chart was right to draw it as a SEPARATE arrow: establishing a court and defining its jurisdiction are distinct powers under distinct text. A substantive qualification the chart's single arrow hides: Congress's jurisdictional power over the Supreme Court reaches its APPELLATE jurisdiction only - 'with such Exceptions, and under such Regulations as the Congress shall make' - while the Court's ORIGINAL jurisdiction is fixed by Article III itself and is not Congress's to set. An undifferentiated 'sets statutory jurisdiction' edge from Congress to the whole judicial scope therefore overstates the power as drawn. The typed relationship registry in SPEC section 4 contains no predicate for a constitutional capability of this kind, and the registry explicitly forbids a catch-all. No structural assertion is proposed, so the verified capability is recorded here as evidence rather than silently converted into an authority edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article III, Section 2, Clause 2, verbatim: \"In all Cases affecting Ambassadors, other public Ministers and Consuls, and those in which a State shall be Party, the supreme Court shall have original Jurisdiction. In all the other Cases before mentioned, the supreme Court shall have appellate Jurisdiction, both as to Law and Fact, with such Exceptions, and under such Regulations as the Congress shall make.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Supreme Court's original jurisdiction is set by the Constitution and that only its appellate jurisdiction is subject to congressional exceptions and regulations. It does NOT give Congress power over original jurisdiction, and it is silent on the jurisdiction of inferior courts, which flows instead from the power to establish them."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Official U.S. Senate transcript of the Constitution — Article I, Section 8, Clause 9 and Article III, Section 1 (inferior courts exist as Congress ordains and establishes them)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the basis on which Congress defines the jurisdiction of courts it creates. It does NOT establish any power to direct a court's decisions."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The arrow as drawn is broader than the verified power. No assertion is proposed, and the original-versus-appellate distinction must be preserved in whatever representation the owner chooses.",
+      "open_question": "Same predicate gap as line-123. Additionally, whether jurisdiction-setting should be scoped per court rather than per branch; no per-court object exists in this chart."
+    },
+    {
+      "occurrence_id": "chart-01:line-136:edge",
+      "source_local_id": "HOUSE",
+      "target_local_id": "HEALTH_XREF",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "source chart referenced",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "View-only, explicitly and emphatically. The edge is dotted, its target is a subgraph whose own label says 'Cross Reference', and its label describes where something appeared in a prior drawing. 'Source chart referenced' is a provenance statement about the chart, not an institutional power, and it must not become an edge of any predicate - there is no sense in which the House of Representatives contains, funds, regulates, governs or oversees CDC, FDA or NIH by virtue of a diagram. It is recorded as view.chart-01.health-agencies-cross-reference provenance: the source image displayed these three agencies in this position, and that display fact is preserved while the institutional containment is taken from the registries instead (see the CDC, FDA, NIH and HHS rows and line-139 to line-141). This also guards against the transitive-authority error SPEC 4 forbids: no path through this edge may be read as House authority over a health agency.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "CDC id=44, FDA id=199, NIH id=353 each carry parent_id=221 (Health and Human Services Department), and none carries any relation to the House of Representatives (id=502, child_ids=[])",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the registry places all three under HHS and gives the House no children at all - i.e. the drawn adjacency has no counterpart in the agency registry. It does NOT, by itself, say anything about congressional committee jurisdiction, which is a different question from containment."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The row must be accepted as display-only so that no later derivation step promotes it. Flagged because a provenance edge that leaks into the authority graph would produce exactly the false institutional claim the handoff warns about.",
+      "open_question": "Which prior source image this preserved. The handoff does not identify it, so the provenance note can record only the chart-01 display position."
+    },
+    {
+      "occurrence_id": "chart-01:line-139:edge",
+      "source_local_id": "HHS",
+      "target_local_id": "CDC",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:centers-for-disease-control-and-prevention",
+          "predicate": "COMPONENT_OF",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
+          "qualifiers": {
+            "scope": "immediate organizational containment within the Department of Health and Human Services, executive branch",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "Federal Register agency registry parent_id/child_ids; U.S. Government Manual 2025 edition <Childrens> nesting under EntityId 117"
+          },
+          "temporal_note": "Observed in both authorities at retrieval. The Federal Register endpoint publishes NO as-of date at all, and GOVMAN's 2025-12-31 is an edition label rather than a verification date, so this is a dated observation and not a standing guarantee of current structure.",
+          "direction_note": "Source arrow runs parent -> child. COMPONENT_OF is defined child -> parent, so this assertion reverses the direction; the containment is unchanged."
+        }
+      ],
+      "rationale": "Corrected on direction only. The containment claim is sound and independently corroborated by two authorities whose hierarchies were built differently (FR's reciprocated parent_id/child_ids, GOVMAN's element nesting). A caveat on granularity rather than correctness: FR's own description of CDC situates it 'as part of the Public Health Service', an intermediate layer neither registry models and which this COMPONENT_OF edge therefore flattens - so 'immediate' containment is immediate only at the granularity the authorities publish. Note also that the chart's HHS label asserts 'Actual Executive Parent', an editorial correction of the HEALTH_XREF display placement; the assertion here rests on the registries, not on that annotation.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=44, slug=\"centers-for-disease-control-and-prevention\", parent_id=221; and record id=221 (Health and Human Services Department) child_ids containing 44 - the edge is reciprocated in both directions, and a referential-integrity check of the whole 473-record array found 0 dangling and 0 non-reciprocated edges",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a reciprocated immediate containment edge in the agency registry. It does NOT carry a date: this endpoint publishes no currency statement, and the registry deliberately includes defunct bodies with no status flag, so presence is not proof of current existence."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"117\"> Department of Health and Human Services / <Childrens> / <SubEntityLevelOne EntityId=\"313\"> Centers for Disease Control and Prevention",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently corroborates the containment in the official handbook. It does NOT establish currency beyond the 2025 edition label."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether an intermediate parent (for CDC, the Public Health Service) should sit between the component and the department. FR's prose mentions it for CDC but FR's hierarchy does not model it, and GOVMAN does not either - so the chart's flat edge matches the authorities even though the real organization may have a layer the authorities omit."
+    },
+    {
+      "occurrence_id": "chart-01:line-140:edge",
+      "source_local_id": "HHS",
+      "target_local_id": "FDA",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:food-and-drug-administration",
+          "predicate": "COMPONENT_OF",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
+          "qualifiers": {
+            "scope": "immediate organizational containment within the Department of Health and Human Services, executive branch",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "Federal Register agency registry parent_id/child_ids; U.S. Government Manual 2025 edition <Childrens> nesting under EntityId 117"
+          },
+          "temporal_note": "Observed in both authorities at retrieval. The Federal Register endpoint publishes NO as-of date at all, and GOVMAN's 2025-12-31 is an edition label rather than a verification date, so this is a dated observation and not a standing guarantee of current structure.",
+          "direction_note": "Source arrow runs parent -> child. COMPONENT_OF is defined child -> parent, so this assertion reverses the direction; the containment is unchanged."
+        }
+      ],
+      "rationale": "Corrected on direction only. The containment claim is sound and independently corroborated by two authorities whose hierarchies were built differently (FR's reciprocated parent_id/child_ids, GOVMAN's element nesting). A caveat on granularity rather than correctness: FR's own description of CDC situates it 'as part of the Public Health Service', an intermediate layer neither registry models and which this COMPONENT_OF edge therefore flattens - so 'immediate' containment is immediate only at the granularity the authorities publish. Note also that the chart's HHS label asserts 'Actual Executive Parent', an editorial correction of the HEALTH_XREF display placement; the assertion here rests on the registries, not on that annotation.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=199, slug=\"food-and-drug-administration\", parent_id=221; and record id=221 (Health and Human Services Department) child_ids containing 199 - the edge is reciprocated in both directions, and a referential-integrity check of the whole 473-record array found 0 dangling and 0 non-reciprocated edges",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a reciprocated immediate containment edge in the agency registry. It does NOT carry a date: this endpoint publishes no currency statement, and the registry deliberately includes defunct bodies with no status flag, so presence is not proof of current existence."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"117\"> Department of Health and Human Services / <Childrens> / <SubEntityLevelOne EntityId=\"315\"> Food and Drug Administration",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently corroborates the containment in the official handbook. It does NOT establish currency beyond the 2025 edition label."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether an intermediate parent (for CDC, the Public Health Service) should sit between the component and the department. FR's prose mentions it for CDC but FR's hierarchy does not model it, and GOVMAN does not either - so the chart's flat edge matches the authorities even though the real organization may have a layer the authorities omit."
+    },
+    {
+      "occurrence_id": "chart-01:line-141:edge",
+      "source_local_id": "HHS",
+      "target_local_id": "NIH",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-institutes-of-health",
+          "predicate": "COMPONENT_OF",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:department-of-health-and-human-services",
+          "qualifiers": {
+            "scope": "immediate organizational containment within the Department of Health and Human Services, executive branch",
+            "capacity": null,
+            "condition": null,
+            "authority_ref": "Federal Register agency registry parent_id/child_ids; U.S. Government Manual 2025 edition <Childrens> nesting under EntityId 117"
+          },
+          "temporal_note": "Observed in both authorities at retrieval. The Federal Register endpoint publishes NO as-of date at all, and GOVMAN's 2025-12-31 is an edition label rather than a verification date, so this is a dated observation and not a standing guarantee of current structure.",
+          "direction_note": "Source arrow runs parent -> child. COMPONENT_OF is defined child -> parent, so this assertion reverses the direction; the containment is unchanged."
+        }
+      ],
+      "rationale": "Corrected on direction only. The containment claim is sound and independently corroborated by two authorities whose hierarchies were built differently (FR's reciprocated parent_id/child_ids, GOVMAN's element nesting). A caveat on granularity rather than correctness: FR's own description of CDC situates it 'as part of the Public Health Service', an intermediate layer neither registry models and which this COMPONENT_OF edge therefore flattens - so 'immediate' containment is immediate only at the granularity the authorities publish. Note also that the chart's HHS label asserts 'Actual Executive Parent', an editorial correction of the HEALTH_XREF display placement; the assertion here rests on the registries, not on that annotation.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=353, slug=\"national-institutes-of-health\", parent_id=221; and record id=221 (Health and Human Services Department) child_ids containing 353 - the edge is reciprocated in both directions, and a referential-integrity check of the whole 473-record array found 0 dangling and 0 non-reciprocated edges",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes a reciprocated immediate containment edge in the agency registry. It does NOT carry a date: this endpoint publishes no currency statement, and the registry deliberately includes defunct bodies with no status flag, so presence is not proof of current existence."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml (extracted from the ZIP) — <Entity EntityId=\"117\"> Department of Health and Human Services / <Childrens> / <SubEntityLevelOne EntityId=\"318\"> National Institutes of Health",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently corroborates the containment in the official handbook. It does NOT establish currency beyond the 2025 edition label."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether an intermediate parent (for CDC, the Public Health Service) should sit between the component and the department. FR's prose mentions it for CDC but FR's hierarchy does not model it, and GOVMAN does not either - so the chart's flat edge matches the authorities even though the real organization may have a layer the authorities omit."
+    }
+  ],
+  "proposed_view_groups": [
+    {
+      "view_id": "view.chart-01.legislative-support-agencies",
+      "label": "Legislative Support Agencies",
+      "members": [
+        "CBO",
+        "GAO",
+        "GPO",
+        "LOC",
+        "BOT",
+        "AOC"
+      ],
+      "note": "display grouping only - carries no institutional authority. Mermaid subgraph LEGIS_AGENCIES. It corresponds loosely to the Government Manual's Category 'Legislative Branch' (7 top-level entities = Congress plus exactly these six) but correspondence to a classification is not an institution. The box also implies peer-level independence among its members, which the statutes contradict for the Botanic Garden and which must not be inherited."
+    },
+    {
+      "view_id": "view.chart-01.health-agencies-cross-reference",
+      "label": "Health Agencies - Cross Reference",
+      "members": [
+        "CDC",
+        "FDA",
+        "NIH"
+      ],
+      "note": "display grouping only - carries no institutional authority. Mermaid subgraph HEALTH_XREF. It preserves a prior source image's placement of these three agencies in a legislative chart as PROVENANCE. Their actual containment is under the Department of Health and Human Services and is asserted from the registries, never from this grouping or from the dotted 'source chart referenced' edge at line-136."
+    },
+    {
+      "view_id": "view.chart-01.house-constitutional-functions",
+      "label": "HOUSE / SENATE CONSTITUTIONAL FUNCTIONS (House side)",
+      "members": [
+        "HOUSE_LEG",
+        "HOUSE_BUDGET",
+        "HOUSE_IMPEACH"
+      ],
+      "note": "display grouping only - carries no institutional authority. Not a Mermaid subgraph: these are leaf function boxes under the source's comment-delimited display section. Each names a capability that is separately sourced on its node row; HOUSE_BUDGET is itself a bundle of two capabilities with different holders and is dispositioned split."
+    },
+    {
+      "view_id": "view.chart-01.senate-constitutional-functions",
+      "label": "HOUSE / SENATE CONSTITUTIONAL FUNCTIONS (Senate side)",
+      "members": [
+        "SENATE_LEG",
+        "SENATE_CONFIRM",
+        "SENATE_TREATY",
+        "SENATE_TRIAL"
+      ],
+      "note": "display grouping only - carries no institutional authority. Leaf function boxes, not a Mermaid subgraph. SENATE_CONFIRM and SENATE_TREATY both derive from the single clause Art. II, sec. 2, cl. 2 and are read as appointment consent and treaty consent respectively; that division is inferred from the drawing, not stated by a source."
+    }
+  ],
+  "cross_chart_candidates": [
+    {
+      "source_local_id": "LEG",
+      "likely_same_as": "chart-00 LEG 'Legislative Branch / Article I'",
+      "confidence": "high",
+      "basis": "Identical local id, identical label including the same '<br/>Article I' provenance fragment, and both are top-level branch boxes in charts produced from one source document. Both resolve to the same Article I scope, which is a single constitutional object rather than a namesake."
+    },
+    {
+      "source_local_id": "EXEC",
+      "likely_same_as": "chart-00 EXEC and chart-02 EXEC ('Executive Branch / Article II'); NOT chart-03 EXEC 'Executive Branch' or chart-07 EXEC 'Executive Departments & Agencies'",
+      "confidence": "medium",
+      "basis": "chart-00 and chart-02 carry the same '<br/>Article II' provenance fragment, so those denote the Article II scope. chart-07's EXEC is labelled 'Executive Departments & Agencies', which is an aggregate of organizations rather than a scope - the same local id across charts is explicitly not a global identity per the cross-chart note in INPUT_REVIEW, and this is a concrete instance of that."
+    },
+    {
+      "source_local_id": "JUD",
+      "likely_same_as": "chart-00 JUD and chart-04 JUD ('Judicial Branch / Article III'); chart-02 JUD is labelled 'Federal Judiciary' and may be a narrower court-system aggregate",
+      "confidence": "medium",
+      "basis": "chart-00 and chart-04 share the '<br/>Article III' fragment with this occurrence. chart-02's label differs in kind, and a branch scope and a court system are not aliases merely because both concern courts."
+    },
+    {
+      "source_local_id": "CONGRESS",
+      "likely_same_as": "chart-02 CONGRESS 'Congress' and chart-04 CONGRESS 'Congress'",
+      "confidence": "high",
+      "basis": "Same local id and same single-word label across charts drawn from one document, and there is only one Congress of the United States in the authorities - GOVMAN carries exactly one entity named Congress (EntityId 70). No competing namesake exists."
+    },
+    {
+      "source_local_id": "POTUS",
+      "likely_same_as": "chart-02 POTUS 'POTUS / President of the United States', chart-04 POTUS 'President', chart-07 POTUS 'President'",
+      "confidence": "high",
+      "basis": "chart-02's label spells out 'President of the United States', which matches the constitutional office name, and all four occurrences are the same Seat. The identity rests on the spelled-out label in chart-02, not on the shared local id alone."
+    },
+    {
+      "source_local_id": "SENATE",
+      "likely_same_as": "chart-04 SENATE 'Senate' and chart-07 SENATE 'Senate'",
+      "confidence": "high",
+      "basis": "One Senate exists in the authorities; chart-04 and chart-07 use it in appointment-consent and lawmaking contexts respectively, both of which are capabilities of the same chamber."
+    },
+    {
+      "source_local_id": "HOUSE",
+      "likely_same_as": "chart-07 HOUSE 'House'",
+      "confidence": "high",
+      "basis": "One House of Representatives exists in the authorities (FR id 502); chart-07 uses it in a lawmaking process context, which is the same chamber."
+    },
+    {
+      "source_local_id": "SCOTUS",
+      "likely_same_as": "chart-04 SCOTUS 'Supreme Court / of the United States' and chart-07 SCOTUS 'Supreme Court'",
+      "confidence": "high",
+      "basis": "chart-04's label spells out the formal name that GOVMAN EntityId 80 carries, which anchors the identity beyond the shared local id."
+    },
+    {
+      "source_local_id": "CABINET",
+      "likely_same_as": "chart-02 CABINET 'The Cabinet'",
+      "confidence": "low",
+      "basis": "The labels differ in content, not just in form: this chart's 'Cabinet / Executive Departments' bundles a collective body with 15 departments, while chart-02's 'The Cabinet' is the collective alone. Neither has a record in the Federal Register registry or GOVMAN, so there is no authority against which to establish identity. The correct next step is dispositioning both as bundles, not merging."
+    },
+    {
+      "source_local_id": "HHS",
+      "likely_same_as": "chart-02 HHS 'HHS / Health & Human Services' and chart-03 HHS 'HHS' (inside subgraph SG_HHS)",
+      "confidence": "high",
+      "basis": "All three resolve to Federal Register record id 221 / GOVMAN EntityId 117, a single department with a unique name and slug in both registries. Identity rests on the registry record, not on the acronym."
+    },
+    {
+      "source_local_id": "CDC",
+      "likely_same_as": "chart-03 CDC 'CDC / Centers for Disease Control'",
+      "confidence": "high",
+      "basis": "Both resolve to Federal Register record id 44 (parent_id 221) / GOVMAN SubEntityLevelOne 313. Note chart-03's spelled-out label omits 'and Prevention', so the formal name must come from the registry, not from either chart label."
+    },
+    {
+      "source_local_id": "FDA",
+      "likely_same_as": "chart-03 FDA 'FDA / Food & Drug Administration'",
+      "confidence": "high",
+      "basis": "Both resolve to Federal Register record id 199 (parent_id 221) / GOVMAN SubEntityLevelOne 315."
+    },
+    {
+      "source_local_id": "NIH",
+      "likely_same_as": "chart-03 NIH 'NIH / National Institutes of Health'",
+      "confidence": "high",
+      "basis": "Both resolve to Federal Register record id 353 (parent_id 221) / GOVMAN SubEntityLevelOne 318."
+    },
+    {
+      "source_local_id": "HEALTH_XREF",
+      "likely_same_as": "chart-03 SG_HHS 'HHS - Health & Human Services' (as a display container only)",
+      "confidence": "low",
+      "basis": "Both are Mermaid subgraphs containing CDC, FDA and NIH, but they are different display groupings with different purposes - one is a cross-reference annotation in a legislative chart, the other a departmental grouping - and view ids are chart-namespaced by design (SPEC 3.4). They must not be merged; the overlap is noted only so a reviewer sees the shared membership."
+    },
+    {
+      "source_local_id": "AOC",
+      "likely_same_as": "no other-chart occurrence identified; recorded instead as a WITHIN-CHART namesake hazard - 'Architect of the Capitol' names both an Organization (FR id 27 / GOVMAN EntityId 73) and a Seat (2 U.S.C. 1801a)",
+      "confidence": "high",
+      "basis": "Not a cross-chart merge. Recorded here because the hazard is of the same kind the cross-chart checks guard against: an organization and an office sharing one label are two entities, and the statutes distinguish them explicitly."
+    }
+  ]
+}

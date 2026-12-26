@@ -1,0 +1,47 @@
+{
+  "notes": "A TRIMMED SUBSET of docs/grounding/authorities/congress-legislators/, for the offline test suite. Nothing is synthetic: every committee, every subcommittee, every member row and every legislator record below is a verbatim subset of the retrieved snapshot whose digests are recorded in docs/grounding/authorities/MANIFEST.json. The trim rule is exactly: keep the three committees HSAG, SSAF, JSTX (one house, one senate, one joint) with their nested subcommittees unmodified, which is 6 under HSAG, 5 under SSAF and none under JSTX; keep the first 6 member rows of each parent roster; keep the subcommittee rosters HSAG15 and SSAF15, each filtered to the rows whose bioguide the kept parent rows already name, so no roster row introduces a member the legislators file does not cover; keep the legislator records for the bioguide ids those rows name, EXCEPT M000355, whose record is withheld so the member_absent_from_legislator_roster path has a real input. HSAG15 AND SSAF15 ARE KEPT AS A PAIR ON PURPOSE: both subcommittees have thomas_id '15', so a key built on the bare local suffix instead of the publisher's 6-character composite merges them, and the fixture carries that collision rather than describing it. The YAML is re-serialised by yaml.safe_dump, so these bytes are not byte-identical to the upstream files and the digests below are the FIXTURE's own, computed from the bytes in this directory. retrieved_at and as_of are carried over unchanged from MANIFEST.json, because the retrieval they describe is the one that produced this content.",
+  "snapshots": [
+    {
+      "source_key": "congress-committees-current",
+      "publisher": "unitedstates project (community-maintained, public domain)",
+      "name": "unitedstates/congress-legislators - committees-current.yaml (trimmed test fixture)",
+      "url": "https://raw.githubusercontent.com/unitedstates/congress-legislators/main/committees-current.yaml",
+      "local_path": "committees-current.yaml",
+      "source_kind": "public_dataset",
+      "content_sha256": "53a56d463bc9e7839fad4dbcd66cab00f420099f368466e1672e2efc98f0275b",
+      "retrieved_at": "2026-10-05T20:48:57Z",
+      "as_of": null,
+      "record_count": 3,
+      "population_scope": "3 of the 49 parent committees published in this file (HSAG, SSAF, JSTX), each with its nested subcommittees unmodified: 11 of the 181, 6 under HSAG and 5 under SSAF, none under JSTX",
+      "window": "a single snapshot; the publisher states no as-of date and MANIFEST.json records as_of: null"
+    },
+    {
+      "source_key": "congress-committee-membership-current",
+      "publisher": "unitedstates project (community-maintained, public domain)",
+      "name": "unitedstates/congress-legislators - committee-membership-current.yaml (trimmed test fixture)",
+      "url": "https://raw.githubusercontent.com/unitedstates/congress-legislators/main/committee-membership-current.yaml",
+      "local_path": "committee-membership-current.yaml",
+      "source_kind": "public_dataset",
+      "content_sha256": "989ffc1d9458232ea0bee86dcc485ff23f8ee7d4f7f9eccc505fd32a4d1c2c1c",
+      "retrieved_at": "2026-10-05T20:48:57Z",
+      "as_of": null,
+      "record_count": 23,
+      "population_scope": "the first 6 member rows of each of 3 parent committee rosters, plus 2 of the 181 subcommittee rosters (HSAG15, SSAF15) filtered to the members the parent rows already name: 23 rows in all; NOT the full roster of any body, and 9 of the 11 kept subcommittees have no roster here at all",
+      "window": "a single snapshot; the publisher states no as-of date and MANIFEST.json records as_of: null"
+    },
+    {
+      "source_key": "congress-legislators-current",
+      "publisher": "unitedstates project (community-maintained, public domain)",
+      "name": "unitedstates/congress-legislators - legislators-current.yaml (trimmed test fixture)",
+      "url": "https://raw.githubusercontent.com/unitedstates/congress-legislators/main/legislators-current.yaml",
+      "local_path": "legislators-current.yaml",
+      "source_kind": "public_dataset",
+      "content_sha256": "a56619108e474f483bdd92e3e7c4667a0f1a49537396c6170c6110736c7c387a",
+      "retrieved_at": "2026-10-05T20:48:57Z",
+      "as_of": null,
+      "record_count": 17,
+      "population_scope": "17 of the 539 current legislators \u2014 those named by the kept roster rows, less bioguide M000355, withheld deliberately",
+      "window": "a single snapshot; the publisher states no as-of date and MANIFEST.json records as_of: null"
+    }
+  ]
+}

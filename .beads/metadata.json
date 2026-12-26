@@ -1,6 +1,7 @@
 {
-  "database": "beads.db",
+  "database": "dolt",
   "backend": "dolt",
   "dolt_mode": "server",
-  "dolt_database": "CD"
+  "dolt_database": "CD",
+  "project_id": "c1ae5574-6e8e-4f6f-be25-093c97b42a11"
 }

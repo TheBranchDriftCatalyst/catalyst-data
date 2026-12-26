@@ -27,14 +27,26 @@ brew install tilt docker k3d go-task mise direnv
 - Docker Desktop must be running (Compose v2 + Buildx).
 - `direnv` must be hooked into your shell (`eval "$(direnv hook zsh)"`) so the
   `.envrc` files in each repo auto-load.
-- `mise` provides the per-repo Python (3.12) and tooling pins.
+- `mise` provides the per-repo Python and tooling pins.
+
+**Two toolchain mechanisms now overlap, and consolidating them is an open decision.**
+gov-os merged in on 2026-10-09 and brought a nix flake, now at the repo root. It pins
+python313, uv, nodejs_24, yarn classic, go, kubectl and tilt, and `use flake` is the
+first line of `.envrc`. `mise` pins an overlapping set. Both work; neither has been
+retired. Until that is decided, whichever you `direnv allow` into is what you get — so
+if a version looks wrong, check which one won before debugging the tool.
+
+The repo is on **Python 3.13** as of that merge. `.python-version` is the pin that
+actually binds: `requires-python = ">=3.13"` is only a floor, and uv resolved 3.14.7
+here before the file existed.
 
 Repo-local one-time bootstrap:
 
 ```bash
 cd ~/catalyst-devspace/workspace/catalyst-data
 direnv allow              # loads .envrc (chains into .envrc.cluster for secrets)
-mise install              # installs Python 3.12 + project tooling
+mise install              # installs Python 3.13 + project tooling
+                          # (or `nix develop` / `direnv allow` for the flake — see above)
 uv sync                   # populates the workspace .venv (Dagster, FastAPI, boto3, etc.)
 cd packages/catalyst-data-ui && npm install && cd -
 

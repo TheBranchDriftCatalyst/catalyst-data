@@ -1,0 +1,81 @@
+---
+# The spine API exposed via CatalystWebSecureIngress.
+# XRD: talos-homelab/infrastructure/base/catalyst-websecure-ingress/
+#
+# One claim renders THREE objects:
+#   traefik.io/IngressRoute (websecure)  TLS route + the middleware chain below
+#   traefik.io/IngressRoute (web)        the plain :80 -> HTTPS redirect companion
+#   networking.k8s.io/NetworkPolicy      ingress locked to the traefik namespace
+#
+# The NetworkPolicy is the reason to use the claim rather than hand-write the route
+# pair. There is deliberately no `networkPolicy: false` on the XRD: the 2026-09
+# east-west sweep (finding 003) established that forward-auth in this cluster is
+# PERIMETER ONLY, so a compromised pod in any namespace reaches a backend directly and
+# bypasses SSO entirely. Hand-writing the pair is how kubeview and headlamp ended up
+# with no NetworkPolicy at all.
+#
+# ─────────────────────────────────────────────────────────────────────────────────
+# NOTHING HERE IS APPLIED BY THIS REPO'S DEV LOOP, and nothing here builds in k3d's
+# sense of "works": net.catalyst.io and db.catalyst.io CRDs do not exist in the k3d
+# dev cluster. `kustomize build k8s/talos00` still succeeds, because kustomize does not
+# validate against a cluster — which is exactly why this overlay is reviewable before
+# it is ever deployed.
+#
+# SPEC §15 forbids publicly deploying the local-token MVP without authn/authz
+# hardening. The chain below is that hardening, and it is the only reason an ingress
+# exists at this stage at all.
+# ─────────────────────────────────────────────────────────────────────────────────
+apiVersion: net.catalyst.io/v1alpha1
+kind: CatalystWebSecureIngress
+metadata:
+  name: spine
+  namespace: gov-os
+  labels:
+    app.kubernetes.io/name: spine-api
+    app.kubernetes.io/part-of: gov-os
+spec:
+  # `spine.talos00`. NEVER *.amberdark.net — a Kyverno ClusterPolicy ENFORCE-denies
+  # that outside two namespaces, so it would be rejected at admission rather than
+  # merely being a bad idea, and SPEC §15 forbids public deployment regardless.
+  host: spine.talos00
+
+  backend:
+    service: spine-api
+    # 8000, not the XRD's default of 80. The spine's Service port is 8000
+    # (k8s/base/spine-api/deployment.yaml) and the default would route to a port
+    # nothing listens on.
+    port: 8000
+    # REQUIRED by the XRD, and load-bearing: this becomes the NetworkPolicy's
+    # podSelector.matchLabels. It must match the spine-api POD labels — an empty or
+    # wrong selector would select every pod in the namespace and restrict unrelated
+    # workloads (postgres, neo4j, Dagster) along with this one.
+    #
+    # k8s/base sets `app.kubernetes.io/name: spine-api` on the pod template; the
+    # base kustomization's commonLabels adds `app.kubernetes.io/part-of: gov-os` to
+    # every pod in the namespace, so part-of ALONE would be the catch-everything
+    # selector described above. The name label is the discriminating one.
+    selector:
+      app.kubernetes.io/name: spine-api
+
+  # ══════════════════════════════════════════════════════════════════════════════
+  # MIDDLEWARE ORDER IS LOAD-BEARING. `lan-only` FIRST.
+  #
+  # Traefik applies middlewares in list order, so this evaluates the IP allowlist
+  # BEFORE the SSO redirect. Reversed, the route still authenticates and still looks
+  # correct in every test that checks "does it require login" — but the Authentik
+  # login page itself becomes internet-reachable, because the redirect happens before
+  # anything has decided whether the client is allowed to talk to this host.
+  #
+  # That is the difference between an admin tool that is unreachable from the internet
+  # and one that merely has a login form on the internet. ADR-0006 §6 and SPEC §15.
+  # ══════════════════════════════════════════════════════════════════════════════
+  middlewares:
+    - { name: lan-only, namespace: traefik }
+    - { name: authentik, namespace: authentik }
+
+  # XRD-defaulted (redirect-https / traefik), written out explicitly for the same
+  # reason every CNPG default is written out in appdb.yaml: an omitted defaulted field
+  # makes the live object differ from git and ArgoCD reports OutOfSync forever.
+  redirectMiddleware:
+    name: redirect-https
+    namespace: traefik

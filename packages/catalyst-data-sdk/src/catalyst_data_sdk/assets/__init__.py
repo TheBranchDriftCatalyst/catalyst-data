@@ -1,0 +1,1 @@
+"""Assets interfaces and implementations."""

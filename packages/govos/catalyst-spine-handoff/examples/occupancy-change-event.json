@@ -1,0 +1,36 @@
+{
+  "specversion": "1.0",
+  "id": "urn:catalyst:demo:event:12:0",
+  "source": "urn:catalyst:spine:demo",
+  "type": "spine.occupancy.changed.v1",
+  "subject": "urn:catalyst:demo:seat:director",
+  "time": "2026-01-09T15:00:00Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "dataset_id": "demo",
+    "synthetic": true,
+    "revision": 12,
+    "event_index": 0,
+    "command_id": "urn:catalyst:demo:command:service-001",
+    "seat_id": "urn:catalyst:demo:seat:director",
+    "before": {
+      "person_ids": [],
+      "occupancy_status": "unknown"
+    },
+    "after": {
+      "person_ids": [
+        "urn:catalyst:demo:person:001"
+      ],
+      "occupancy_status": "occupied"
+    },
+    "effective_on": "2026-01-09",
+    "evidence_ids": [
+      "urn:catalyst:demo:evidence:action-003"
+    ],
+    "rule_version": "occupancy-v1",
+    "reason": "Synthetic accepted service-start fixture committed in PostgreSQL. Event publication does not assert Neo4j has caught up.",
+    "dataset_epoch": "00000000-0000-4000-8000-000000000001",
+    "authoritative_store": "postgresql",
+    "publication_mode": "institutional"
+  }
+}

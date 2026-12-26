@@ -1,0 +1,1257 @@
+{
+  "chart_id": "chart-00",
+  "grounded_at": "2026-10-05T21:09:21Z",
+  "authorities_snapshot": "2026-10-05T20:48:57Z",
+  "nodes": [
+    {
+      "occurrence_id": "chart-00:line-10:node-US",
+      "source_local_id": "US",
+      "source_label": "🇺🇸 U.S. Federal Government",
+      "parent_subgraph": "",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:united-states-government",
+      "proposed_canonical_name": "United States Government",
+      "proposed_aliases": [
+        "Government of the United States",
+        "U.S. Federal Government",
+        "Federal Government of the United States"
+      ],
+      "rationale": "Corrected rather than retained on two counts. (1) TYPE: the chart draws this node as the apex of a top-down flowchart with plain arrows descending to the three branches, which reads as an organization that contains and supervises them. No retrieved registry carries the federal government as a whole as an organization: the Federal Register registry has no such record among 473, PLUM has no such Agency among 174, and in GOVMAN every one of the 105 top-level entities has ParentId '0', i.e. there is no node above them. There is also no single head of the whole federal government under the Constitution, whose Articles I, II and III vest legislative, executive and judicial power in three different places. It therefore belongs in the InstitutionalScope type per SPEC section 3.2 ('a jurisdictional or branch-level scope; not a fabricated institution with a head'), and it is the natural value of the 'within a stated scope' qualifier that SPEC section 4 requires on COMPONENT_OF. (2) LABEL: the chart label carries a flag emoji and the informal word 'Federal', neither of which belongs in a canonical name; the phrase actually used in statute is 'the United States Government'.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/pdf/USCODE-2023-title2-chap17A-sec622.pdf",
+          "locator": "2 U.S.C. § 622(4)(A), U.S. Code 2023 edition, read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: '(A) a concurrent resolution setting forth the congressional budget for the United States Government for a fiscal year as provided in section 632 of this title'. Establishes that 'the United States Government' is the phrase used in statute for the whole federal government. It is statutory USAGE only: it is not a naming or incorporating instrument, and it does not establish that the United States Government is an organization or has a head."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "ParentId attribute on all 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml (observed: every value is the string '0')",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Manual's hierarchy has no entity node standing above its 105 top-level entities, so the Manual supplies no organization record for the federal government as a whole. This is evidence that the official handbook does not model the whole government as an institution with a parent-child relationship to the branches. It is NOT proof that no such legal entity exists; it is a statement about this publication's structure only."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Distinct values of the 'Agency' column of opm-plum-all.csv (174 distinct values observed)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no PLUM Agency value contains 'BRANCH', 'FEDERAL GOVERNMENT', 'SEMI-INDEPENDENT', or 'SPONSORED'. PLUM therefore attaches no positions to any chart-00 node, which is consistent with these nodes being scopes and editorial categories rather than employing organizations. Per OPM's own stated limitations (recorded in MANIFEST.json) the file's scope is executive-branch policy and supporting positions under 5 U.S.C. 3330f, agencies are responsible for completeness, and newly established entities are acknowledged as not yet included — so absence proves nothing about existence."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes that a legislative-power scope exists under Article I and that the power is vested in Congress. Does NOT establish any containment or reporting relation between the federal government as a whole and that scope, does not name the federal government, and does not make the Constitution an organization."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The executive Power shall be vested in a President of the United States of America.' Establishes that an executive-power scope exists under Article II and that the power is vested in a single office. Does NOT establish an organizational hierarchy beneath that office, does not enumerate executive agencies, and does not establish any current officeholder."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.' Establishes that a judicial-power scope exists under Article III, that the Supreme Court is constitutionally created, and that inferior federal courts exist only as Congress establishes them. Does NOT establish appellate direction, court-by-court jurisdiction, or any reporting chain."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "No retrieved instrument canonically NAMES the government of the United States; the proposed canonical name rests on statutory usage in 2 U.S.C. 622(4)(A) plus the title of the official Government Manual, which is weaker than a naming statute. The owner must also accept the type change from the implied apex organization to InstitutionalScope, and accept that this scope will have no leadership seat (SPEC section 11.4 permits leadership_mapping_status=unreviewed; here the correct state is that no such seat exists at all).",
+      "open_question": "Should the top-level federal scope be an entity at all, or should 'us-federal' be an attribute/namespace on the three branch scopes with no apex node? The latter avoids needing a Scope-to-Scope predicate, which SPEC section 4 does not provide (see relations chart-00:line-23/24/25)."
+    },
+    {
+      "occurrence_id": "chart-00:line-12:node-Constitution",
+      "source_local_id": "Constitution",
+      "source_label": "U.S. Constitution",
+      "parent_subgraph": "",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:authority:us-federal:constitution-of-the-united-states",
+      "proposed_canonical_name": "Constitution of the United States",
+      "proposed_aliases": [
+        "U.S. Constitution",
+        "United States Constitution"
+      ],
+      "rationale": "The occurrence names a real and central thing, but it is not any of the nine entity types in SPEC section 3.2 — it is not an Organization, an InstitutionalScope, a Seat, a Person, a Taxon, a NominationCase, a NominationItem, an InstitutionalAction (ratification was an action; the instrument is not), or a SourceSystem. It is a legal instrument that confers authority. SPEC section 4 already has the correct slot for it: qualifiers include 'relevant authority references', and SPEC section 5 has EvidenceRecord. The correction is therefore: carry the Constitution as an authority_ref qualifier and as cited evidence on the assertions it supports (the Article I, II and III vesting clauses; the Article II appointments clause; the Article III jurisdiction clause), NOT as a node with a descending arrow. Typing it as an Organization or scope would make the founding document into a supervisor, which is exactly the error the chart's descending arrow invites. The proposed id uses an 'authority' type segment that does NOT exist in SPEC section 3.2 and is offered only to reserve a stable string if the owner adds such a type.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes that a legislative-power scope exists under Article I and that the power is vested in Congress. Does NOT establish any containment or reporting relation between the federal government as a whole and that scope, does not name the federal government, and does not make the Constitution an organization."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The executive Power shall be vested in a President of the United States of America.' Establishes that an executive-power scope exists under Article II and that the power is vested in a single office. Does NOT establish an organizational hierarchy beneath that office, does not enumerate executive agencies, and does not establish any current officeholder."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.' Establishes that a judicial-power scope exists under Article III, that the Supreme Court is constitutionally created, and that inferior federal courts exist only as Congress establishes them. Does NOT establish appellate direction, court-by-court jurisdiction, or any reporting chain."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Article II, Section 2, Clause 2 (appointments clause), Constitution text published by the U.S. Senate",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'He shall have Power, by and with the Advice and Consent of the Senate, to make Treaties, provided two thirds of the Senators present concur; and he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers of the United States, whose Appointments are not herein otherwise provided for, and which shall be established by Law: but the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone, in the Courts of Law, or in the Heads of Departments.' Establishes three PERSISTENT CAPABILITIES, each a separate claim: a nomination capability in the President, a consent capability in the Senate, and an appointment capability in the President conditioned on Senate consent — for Judges of the supreme Court and other officers established by law. Establishes that the Senate, not the Judiciary, supplies consent, so an appointments edge drawn only between the executive and judicial scopes omits a required participant. Does NOT establish which specific judicial seats exist, does not cover inferior officers whose appointment Congress has vested in the President alone, in the Courts of Law, or in Heads of Departments, and does not establish any individual nomination, confirmation, or current occupant."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Article III, Section 2, Clause 2 (original and appellate jurisdiction), Constitution text published by the U.S. Senate",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'In all Cases affecting Ambassadors, other public Ministers and Consuls, and those in which a State shall be Party, the supreme Court shall have original Jurisdiction. In all the other Cases before mentioned, the supreme Court shall have appellate Jurisdiction, both as to Law and Fact, with such Exceptions, and under such Regulations as the Congress shall make.' Establishes that Congress may make exceptions to, and regulations of, the Supreme Court's appellate jurisdiction — a congressional capability over judicial jurisdiction that is distinct from legislating generally and distinct from confirming judges. Does NOT establish any particular current jurisdictional statute and does not establish review of executive action."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Record id 70, name 'Commission on the Bicentennial of the United States Constitution' — the only record in the registry whose name contains the word 'Constitution'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the single 'Constitution' hit in the agency registry is a defunct commission ABOUT the Constitution, not the instrument itself, and must not be merged with this occurrence. Supports the rule in SPEC section 3.1 that namesakes never merge on name similarity. It establishes nothing about the Constitution itself."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "This is an ontology gap, not a factual question, and only the owner can close it. Options: (a) add a LegalInstrument / AuthorityDocument entity type to SPEC section 3.2 plus an establishment predicate, (b) represent the Constitution purely as EvidenceRecord plus authority_ref strings with no node, or (c) model it as a SourceSystem, which would be a category error. The proposed canonical id deliberately uses an out-of-registry type segment and must not be published without that decision.",
+      "open_question": "If the owner chooses option (a), what predicate expresses 'establishes'/'vests power in'? SPEC section 4 has none, and adding one requires domain/range rules, temporal behaviour, evidence requirements, a display label and tests per that section's own gate."
+    },
+    {
+      "occurrence_id": "chart-00:line-14:node-LEG",
+      "source_local_id": "LEG",
+      "source_label": "Legislative Branch<br/>Article I",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:legislative-branch",
+      "proposed_canonical_name": "Legislative Branch",
+      "proposed_aliases": [
+        "Legislative branch of the United States Government"
+      ],
+      "rationale": "Retained: the occurrence maps to a real branch-level scope essentially as drawn, and 'branch' is what the chart already calls it. Typed InstitutionalScope per SPEC section 3.2 because Article I vests this power without creating an institution that heads the branch, and because the official Government Manual carries the branches only as values of its <Category> classification field, never as entity records — no entity name at any nesting level contains the word 'branch'. Two label items move out of the display name and into structured fields: the HTML line break is display markup, and 'Article I' is an authority reference belonging in the authority_ref qualifier of the assertions this scope participates in, not in canonical_name. This scope must never acquire a leadership seat of its own; leadership attaches to the organizations and seats inside it (chart-01/02/04).",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes that a legislative-power scope exists under Article I and that the power is vested in Congress. Does NOT establish any containment or reporting relation between the federal government as a whole and that scope, does not name the federal government, and does not make the Constitution an organization."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='70', AgencyName='Congress', Category='Legislative Branch'; its <MissionStatement>; and its <Childrens> wrapper containing SubEntityLevelOne EntityId='202' AgencyName='The Senate' and EntityId='72' AgencyName='The House of Representatives'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes (a) the Manual's own statement that 'The Congress of the United States was created by Article I, section 1, of the Constitution', quoting the vesting clause, and (b) that the Senate exists as a named organization in the official directory, nested under Congress. This supports using an Organization identity for the Senate as the subject of a consent capability. Does NOT establish current membership, current presiding officers, or any seat-level occupancy."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Distinct values of the 'Agency' column of opm-plum-all.csv (174 distinct values observed)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no PLUM Agency value contains 'BRANCH', 'FEDERAL GOVERNMENT', 'SEMI-INDEPENDENT', or 'SPONSORED'. PLUM therefore attaches no positions to any chart-00 node, which is consistent with these nodes being scopes and editorial categories rather than employing organizations. Per OPM's own stated limitations (recorded in MANIFEST.json) the file's scope is executive-branch policy and supporting positions under 5 U.S.C. 3330f, agencies are responsible for completeness, and newly established entities are acknowledged as not yet included — so absence proves nothing about existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The branch is needed in two different roles and SPEC gives them different types: as the object of IN_SCOPE (Organization -> InstitutionalScope) it is an InstitutionalScope, but the only authority that actually publishes branch membership — the Government Manual — publishes it as a CLASSIFICATION value, which is Taxon-shaped and would be reached by CLASSIFIED_AS. The owner must decide whether one entity serves both roles, or whether a parallel Taxon is minted and kept aligned. SPEC section 3.4's warning that skos:broader is not COMPONENT_OF is the relevant hazard.",
+      "open_question": "Does the spine need a Scope-to-Scope containment predicate so that the branch scopes can sit under a federal scope, or should the branch scopes be top-level with a jurisdiction attribute? SPEC section 4 currently provides neither."
+    },
+    {
+      "occurrence_id": "chart-00:line-15:node-EXEC",
+      "source_local_id": "EXEC",
+      "source_label": "Executive Branch<br/>Article II",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
+      "proposed_canonical_name": "Executive Branch",
+      "proposed_aliases": [
+        "Executive branch of the United States Government"
+      ],
+      "rationale": "Retained: the occurrence maps to a real branch-level scope essentially as drawn, and 'branch' is what the chart already calls it. Typed InstitutionalScope per SPEC section 3.2 because Article II vests this power without creating an institution that heads the branch, and because the official Government Manual carries the branches only as values of its <Category> classification field, never as entity records — no entity name at any nesting level contains the word 'branch'. Two label items move out of the display name and into structured fields: the HTML line break is display markup, and 'Article II' is an authority reference belonging in the authority_ref qualifier of the assertions this scope participates in, not in canonical_name. This scope must never acquire a leadership seat of its own; leadership attaches to the organizations and seats inside it (chart-01/02/04).",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The executive Power shall be vested in a President of the United States of America.' Establishes that an executive-power scope exists under Article II and that the power is vested in a single office. Does NOT establish an organizational hierarchy beneath that office, does not enumerate executive agencies, and does not establish any current officeholder."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap1-sec104.pdf",
+          "locator": "5 U.S.C. § 104, 'Independent establishment', U.S. Code 2023 edition (Title 5, Part I, Chapter 1), read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'For the purpose of this title, \"independent establishment\" means— (1) an establishment in the executive branch (other than the United States Postal Service or the Postal Regulatory Commission) which is not an Executive department, military department, Government corporation, or part thereof, or part of an independent establishment; and (2) the Government Accountability Office.' Establishes that the statutory term places independent establishments IN the executive branch — they are not a separate constitutional branch — while simultaneously showing the term is scoped to title 5 only and deliberately sweeps in the Government Accountability Office, which the Government Manual classifies as Legislative Branch. So the statutory class and the chart's grouping do not coincide. Does NOT define 'semi-independent', does not enumerate which bodies qualify, and says nothing about removal protection, funding, or governance."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap1-sec104.pdf",
+          "locator": "5 U.S.C. § 105, 'Executive agency', U.S. Code 2023 edition, on the same govinfo granule page as § 104",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'For the purpose of this title, \"Executive agency\" means an Executive department, a Government corporation, and an independent establishment.' Establishes a title-5 classification that unites Executive departments, Government corporations, and independent establishments as one class of executive agency — further evidence that government corporations and independent establishments are not branches alongside the executive. Scoped to title 5; it enumerates no entities."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Distinct values of the 'Agency' column of opm-plum-all.csv (174 distinct values observed)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no PLUM Agency value contains 'BRANCH', 'FEDERAL GOVERNMENT', 'SEMI-INDEPENDENT', or 'SPONSORED'. PLUM therefore attaches no positions to any chart-00 node, which is consistent with these nodes being scopes and editorial categories rather than employing organizations. Per OPM's own stated limitations (recorded in MANIFEST.json) the file's scope is executive-branch policy and supporting positions under 5 U.S.C. 3330f, agencies are responsible for completeness, and newly established entities are acknowledged as not yet included — so absence proves nothing about existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The branch is needed in two different roles and SPEC gives them different types: as the object of IN_SCOPE (Organization -> InstitutionalScope) it is an InstitutionalScope, but the only authority that actually publishes branch membership — the Government Manual — publishes it as a CLASSIFICATION value, which is Taxon-shaped and would be reached by CLASSIFIED_AS. The owner must decide whether one entity serves both roles, or whether a parallel Taxon is minted and kept aligned. SPEC section 3.4's warning that skos:broader is not COMPONENT_OF is the relevant hazard.",
+      "open_question": "Does the spine need a Scope-to-Scope containment predicate so that the branch scopes can sit under a federal scope, or should the branch scopes be top-level with a jurisdiction attribute? SPEC section 4 currently provides neither."
+    },
+    {
+      "occurrence_id": "chart-00:line-16:node-JUD",
+      "source_local_id": "JUD",
+      "source_label": "Judicial Branch<br/>Article III",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+      "proposed_canonical_name": "Judicial Branch",
+      "proposed_aliases": [
+        "Judicial branch of the United States Government"
+      ],
+      "rationale": "Retained: the occurrence maps to a real branch-level scope essentially as drawn, and 'branch' is what the chart already calls it. Typed InstitutionalScope per SPEC section 3.2 because Article III vests this power without creating an institution that heads the branch, and because the official Government Manual carries the branches only as values of its <Category> classification field, never as entity records — no entity name at any nesting level contains the word 'branch'. Two label items move out of the display name and into structured fields: the HTML line break is display markup, and 'Article III' is an authority reference belonging in the authority_ref qualifier of the assertions this scope participates in, not in canonical_name. This scope must never acquire a leadership seat of its own; leadership attaches to the organizations and seats inside it (chart-01/02/04).",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.' Establishes that a judicial-power scope exists under Article III, that the Supreme Court is constitutionally created, and that inferior federal courts exist only as Congress establishes them. Does NOT establish appellate direction, court-by-court jurisdiction, or any reporting chain."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='80', AgencyName='The Supreme Court of the United States', Category='Judicial Branch', <MissionStatement>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual's statement that 'Article III, section 1, of the Constitution of the United States provides that \"[t]he judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\"' Corroborates the Article III vesting clause from an official federal publication. Does NOT establish the composition of the Court or any current Justice."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Distinct values of the 'Agency' column of opm-plum-all.csv (174 distinct values observed)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no PLUM Agency value contains 'BRANCH', 'FEDERAL GOVERNMENT', 'SEMI-INDEPENDENT', or 'SPONSORED'. PLUM therefore attaches no positions to any chart-00 node, which is consistent with these nodes being scopes and editorial categories rather than employing organizations. Per OPM's own stated limitations (recorded in MANIFEST.json) the file's scope is executive-branch policy and supporting positions under 5 U.S.C. 3330f, agencies are responsible for completeness, and newly established entities are acknowledged as not yet included — so absence proves nothing about existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The branch is needed in two different roles and SPEC gives them different types: as the object of IN_SCOPE (Organization -> InstitutionalScope) it is an InstitutionalScope, but the only authority that actually publishes branch membership — the Government Manual — publishes it as a CLASSIFICATION value, which is Taxon-shaped and would be reached by CLASSIFIED_AS. The owner must decide whether one entity serves both roles, or whether a parallel Taxon is minted and kept aligned. SPEC section 3.4's warning that skos:broader is not COMPONENT_OF is the relevant hazard.",
+      "open_question": "Does the spine need a Scope-to-Scope containment predicate so that the branch scopes can sit under a federal scope, or should the branch scopes be top-level with a jurisdiction attribute? SPEC section 4 currently provides neither."
+    },
+    {
+      "occurrence_id": "chart-00:line-18:node-IND",
+      "source_local_id": "IND",
+      "source_label": "Independent &<br/>Semi-Independent Agencies",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:independent-semi-independent-agencies",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "This is the case SPEC section 3.4 names explicitly: 'A view group such as \"independent agencies\" is not a fourth constitutional branch ... Namespace display IDs as view.*'. At chart-00 the box is a category header whose only outgoing edge is a navigation link to the chart-05 detail view, so it is an editorial grouping, not an institution. Positive evidence that it is not a branch: the Government Manual's own category string is 'Executive Branch: Independent Agencies and Government Corporations', i.e. the Manual files these bodies INSIDE the executive branch, and 5 U.S.C. 104 defines 'independent establishment' as 'an establishment in the executive branch'. Separately, the chart's own label is partly unattested: the string 'semi-independent' occurs zero times across all 473 Federal Register registry records, zero times in the 8.1 MB Government Manual XML, and in no PLUM Agency value — absence from three registries is not proof the term is absent from law, but it is evidence the word is the chart author's coinage rather than a classification. The genuine statutory classes (independent establishment, 5 U.S.C. 104; Government corporation, 31 U.S.C. 9101) are Taxon candidates and belong to the chart-05 per-agency rows, where each agency's establishing statute and governance can be sourced individually.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap1-sec104.pdf",
+          "locator": "5 U.S.C. § 104, 'Independent establishment', U.S. Code 2023 edition (Title 5, Part I, Chapter 1), read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'For the purpose of this title, \"independent establishment\" means— (1) an establishment in the executive branch (other than the United States Postal Service or the Postal Regulatory Commission) which is not an Executive department, military department, Government corporation, or part thereof, or part of an independent establishment; and (2) the Government Accountability Office.' Establishes that the statutory term places independent establishments IN the executive branch — they are not a separate constitutional branch — while simultaneously showing the term is scoped to title 5 only and deliberately sweeps in the Government Accountability Office, which the Government Manual classifies as Legislative Branch. So the statutory class and the chart's grouping do not coincide. Does NOT define 'semi-independent', does not enumerate which bodies qualify, and says nothing about removal protection, funding, or governance."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap1-sec104.pdf",
+          "locator": "5 U.S.C. § 105, 'Executive agency', U.S. Code 2023 edition, on the same govinfo granule page as § 104",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'For the purpose of this title, \"Executive agency\" means an Executive department, a Government corporation, and an independent establishment.' Establishes a title-5 classification that unites Executive departments, Government corporations, and independent establishments as one class of executive agency — further evidence that government corporations and independent establishments are not branches alongside the executive. Scoped to title 5; it enumerates no entities."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Distinct values of the 'Agency' column of opm-plum-all.csv (174 distinct values observed)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no PLUM Agency value contains 'BRANCH', 'FEDERAL GOVERNMENT', 'SEMI-INDEPENDENT', or 'SPONSORED'. PLUM therefore attaches no positions to any chart-00 node, which is consistent with these nodes being scopes and editorial categories rather than employing organizations. Per OPM's own stated limitations (recorded in MANIFEST.json) the file's scope is executive-branch policy and supporting positions under 5 U.S.C. 3330f, agencies are responsible for completeness, and newly established entities are acknowledged as not yet included — so absence proves nothing about existence."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Full-text scan of govman/GOVMAN-2025-12-31.xml for the strings 'semi-independent', 'semi independent', 'Semi-Independent', 'fourth branch' and 'Fourth Branch' (all zero occurrences)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the official Government Manual nowhere uses 'semi-independent' and nowhere refers to a fourth branch. Negative evidence about this publication's vocabulary only; it does not prove the term is undefined in any statute, and no exhaustive statutory search was performed."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Downgrading this box to a view group removes it from the authority graph, so the delegation claim drawn on the edge into it (chart-00:line-27) has nowhere to land at this altitude and must be re-expressed per agency in chart-05. The owner should also decide whether to mint Taxa for 'independent establishment' (5 U.S.C. 104) and 'Government corporation' (31 U.S.C. 9101) now, and should note that 5 U.S.C. 104(2) sweeps the Government Accountability Office into the title-5 class even though the Manual files GAO under Legislative Branch — so the statutory class and this chart's grouping are not the same set.",
+      "open_question": "Is 'semi-independent' intended to mean anything specific (for example a body placed within a department but with protected adjudicative or governance arrangements)? Nothing retrieved defines it, so the term should not survive into any published label without the owner supplying a definition."
+    },
+    {
+      "occurrence_id": "chart-00:line-19:node-GSE",
+      "source_local_id": "GSE",
+      "source_label": "Government-Owned /<br/>Sponsored Enterprises",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:government-owned-sponsored-enterprises",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "Same treatment as IND and for the same SPEC section 3.4 reason: at chart-00 this box is a category header whose only outgoing edge is a navigation link to the chart-06 detail view, so it is an editorial grouping and not a fifth constitutional branch. But it carries a specific defect the owner must see, because the slash in the label fuses two statutory classes with OPPOSITE ownership: 'Government corporation' under 31 U.S.C. 9101 means a mixed-ownership or wholly owned GOVERNMENT corporation, while 'government-sponsored enterprise' under 2 U.S.C. 622(8)(A)(ii) is by definition 'privately owned, as evidenced by capital stock owned by private entities or individuals', whose employees '[are] not Federal employees subject to title 5' and which 'does not have the power to commit the Government financially'. A single grouping that asserts government ownership over both halves is therefore wrong for the GSE half. These are two Taxon candidates with legal-purpose qualifiers, which INPUT_REVIEW's chart-06 section anticipates ('Permit overlapping classifications with legal-purpose qualifiers'), and they belong on the chart-06 rows where each entity's charter can be cited.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/pdf/USCODE-2023-title31-subtitleVI-chap91-sec9101.pdf",
+          "locator": "31 U.S.C. § 9101, 'Definitions', in CHAPTER 91 — GOVERNMENT CORPORATIONS, U.S. Code 2023 edition, read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'In this chapter— (1) \"Government corporation\" means a mixed-ownership Government corporation and a wholly owned Government corporation.' followed by enumerated definitions '(2) \"mixed-ownership Government corporation\" means— (A) the Central Bank for Cooperatives. (B) the Federal Deposit Insurance Corporation. (C) the Federal Home Loan Banks. ...' (the portion read covers paragraph (1) in full and the opening entries of paragraph (2)). Establishes that 'Government corporation' is a distinct statutory classification with two enumerated sub-classes, separate from and not interchangeable with the government-sponsored enterprise definition in 2 U.S.C. 622(8). Does NOT establish the current operating status of any listed corporation, does not establish the full membership of either list from the portion read, and is scoped to chapter 91."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/pdf/USCODE-2023-title2-chap17A-sec622.pdf",
+          "locator": "2 U.S.C. § 622(8), 'Definitions', U.S. Code 2023 edition (Title 2, Chapter 17A), read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The term \"government-sponsored enterprise\" means a corporate entity created by a law of the United States that— (A)(i) has a Federal charter authorized by law; (ii) is privately owned, as evidenced by capital stock owned by private entities or individuals; (iii) is under the direction of a board of directors, a majority of which is elected by private owners; (iv) is a financial institution with power to— (I) make loans or loan guarantees for limited purposes such as to provide credit for specific borrowers or one sector; and (II) raise funds by borrowing (which does not carry the full faith and credit of the Federal Government) or to guarantee the debt of others in unlimited amounts; and (B)(i) does not exercise powers that are reserved to the Government as sovereign (such as the power to tax or to regulate interstate commerce); (ii) does not have the power to commit the Government financially (but it may be a recipient of a loan guarantee commitment made by the Government); and (iii) has employees whose salaries and expenses are paid by the enterprise and are not Federal employees subject to title 5.' Establishes that a government-sponsored enterprise is BY STATUTORY DEFINITION privately owned, privately directed, and not able to commit the Government financially — so an OWNS assertion from the federal government to a GSE is contradicted by the definition. Does NOT enumerate which entities are GSEs; the definition is scoped to this Act (the Congressional Budget Act definitions)."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap1-sec104.pdf",
+          "locator": "5 U.S.C. § 105, 'Executive agency', U.S. Code 2023 edition, on the same govinfo granule page as § 104",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'For the purpose of this title, \"Executive agency\" means an Executive department, a Government corporation, and an independent establishment.' Establishes a title-5 classification that unites Executive departments, Government corporations, and independent establishments as one class of executive agency — further evidence that government corporations and independent establishments are not branches alongside the executive. Scoped to title 5; it enumerates no entities."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Distinct values of the 'Agency' column of opm-plum-all.csv (174 distinct values observed)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no PLUM Agency value contains 'BRANCH', 'FEDERAL GOVERNMENT', 'SEMI-INDEPENDENT', or 'SPONSORED'. PLUM therefore attaches no positions to any chart-00 node, which is consistent with these nodes being scopes and editorial categories rather than employing organizations. Per OPM's own stated limitations (recorded in MANIFEST.json) the file's scope is executive-branch policy and supporting positions under 5 U.S.C. 3330f, agencies are responsible for completeness, and newly established entities are acknowledged as not yet included — so absence proves nothing about existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The label asserts government ownership over a class that statute defines as privately owned. Even as a display-only group this label should not be published unchanged; a corrected display label such as 'Government corporations and government-sponsored enterprises' would stop the view from asserting a false ownership relation. The owner should also confirm that chart-06 splits the two classes rather than inheriting this fused one.",
+      "open_question": "Which specific entities fall in each class? 31 U.S.C. 9101 paragraphs (2) and (3) enumerate Government corporations, but only paragraph (1) and the opening of (2) were read here, and 2 U.S.C. 622(8) is definitional with no enumeration — so the membership of both classes is unresolved at chart-00 and must be established entity by entity in chart-06."
+    },
+    {
+      "occurrence_id": "chart-00:line-34:node-LEG_DETAIL",
+      "source_local_id": "LEG_DETAIL",
+      "source_label": "→ Legislative Detail",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-legislative-detail",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Scan of all 473 record names for the label text 'Legislative Detail'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no agency registry record bears this name, consistent with the node being a UI affordance. Negative evidence about the registry only."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-00:line-35:node-EXEC_DETAIL",
+      "source_local_id": "EXEC_DETAIL",
+      "source_label": "→ Executive Detail",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-executive-detail",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Scan of all 473 record names for the label text 'Executive Detail'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no agency registry record bears this name, consistent with the node being a UI affordance. Negative evidence about the registry only."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-00:line-36:node-JUD_DETAIL",
+      "source_local_id": "JUD_DETAIL",
+      "source_label": "→ Judicial Detail",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-judicial-detail",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Scan of all 473 record names for the label text 'Judicial Detail'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no agency registry record bears this name, consistent with the node being a UI affordance. Negative evidence about the registry only."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-00:line-37:node-IND_DETAIL",
+      "source_local_id": "IND_DETAIL",
+      "source_label": "→ Independent Agencies Detail",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-independent-agencies-detail",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Scan of all 473 record names for the label text 'Independent Agencies Detail'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no agency registry record bears this name, consistent with the node being a UI affordance. Negative evidence about the registry only."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-00:line-38:node-GSE_DETAIL",
+      "source_local_id": "GSE_DETAIL",
+      "source_label": "→ Government Enterprise Detail",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-00:nav-government-enterprise-detail",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A navigation control, not an institution. The label is literally an arrow glyph followed by the word 'Detail', and the source document's own framing prose says the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. No government body is named. Per SPEC section 3.4 and this chart's review checklist ('Navigation links belong in view configuration, not in the institutional authority graph'), this becomes a link target in the view definition for chart-00, namespaced view.*, and never an entity.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Scan of all 473 record names for the label text 'Government Enterprise Detail'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no agency registry record bears this name, consistent with the node being a UI affordance. Negative evidence about the registry only."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    }
+  ],
+  "relations": [
+    {
+      "occurrence_id": "chart-00:line-21:edge",
+      "source_local_id": "Constitution",
+      "target_local_id": "US",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "rejected",
+      "proposed_assertions": [],
+      "rationale": "Rejected as an EDGE; the underlying constitutional fact is preserved as evidence, not discarded. The arrow is an unlabelled solid arrow in a top-down flowchart whose other unlabelled solid arrows (lines 23-25) are containment/descent arrows, so in context it asserts a directed structural relation from a document to a government. That is false in this ontology on both ends: the Constitution is not an entity type in SPEC section 3.2 and must not be made an Organization that supervises, and no registry predicate in SPEC section 4 expresses 'is the founding instrument of'. GOVERNS, the nearest candidate, is Organization -> Organization and would therefore require promoting the Constitution to an institution — the precise error this chart's review checklist warns against ('Preserve the Constitution's role as constitutional foundation rather than a reporting manager'). The correct carrier is the authority_ref qualifier and EvidenceRecord citations on the branch assertions: U.S. Const. art. I sec. 1; art. II sec. 1; art. III sec. 1, each of which was retrieved verbatim. Nothing factual is lost; only the edge form is refused.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes that a legislative-power scope exists under Article I and that the power is vested in Congress. Does NOT establish any containment or reporting relation between the federal government as a whole and that scope, does not name the federal government, and does not make the Constitution an organization."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The executive Power shall be vested in a President of the United States of America.' Establishes that an executive-power scope exists under Article II and that the power is vested in a single office. Does NOT establish an organizational hierarchy beneath that office, does not enumerate executive agencies, and does not establish any current officeholder."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.' Establishes that a judicial-power scope exists under Article III, that the Supreme Court is constitutionally created, and that inferior federal courts exist only as Congress establishes them. Does NOT establish appellate direction, court-by-court jurisdiction, or any reporting chain."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='70', AgencyName='Congress', Category='Legislative Branch'; its <MissionStatement>; and its <Childrens> wrapper containing SubEntityLevelOne EntityId='202' AgencyName='The Senate' and EntityId='72' AgencyName='The House of Representatives'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes (a) the Manual's own statement that 'The Congress of the United States was created by Article I, section 1, of the Constitution', quoting the vesting clause, and (b) that the Senate exists as a named organization in the official directory, nested under Congress. This supports using an Organization identity for the Senate as the subject of a consent capability. Does NOT establish current membership, current presiding officers, or any seat-level occupancy."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='80', AgencyName='The Supreme Court of the United States', Category='Judicial Branch', <MissionStatement>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual's statement that 'Article III, section 1, of the Constitution of the United States provides that \"[t]he judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\"' Corroborates the Article III vesting clause from an official federal publication. Does NOT establish the composition of the Court or any current Justice."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Rejection is the most consequential disposition available and here it is driven by an ontology limit rather than by a factual falsehood, so the owner should confirm the trade. If the owner instead adds a legal-instrument entity type and an establishment predicate (see node chart-00:line-12:node-Constitution), this row should be re-dispositioned 'corrected' with a direction-preserving assertion, and the direction drawn here (Constitution -> government) is the correct one.",
+      "open_question": "Should the spine record the Constitution's own temporal facts (ratification, amendments) at all in P0? Nothing in the retrieved authorities was consulted for ratification dates and none is asserted here."
+    },
+    {
+      "occurrence_id": "chart-00:line-23:edge",
+      "source_local_id": "US",
+      "target_local_id": "LEG",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "The FACT is well sourced — Article I, Section 1 of the Constitution establishes this branch-level power scope, and the Government Manual classifies federal entities into exactly these branch categories — but the RELATION cannot be expressed, because SPEC section 4 contains no predicate whose domain and range are both InstitutionalScope. COMPONENT_OF is Organization -> Organization; IN_SCOPE is Organization -> InstitutionalScope, i.e. the wrong direction and the wrong domain; BROADER_THAN is Taxon -> Taxon. The brief's rule applies directly: an arrow that does not resolve to a specific predicate is unresolved rather than a vague catch-all, and no predicate may be invented here. Two resolutions are available to the owner and either settles this row: (a) add a scope-nesting predicate with explicit domain/range, temporal behaviour, evidence requirements and tests as SPEC section 4 demands, or (b) drop the apex node and carry 'us-federal' as the jurisdiction attribute/namespace on each branch scope, in which case this row becomes view_only. What would NOT settle it is retaining the arrow unlabelled: in a top-down chart that reads as containment or reporting, and nothing retrieved supports the federal government commanding a branch.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes that a legislative-power scope exists under Article I and that the power is vested in Congress. Does NOT establish any containment or reporting relation between the federal government as a whole and that scope, does not name the federal government, and does not make the Constitution an organization."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "ParentId attribute on all 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml (observed: every value is the string '0')",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Manual's hierarchy has no entity node standing above its 105 top-level entities, so the Manual supplies no organization record for the federal government as a whole. This is evidence that the official handbook does not model the whole government as an institution with a parent-child relationship to the branches. It is NOT proof that no such legal entity exists; it is a statement about this publication's structure only."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Blocked on a predicate-registry decision, not on evidence. The owner must choose between adding a Scope-to-Scope predicate and removing the apex node; all three sibling rows (lines 23, 24, 25) must be decided together so the three branches are treated identically.",
+      "open_question": "If a scope-nesting predicate is added, is it acyclic-validated like COMPONENT_OF (SPEC section 4's cycle rule), and does it carry temporal scope so that a future reorganisation of scopes is representable?"
+    },
+    {
+      "occurrence_id": "chart-00:line-24:edge",
+      "source_local_id": "US",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "The FACT is well sourced — Article II, Section 1 of the Constitution establishes this branch-level power scope, and the Government Manual classifies federal entities into exactly these branch categories — but the RELATION cannot be expressed, because SPEC section 4 contains no predicate whose domain and range are both InstitutionalScope. COMPONENT_OF is Organization -> Organization; IN_SCOPE is Organization -> InstitutionalScope, i.e. the wrong direction and the wrong domain; BROADER_THAN is Taxon -> Taxon. The brief's rule applies directly: an arrow that does not resolve to a specific predicate is unresolved rather than a vague catch-all, and no predicate may be invented here. Two resolutions are available to the owner and either settles this row: (a) add a scope-nesting predicate with explicit domain/range, temporal behaviour, evidence requirements and tests as SPEC section 4 demands, or (b) drop the apex node and carry 'us-federal' as the jurisdiction attribute/namespace on each branch scope, in which case this row becomes view_only. What would NOT settle it is retaining the arrow unlabelled: in a top-down chart that reads as containment or reporting, and nothing retrieved supports the federal government commanding a branch.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The executive Power shall be vested in a President of the United States of America.' Establishes that an executive-power scope exists under Article II and that the power is vested in a single office. Does NOT establish an organizational hierarchy beneath that office, does not enumerate executive agencies, and does not establish any current officeholder."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "ParentId attribute on all 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml (observed: every value is the string '0')",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Manual's hierarchy has no entity node standing above its 105 top-level entities, so the Manual supplies no organization record for the federal government as a whole. This is evidence that the official handbook does not model the whole government as an institution with a parent-child relationship to the branches. It is NOT proof that no such legal entity exists; it is a statement about this publication's structure only."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Blocked on a predicate-registry decision, not on evidence. The owner must choose between adding a Scope-to-Scope predicate and removing the apex node; all three sibling rows (lines 23, 24, 25) must be decided together so the three branches are treated identically.",
+      "open_question": "If a scope-nesting predicate is added, is it acyclic-validated like COMPONENT_OF (SPEC section 4's cycle rule), and does it carry temporal scope so that a future reorganisation of scopes is representable?"
+    },
+    {
+      "occurrence_id": "chart-00:line-25:edge",
+      "source_local_id": "US",
+      "target_local_id": "JUD",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "The FACT is well sourced — Article III, Section 1 of the Constitution establishes this branch-level power scope, and the Government Manual classifies federal entities into exactly these branch categories — but the RELATION cannot be expressed, because SPEC section 4 contains no predicate whose domain and range are both InstitutionalScope. COMPONENT_OF is Organization -> Organization; IN_SCOPE is Organization -> InstitutionalScope, i.e. the wrong direction and the wrong domain; BROADER_THAN is Taxon -> Taxon. The brief's rule applies directly: an arrow that does not resolve to a specific predicate is unresolved rather than a vague catch-all, and no predicate may be invented here. Two resolutions are available to the owner and either settles this row: (a) add a scope-nesting predicate with explicit domain/range, temporal behaviour, evidence requirements and tests as SPEC section 4 demands, or (b) drop the apex node and carry 'us-federal' as the jurisdiction attribute/namespace on each branch scope, in which case this row becomes view_only. What would NOT settle it is retaining the arrow unlabelled: in a top-down chart that reads as containment or reporting, and nothing retrieved supports the federal government commanding a branch.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.' Establishes that a judicial-power scope exists under Article III, that the Supreme Court is constitutionally created, and that inferior federal courts exist only as Congress establishes them. Does NOT establish appellate direction, court-by-court jurisdiction, or any reporting chain."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "ParentId attribute on all 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml (observed: every value is the string '0')",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Manual's hierarchy has no entity node standing above its 105 top-level entities, so the Manual supplies no organization record for the federal government as a whole. This is evidence that the official handbook does not model the whole government as an institution with a parent-child relationship to the branches. It is NOT proof that no such legal entity exists; it is a statement about this publication's structure only."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Blocked on a predicate-registry decision, not on evidence. The owner must choose between adding a Scope-to-Scope predicate and removing the apex node; all three sibling rows (lines 23, 24, 25) must be decided together so the three branches are treated identically.",
+      "open_question": "If a scope-nesting predicate is added, is it acyclic-validated like COMPONENT_OF (SPEC section 4's cycle rule), and does it carry temporal scope so that a future reorganisation of scopes is representable?"
+    },
+    {
+      "occurrence_id": "chart-00:line-27:edge",
+      "source_local_id": "US",
+      "target_local_id": "IND",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "delegated / statutory authority",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "The target is a display grouping (node chart-00:line-18:node-IND, dispositioned view_only), so this edge connects a scope to a category header and exists to lay the diagram out. Per SPEC section 3.4 a view group is not an institution and must not acquire authority edges; the dotted styling in the source already signals the author treated it as weaker than the solid branch arrows. The label is not meaningless, but it is not assertable here either: 'delegated / statutory authority' bundles at least two distinct claims (an establishing statute created the body; a statute delegated specified authority to it), both of which are per-agency facts with per-agency citations, and the subject would have to be Congress as an Organization rather than the federal government as a scope, since Article I section 1 vests the legislative power in Congress. Those claims belong on the chart-05 agency rows. One further caution the grouping hides: 5 U.S.C. 104's class of 'independent establishment' expressly includes the Government Accountability Office, which the Government Manual files under Legislative Branch, so a single edge from the whole government to this group would silently assert executive-branch delegation over a legislative-branch agency.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap1-sec104.pdf",
+          "locator": "5 U.S.C. § 104, 'Independent establishment', U.S. Code 2023 edition (Title 5, Part I, Chapter 1), read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'For the purpose of this title, \"independent establishment\" means— (1) an establishment in the executive branch (other than the United States Postal Service or the Postal Regulatory Commission) which is not an Executive department, military department, Government corporation, or part thereof, or part of an independent establishment; and (2) the Government Accountability Office.' Establishes that the statutory term places independent establishments IN the executive branch — they are not a separate constitutional branch — while simultaneously showing the term is scoped to title 5 only and deliberately sweeps in the Government Accountability Office, which the Government Manual classifies as Legislative Branch. So the statutory class and the chart's grouping do not coincide. Does NOT define 'semi-independent', does not enumerate which bodies qualify, and says nothing about removal protection, funding, or governance."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap1-sec104.pdf",
+          "locator": "5 U.S.C. § 105, 'Executive agency', U.S. Code 2023 edition, on the same govinfo granule page as § 104",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'For the purpose of this title, \"Executive agency\" means an Executive department, a Government corporation, and an independent establishment.' Establishes a title-5 classification that unites Executive departments, Government corporations, and independent establishments as one class of executive agency — further evidence that government corporations and independent establishments are not branches alongside the executive. Scoped to title 5; it enumerates no entities."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes that a legislative-power scope exists under Article I and that the power is vested in Congress. Does NOT establish any containment or reporting relation between the federal government as a whole and that scope, does not name the federal government, and does not make the Constitution an organization."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A real institutional claim (bodies are created and empowered by statute) is being removed from the graph at this altitude. The owner should confirm it is being carried forward as a per-agency requirement in chart-05 with each establishing statute cited, rather than dropped.",
+      "open_question": "Does the spine want a predicate for 'created by statute' / 'delegated authority under', distinct from REGULATES and FUNDS? SPEC section 4 has none, so even at chart-05 these claims may have no home."
+    },
+    {
+      "occurrence_id": "chart-00:line-28:edge",
+      "source_local_id": "US",
+      "target_local_id": "GSE",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "charter / ownership / sponsorship",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "The target is a display grouping (node chart-00:line-19:node-GSE, dispositioned view_only), so as drawn this is diagram layout and carries no authority. It must nonetheless be flagged rather than quietly dropped, because the label bundles three legally distinct relations and one of them is affirmatively wrong for half the group. OWNS is a real SPEC section 4 predicate, and it can hold for a wholly owned Government corporation under 31 U.S.C. 9101(1)/(3); it CANNOT hold for a government-sponsored enterprise, which 2 U.S.C. 622(8)(A)(ii) defines as 'privately owned, as evidenced by capital stock owned by private entities or individuals', directed by a board 'a majority of which is elected by private owners', and which under (B)(ii) 'does not have the power to commit the Government financially'. 'Charter' (a federal charter authorized by law, 2 U.S.C. 622(8)(A)(i)) and 'sponsorship' are each different again and neither maps to OWNS. So the correct outcome is: no assertion at chart-00, and in chart-06 a per-entity OWNS edge only where wholly owned status is cited, with charter and regulator relations modelled separately.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title2/pdf/USCODE-2023-title2-chap17A-sec622.pdf",
+          "locator": "2 U.S.C. § 622(8), 'Definitions', U.S. Code 2023 edition (Title 2, Chapter 17A), read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The term \"government-sponsored enterprise\" means a corporate entity created by a law of the United States that— (A)(i) has a Federal charter authorized by law; (ii) is privately owned, as evidenced by capital stock owned by private entities or individuals; (iii) is under the direction of a board of directors, a majority of which is elected by private owners; (iv) is a financial institution with power to— (I) make loans or loan guarantees for limited purposes such as to provide credit for specific borrowers or one sector; and (II) raise funds by borrowing (which does not carry the full faith and credit of the Federal Government) or to guarantee the debt of others in unlimited amounts; and (B)(i) does not exercise powers that are reserved to the Government as sovereign (such as the power to tax or to regulate interstate commerce); (ii) does not have the power to commit the Government financially (but it may be a recipient of a loan guarantee commitment made by the Government); and (iii) has employees whose salaries and expenses are paid by the enterprise and are not Federal employees subject to title 5.' Establishes that a government-sponsored enterprise is BY STATUTORY DEFINITION privately owned, privately directed, and not able to commit the Government financially — so an OWNS assertion from the federal government to a GSE is contradicted by the definition. Does NOT enumerate which entities are GSEs; the definition is scoped to this Act (the Congressional Budget Act definitions)."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/pdf/USCODE-2023-title31-subtitleVI-chap91-sec9101.pdf",
+          "locator": "31 U.S.C. § 9101, 'Definitions', in CHAPTER 91 — GOVERNMENT CORPORATIONS, U.S. Code 2023 edition, read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'In this chapter— (1) \"Government corporation\" means a mixed-ownership Government corporation and a wholly owned Government corporation.' followed by enumerated definitions '(2) \"mixed-ownership Government corporation\" means— (A) the Central Bank for Cooperatives. (B) the Federal Deposit Insurance Corporation. (C) the Federal Home Loan Banks. ...' (the portion read covers paragraph (1) in full and the opening entries of paragraph (2)). Establishes that 'Government corporation' is a distinct statutory classification with two enumerated sub-classes, separate from and not interchangeable with the government-sponsored enterprise definition in 2 U.S.C. 622(8). Does NOT establish the current operating status of any listed corporation, does not establish the full membership of either list from the portion read, and is scoped to chapter 91."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap1-sec104.pdf",
+          "locator": "5 U.S.C. § 105, 'Executive agency', U.S. Code 2023 edition, on the same govinfo granule page as § 104",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'For the purpose of this title, \"Executive agency\" means an Executive department, a Government corporation, and an independent establishment.' Establishes a title-5 classification that unites Executive departments, Government corporations, and independent establishments as one class of executive agency — further evidence that government corporations and independent establishments are not branches alongside the executive. Scoped to title 5; it enumerates no entities."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Full scan of the name, short_name and description fields of all 473 records in federal-register-agencies.json",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that NO record is named 'Legislative Branch', 'Executive Branch', 'Judicial Branch', or any variant of 'U.S. Federal Government'/'United States Federal Government'/'Federal Government', and that the string 'semi-independent' occurs zero times in any name, short_name, or description. The registry therefore supplies no agency identity for any chart-00 node. Per the publisher-derived caveats recorded in MANIFEST.json, this registry lists entities that publish in the Federal Register and includes defunct bodies with no status flag, so absence here is NOT proof of non-existence — it is evidence that these chart-00 nodes are not agency-level entities."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Distinct values of the 'Agency' column of opm-plum-all.csv (174 distinct values observed)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no PLUM Agency value contains 'BRANCH', 'FEDERAL GOVERNMENT', 'SEMI-INDEPENDENT', or 'SPONSORED'. PLUM therefore attaches no positions to any chart-00 node, which is consistent with these nodes being scopes and editorial categories rather than employing organizations. Per OPM's own stated limitations (recorded in MANIFEST.json) the file's scope is executive-branch policy and supporting positions under 5 U.S.C. 3330f, agencies are responsible for completeness, and newly established entities are acknowledged as not yet included — so absence proves nothing about existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The edge label asserts federal ownership over a class that statute defines as privately owned. Even though the row resolves to view_only, the owner should record the correction so it cannot be reintroduced in chart-06, and should decide whether the view's display label is amended.",
+      "open_question": "Which chart-06 entities are wholly owned Government corporations (OWNS applies), which are mixed-ownership (OWNS applies only partially and needs a qualifier), and which are GSEs (OWNS must not apply)? Only paragraph (1) and the opening of paragraph (2) of 31 U.S.C. 9101 were read here, so no entity-level list is proposed."
+    },
+    {
+      "occurrence_id": "chart-00:line-30:edge",
+      "source_local_id": "LEG",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "<-->",
+      "source_edge_label": "legislation / oversight",
+      "proposed_disposition": "split",
+      "proposed_assertions": [],
+      "rationale": "A bidirectional arrow carrying a slash-separated bundle is at least four separate directed claims, and none of them survives at this altitude, so the split products are named here and no assertion is emitted. The products are: (i) LEG -> EXEC, Congress enacts statutes binding on executive agencies — subject must be Congress as an Organization (Article I section 1 vests the legislative power in Congress, not in a branch scope), and SPEC section 4 has no 'enacts statutes binding on' predicate; (ii) EXEC -> LEG, presentment, signature, veto and the no-signature path — a PROCESS, which the review checklist assigns to chart-07, not an institutional relation; (iii) LEG -> EXEC, congressional oversight and investigation — a candidate REVIEWS_DECISIONS_OF, but SPEC section 4 requires 'explicit jurisdiction/scope' on that predicate and no jurisdictional source was retrieved, so it is not assertable yet; (iv) LEG -> EXEC, appropriations and funding control — a candidate FUNDS, again needing a cited authority. Emitting the arrow as drawn would also be a scope-level claim where every supportable claim is organization-level or seat-level, which is why the products are deferred to chart-01, chart-02 and chart-07 rather than approximated here. Nothing in this row is rejected: each product is a live requirement with a named destination.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes that a legislative-power scope exists under Article I and that the power is vested in Congress. Does NOT establish any containment or reporting relation between the federal government as a whole and that scope, does not name the federal government, and does not make the Constitution an organization."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The executive Power shall be vested in a President of the United States of America.' Establishes that an executive-power scope exists under Article II and that the power is vested in a single office. Does NOT establish an organizational hierarchy beneath that office, does not enumerate executive agencies, and does not establish any current officeholder."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='70', AgencyName='Congress', Category='Legislative Branch'; its <MissionStatement>; and its <Childrens> wrapper containing SubEntityLevelOne EntityId='202' AgencyName='The Senate' and EntityId='72' AgencyName='The House of Representatives'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes (a) the Manual's own statement that 'The Congress of the United States was created by Article I, section 1, of the Constitution', quoting the vesting clause, and (b) that the Senate exists as a named organization in the official directory, nested under Congress. This supports using an Organization identity for the Senate as the subject of a consent capability. Does NOT establish current membership, current presiding officers, or any seat-level occupancy."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "<Category> element on the 105 top-level <Entity> nodes of govman/GOVMAN-2025-12-31.xml; observed value counts: 'Executive Branch: Independent Agencies and Government Corporations' 59, 'Executive Branch: Departments' 15, 'International Organizations' 11, 'Legislative Branch' 7, 'Judicial Branch' 6, 'Quasi-Official Agencies' 5, 'Executive Branch: The President' 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that in the official Government Manual the three branches appear ONLY as values of a classification field (<Category>), never as entity records: a scan of all 231 <AgencyName> values at every nesting level found zero containing the word 'branch'. Also establishes that the Manual places independent agencies and government corporations INSIDE the executive branch — the category string is literally 'Executive Branch: Independent Agencies and Government Corporations' — which is direct evidence against treating them as a separate branch. Does NOT establish whether a branch should be typed InstitutionalScope or Taxon in the spine, and does NOT establish any containment edge from the federal government to a branch. Per the manifest's caveat, 2025-12-31 is an edition identifier, not a per-record verification date."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A split that yields zero assertions at this chart needs the owner to confirm the four products are tracked, otherwise the bundle disappears. Two of the four (oversight, appropriations) also need predicates that may not exist or may need jurisdiction qualifiers that no retrieved source supplies.",
+      "open_question": "Is there a predicate for 'enacts statutes binding on'? REGULATES is reserved for regulatory authority over an entity and reading congressional legislation as REGULATES would blur lawmaking with agency regulation — a distinction the spine should probably keep."
+    },
+    {
+      "occurrence_id": "chart-00:line-31:edge",
+      "source_local_id": "EXEC",
+      "target_local_id": "JUD",
+      "arrow_syntax": "<-->",
+      "source_edge_label": "appointments / enforcement",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+          "predicate": "NOMINATES_FOR",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Judges of the supreme Court and other Officers of the United States whose appointments are not otherwise provided for and which shall be established by Law; excludes inferior Officers whose appointment Congress has by Law vested in the President alone, in the Courts of Law, or in the Heads of Departments",
+            "capacity": "persistent constitutional capability of the office, not a nomination event",
+            "condition": "none on nomination itself; the subsequent appointment requires Senate advice and consent",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2"
+          },
+          "temporal_note": "Holds continuously since the Constitution took effect; no end is asserted. The capability persists regardless of whether any individual nomination succeeds (SPEC section 4: capabilities and occurrences are different).",
+          "direction_note": "Captures the EXEC -> JUD half of the bidirectional arrow, but corrects its endpoints: the subject is the presidential SEAT, not the executive scope, and the object is the set of individual judicial seats, not the judicial scope."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+          "predicate": "APPOINTS_TO",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "same officer classes as the nomination capability above",
+            "capacity": "persistent constitutional capability of the office",
+            "condition": "only by and with the Advice and Consent of the Senate; a rejected nominee does not reach office through this capability",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2"
+          },
+          "temporal_note": "Holds continuously; no end asserted.",
+          "direction_note": "Also the EXEC -> JUD half. Deliberately kept separate from NOMINATES_FOR so that the consent condition sits on appointment and not on nomination."
+        },
+        {
+          "subject_canonical_id": null,
+          "predicate": "REVIEWS_DECISIONS_OF",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "agency action made reviewable by statute, and final agency action for which there is no other adequate remedy in a court, subject to the finality and adequate-remedy conditions and to any contrary statute",
+            "capacity": "statutory review jurisdiction",
+            "condition": "excludes preliminary, procedural or intermediate agency action except on review of the final action; says nothing about review of the President personally",
+            "authority_ref": "5 U.S.C. 704"
+          },
+          "temporal_note": "The Administrative Procedure Act provision as it stands in the U.S. Code 2023 edition; no start or end date is asserted from the retrieved text.",
+          "direction_note": "Captures the JUD -> EXEC half, which the bidirectional arrow leaves undifferentiated. Subject and object are null because 5 U.S.C. 704 names neither the reviewing courts nor the reviewable agencies; both must be enumerated in chart-04 and chart-03/05."
+        }
+      ],
+      "rationale": "Split: the bidirectional arrow and the slash label hide four different claims with two different directions, and the chart's endpoints are wrong for all of them. (1) and (2): appointments decompose into a persistent nomination capability and a persistent appointment capability, both held by the presidential SEAT rather than the executive scope, over individual judicial seats rather than the judicial scope — and critically, the appointment capability is conditioned on Senate consent, so drawing appointments as a purely executive-judicial edge omits the Senate, which is in the legislative scope. The Senate's own half is asserted on chart-00:line-32:edge, not here, to avoid duplicating one constitutional clause as one bundled edge. (3) 'Enforcement' in the JUD -> EXEC direction is given a specific, cited jurisdiction via 5 U.S.C. 704 rather than left as an unscoped review arrow, which SPEC section 4 forbids for REVIEWS_DECISIONS_OF. (4) The remaining reading of 'enforcement' — executive enforcement of court judgments, or executive litigation before the courts — is NOT asserted: no retrieved source establishes it, and no registry predicate fits, so it is recorded as an open question rather than guessed. No case law was retrieved and no constitutional judicial-review doctrine is asserted.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Article II, Section 2, Clause 2 (appointments clause), Constitution text published by the U.S. Senate",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'He shall have Power, by and with the Advice and Consent of the Senate, to make Treaties, provided two thirds of the Senators present concur; and he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers of the United States, whose Appointments are not herein otherwise provided for, and which shall be established by Law: but the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone, in the Courts of Law, or in the Heads of Departments.' Establishes three PERSISTENT CAPABILITIES, each a separate claim: a nomination capability in the President, a consent capability in the Senate, and an appointment capability in the President conditioned on Senate consent — for Judges of the supreme Court and other officers established by law. Establishes that the Senate, not the Judiciary, supplies consent, so an appointments edge drawn only between the executive and judicial scopes omits a required participant. Does NOT establish which specific judicial seats exist, does not cover inferior officers whose appointment Congress has vested in the President alone, in the Courts of Law, or in Heads of Departments, and does not establish any individual nomination, confirmation, or current occupant."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The executive Power shall be vested in a President of the United States of America.' Establishes that an executive-power scope exists under Article II and that the power is vested in a single office. Does NOT establish an organizational hierarchy beneath that office, does not enumerate executive agencies, and does not establish any current officeholder."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.' Establishes that a judicial-power scope exists under Article III, that the Supreme Court is constitutionally created, and that inferior federal courts exist only as Congress establishes them. Does NOT establish appellate direction, court-by-court jurisdiction, or any reporting chain."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/pdf/USCODE-2023-title5-partI-chap7-sec704.pdf",
+          "locator": "5 U.S.C. § 704, 'Actions reviewable', U.S. Code 2023 edition (Title 5, Part I, Chapter 7), read from the govinfo granule PDF",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'Agency action made reviewable by statute and final agency action for which there is no other adequate remedy in a court are subject to judicial review. A preliminary, procedural, or intermediate agency action or ruling not directly reviewable is subject to review on the review of the final agency action. Except as otherwise expressly required by statute, agency action otherwise final is final for the purposes of this section whether or not there has been presented or determined an application for a declaratory order, for any form of reconsideration, or, unless the agency otherwise requires by rule and provides that the action meanwhile is inoperative, for an appeal to superior agency authority.' Establishes an explicit STATUTORY JURISDICTION for judicial review of final agency action — the scope qualifier that a REVIEWS_DECISIONS_OF assertion requires under SPEC section 4. Does NOT identify which courts hold that review, does not establish review of the President personally, does not establish any constitutional judicial-review doctrine (no case law was retrieved), and does not establish that every agency action is reviewable — the section is expressly limited by other statutes and by finality and adequate-remedy conditions."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='80', AgencyName='The Supreme Court of the United States', Category='Judicial Branch', <MissionStatement>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual's statement that 'Article III, section 1, of the Constitution of the United States provides that \"[t]he judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\"' Corroborates the Article III vesting clause from an official federal publication. Does NOT establish the composition of the Court or any current Justice."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='70', AgencyName='Congress', Category='Legislative Branch'; its <MissionStatement>; and its <Childrens> wrapper containing SubEntityLevelOne EntityId='202' AgencyName='The Senate' and EntityId='72' AgencyName='The House of Representatives'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes (a) the Manual's own statement that 'The Congress of the United States was created by Article I, section 1, of the Constitution', quoting the vesting clause, and (b) that the Senate exists as a named organization in the official directory, nested under Congress. This supports using an Organization identity for the Senate as the subject of a consent capability. Does NOT establish current membership, current presiding officers, or any seat-level occupancy."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Three contested modelling moves: endpoints are corrected from scopes to a seat and to an unenumerated seat set, so two assertions carry null object ids and one carries both subject and object null; the presidential seat id is referenced before chart-02 has minted it; and the APA review assertion is grounded in a statute whose reviewing courts it does not name, which is indirect evidence for any specific court-to-agency edge.",
+      "open_question": "Which reading of 'enforcement' did the author intend, and is it assertable at all? Also: does the spine want the Appointments Clause represented once as a three-party capability set (President nominates, Senate consents, President appoints) rather than as fragments spread across the LEG-EXEC, EXEC-JUD and LEG-JUD edges, where chart-00 currently scatters it?"
+    },
+    {
+      "occurrence_id": "chart-00:line-32:edge",
+      "source_local_id": "LEG",
+      "target_local_id": "JUD",
+      "arrow_syntax": "<-->",
+      "source_edge_label": "statutes / jurisdiction / confirmation",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
+          "predicate": "CONSENTS_FOR",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Judges of the supreme Court and other Officers of the United States whose appointments are not otherwise provided for and which shall be established by Law; excludes inferior Officers whose appointment Congress has by Law vested in the President alone, in the Courts of Law, or in the Heads of Departments",
+            "capacity": "persistent constitutional capability of the chamber, exercised as advice and consent; not a confirmation event",
+            "condition": "consent is a precondition of appointment, not of nomination",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2"
+          },
+          "temporal_note": "Holds continuously since the Constitution took effect; no end asserted. The capability survives the rejection of any individual nominee (SPEC section 4).",
+          "direction_note": "Captures the LEG -> JUD half of the bidirectional arrow, with the subject corrected from the legislative scope to the Senate as an Organization, since Article II section 2 clause 2 vests consent in the Senate specifically and not in Congress or the branch."
+        }
+      ],
+      "rationale": "Split into three directed products, only one of which is assertable now. (1) 'Confirmation' resolves cleanly to a persistent Senate consent capability under the Appointments Clause, asserted above with the subject corrected from the legislative scope to the Senate — the House has no role in it, so a branch-level subject would be wrong. (2) 'Jurisdiction' is a real and separately sourced congressional capability: Article III section 2 clause 2 gives the Supreme Court appellate jurisdiction 'with such Exceptions, and under such Regulations as the Congress shall make', and Article III section 1 makes inferior courts exist only 'as the Congress may from time to time ordain and establish'. Both are LEG -> JUD and both are genuinely supported, but SPEC section 4 has no predicate for 'sets the jurisdiction of' or 'establishes', so they cannot be asserted without a registry addition; they are not dropped, they are blocked. (3) 'Statutes' is the same unexpressible 'enacts statutes binding on' product identified on chart-00:line-30:edge and is deferred with it. The reverse JUD -> LEG direction implied by the bidirectional arrow is not asserted at all: nothing retrieved supports a judicial relation running to the legislative branch, and no constitutional-review case law was retrieved.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Article II, Section 2, Clause 2 (appointments clause), Constitution text published by the U.S. Senate",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'He shall have Power, by and with the Advice and Consent of the Senate, to make Treaties, provided two thirds of the Senators present concur; and he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers of the United States, whose Appointments are not herein otherwise provided for, and which shall be established by Law: but the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone, in the Courts of Law, or in the Heads of Departments.' Establishes three PERSISTENT CAPABILITIES, each a separate claim: a nomination capability in the President, a consent capability in the Senate, and an appointment capability in the President conditioned on Senate consent — for Judges of the supreme Court and other officers established by law. Establishes that the Senate, not the Judiciary, supplies consent, so an appointments edge drawn only between the executive and judicial scopes omits a required participant. Does NOT establish which specific judicial seats exist, does not cover inferior officers whose appointment Congress has vested in the President alone, in the Courts of Law, or in Heads of Departments, and does not establish any individual nomination, confirmation, or current occupant."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution.htm",
+          "locator": "Article III, Section 2, Clause 2 (original and appellate jurisdiction), Constitution text published by the U.S. Senate",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'In all Cases affecting Ambassadors, other public Ministers and Consuls, and those in which a State shall be Party, the supreme Court shall have original Jurisdiction. In all the other Cases before mentioned, the supreme Court shall have appellate Jurisdiction, both as to Law and Fact, with such Exceptions, and under such Regulations as the Congress shall make.' Establishes that Congress may make exceptions to, and regulations of, the Supreme Court's appellate jurisdiction — a congressional capability over judicial jurisdiction that is distinct from legislating generally and distinct from confirming judges. Does NOT establish any particular current jurisdictional statute and does not establish review of executive action."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.' Establishes that a judicial-power scope exists under Article III, that the Supreme Court is constitutionally created, and that inferior federal courts exist only as Congress establishes them. Does NOT establish appellate direction, court-by-court jurisdiction, or any reporting chain."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 1 (vesting clause), National Archives official transcript of the Constitution",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes that a legislative-power scope exists under Article I and that the power is vested in Congress. Does NOT establish any containment or reporting relation between the federal government as a whole and that scope, does not name the federal government, and does not make the Constitution an organization."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='70', AgencyName='Congress', Category='Legislative Branch'; its <MissionStatement>; and its <Childrens> wrapper containing SubEntityLevelOne EntityId='202' AgencyName='The Senate' and EntityId='72' AgencyName='The House of Representatives'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes (a) the Manual's own statement that 'The Congress of the United States was created by Article I, section 1, of the Constitution', quoting the vesting clause, and (b) that the Senate exists as a named organization in the official directory, nested under Congress. This supports using an Organization identity for the Senate as the subject of a consent capability. Does NOT establish current membership, current presiding officers, or any seat-level occupancy."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId='80', AgencyName='The Supreme Court of the United States', Category='Judicial Branch', <MissionStatement>",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Manual's statement that 'Article III, section 1, of the Constitution of the United States provides that \"[t]he judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\"' Corroborates the Article III vesting clause from an official federal publication. Does NOT establish the composition of the Court or any current Justice."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The Senate organization id is referenced before chart-01 has minted it, and the object is a null placeholder for a judicial-seat set that chart-04 must enumerate. The two blocked products (court establishment, jurisdiction-setting) need predicate-registry decisions, and the unasserted reverse direction needs the owner to confirm that leaving it empty is correct rather than an omission.",
+      "open_question": "Does the spine need predicates for 'establishes' (Congress creating a court or agency) and 'sets jurisdiction of'? Both are sourced facts here with no registry home, which is the same gap seen on the Constitution node and on lines 23-25."
+    },
+    {
+      "occurrence_id": "chart-00:line-34:edge",
+      "source_local_id": "LEG",
+      "target_local_id": "LEG_DETAIL",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "A navigation link: the target is a '→ ... Detail' control (dispositioned view_only) and the source document's own prose states that the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. It becomes a drill-down link in the chart-00 view definition, namespaced view.*, and never an authority edge. This chart's review checklist states the rule directly: navigation links belong in view configuration, not in the institutional authority graph.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-00:line-35:edge",
+      "source_local_id": "EXEC",
+      "target_local_id": "EXEC_DETAIL",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "A navigation link: the target is a '→ ... Detail' control (dispositioned view_only) and the source document's own prose states that the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. It becomes a drill-down link in the chart-00 view definition, namespaced view.*, and never an authority edge. This chart's review checklist states the rule directly: navigation links belong in view configuration, not in the institutional authority graph.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-00:line-36:edge",
+      "source_local_id": "JUD",
+      "target_local_id": "JUD_DETAIL",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "A navigation link: the target is a '→ ... Detail' control (dispositioned view_only) and the source document's own prose states that the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. It becomes a drill-down link in the chart-00 view definition, namespaced view.*, and never an authority edge. This chart's review checklist states the rule directly: navigation links belong in view configuration, not in the institutional authority graph.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-00:line-37:edge",
+      "source_local_id": "IND",
+      "target_local_id": "IND_DETAIL",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "A navigation link: the target is a '→ ... Detail' control (dispositioned view_only) and the source document's own prose states that the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. It becomes a drill-down link in the chart-00 view definition, namespaced view.*, and never an authority edge. This chart's review checklist states the rule directly: navigation links belong in view configuration, not in the institutional authority graph.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-00:line-38:edge",
+      "source_local_id": "GSE",
+      "target_local_id": "GSE_DETAIL",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "A navigation link: the target is a '→ ... Detail' control (dispositioned view_only) and the source document's own prose states that the top-level diagram 'becomes the navigation/index' with each branch getting 'its own detailed view'. It becomes a drill-down link in the chart-00 view definition, namespaced view.*, and never an authority edge. This chart's review checklist states the rule directly: navigation links belong in view configuration, not in the institutional authority graph.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "/Users/panda/catalyst-devspace/workspace/gov-os/catalyst-spine-handoff/input/original-government-charts.md",
+          "locator": "lines 1-3 of input/original-government-charts.md (the source document's own framing prose, immediately above the chart-00 Mermaid block)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'I'd restructure it as a multi-resolution map rather than one giant graph. The top-level diagram becomes the navigation/index, and each branch gets its own detailed view. We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere.' Establishes the AUTHOR'S STATED INTENT that chart-00 is a navigation index and that repeated chart-local ids are meant to denote the same concept across charts. This is authorial intent, not an institutional source: it supports treating repeated ids as merge CANDIDATES, and it does not by itself establish entity identity, which INPUT_REVIEW.md expressly reserves for review."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    }
+  ],
+  "proposed_view_groups": [
+    {
+      "view_id": "view.chart-00.independent-semi-independent-agencies",
+      "label": "Independent &<br/>Semi-Independent Agencies",
+      "members": [
+        "IND"
+      ],
+      "note": "display grouping only - carries no institutional authority. Synthesized: chart-00 declares no Mermaid subgraph, so every parent_subgraph field in its 12 node rows is empty and this group has no source-declared container. The label is reproduced verbatim from the source node and is NOT endorsed: 'semi-independent' is unattested in all three retrieved registries, and a corrected display label should be considered before publication. The agencies themselves live in chart-05."
+    },
+    {
+      "view_id": "view.chart-00.government-owned-sponsored-enterprises",
+      "label": "Government-Owned /<br/>Sponsored Enterprises",
+      "members": [
+        "GSE"
+      ],
+      "note": "display grouping only - carries no institutional authority. Synthesized for the same reason as above. Label reproduced verbatim and NOT endorsed: it fuses 31 U.S.C. 9101 Government corporations (government-owned) with 2 U.S.C. 622(8) government-sponsored enterprises (privately owned by statutory definition). The entities themselves live in chart-06."
+    },
+    {
+      "view_id": "view.chart-00.navigation-links",
+      "label": "(no source label - synthesized container for the five navigation controls)",
+      "members": [
+        "LEG_DETAIL",
+        "EXEC_DETAIL",
+        "JUD_DETAIL",
+        "IND_DETAIL",
+        "GSE_DETAIL"
+      ],
+      "note": "display grouping only - carries no institutional authority. These five nodes are drill-down controls, not a group the source declared; they are collected here so the chart-00 view definition has one place to hold its link targets."
+    }
+  ],
+  "cross_chart_candidates": [
+    {
+      "source_local_id": "LEG",
+      "likely_same_as": "chart-01 local id 'LEG', label 'Legislative Branch<br/>Article I'",
+      "confidence": "high",
+      "basis": "Byte-identical chart-local id AND byte-identical label, plus the source document's own framing prose at lines 1-3 stating 'We keep stable conceptual IDs across the diagrams so the same entity means the same thing everywhere' - an explicit authorial declaration of intended cross-chart identity, which is evidence beyond label resemblance. Also corroborated structurally: chart-00's LEG --> LEG_DETAIL navigation edge points at the legislative detail view, which is chart-01. Still a CANDIDATE: INPUT_REVIEW.md states cross-chart ids are not necessarily global identities."
+    },
+    {
+      "source_local_id": "EXEC",
+      "likely_same_as": "chart-02 local id 'EXEC' (label 'Executive Branch<br/>Article II') and chart-03 local id 'EXEC' (label 'Executive Branch')",
+      "confidence": "high",
+      "basis": "Identical chart-local id across all three charts; identical label in chart-02 and a label in chart-03 that differs only by the dropped Article reference. Same authorial-intent statement at lines 1-3, and chart-00's EXEC --> EXEC_DETAIL navigation edge targets the executive detail view. Note this is a three-way candidate, so chart-02 and chart-03 must agree with each other as well as with chart-00."
+    },
+    {
+      "source_local_id": "JUD",
+      "likely_same_as": "chart-04 local id 'JUD', label 'Judicial Branch<br/>Article III'",
+      "confidence": "high",
+      "basis": "Byte-identical chart-local id and label, same authorial-intent statement, and chart-00's JUD --> JUD_DETAIL navigation edge targets the judicial detail view."
+    },
+    {
+      "source_local_id": "US",
+      "likely_same_as": "chart-05 local id 'US' and chart-06 local id 'US', both labelled 'U.S. Federal Government'",
+      "confidence": "high",
+      "basis": "Identical chart-local id in both charts; the labels differ from chart-00's only by chart-00's leading flag emoji. Same authorial-intent statement. Structurally corroborated: chart-05 pairs US with IND and chart-06 pairs US with GSE, exactly reproducing the two dotted chart-00 edges, so those charts are expansions of this node's neighbourhood. Whatever the owner decides about the apex node (keep as InstitutionalScope, or drop in favour of a jurisdiction attribute) must be applied to all three occurrences together."
+    },
+    {
+      "source_local_id": "IND",
+      "likely_same_as": "chart-05 local id 'IND', label 'Independent & Semi-Independent Agencies'",
+      "confidence": "high",
+      "basis": "Byte-identical chart-local id and label, plus the authorial-intent statement and the chart-00 navigation edge to the independent-agencies detail view. The identity claimed is between two VIEW GROUPS, not between institutions - merging them creates one display grouping, never an entity."
+    },
+    {
+      "source_local_id": "GSE",
+      "likely_same_as": "chart-06 local id 'GSE', label 'Government-Owned /<br/>Sponsored Enterprises'",
+      "confidence": "high",
+      "basis": "Byte-identical chart-local id and label, authorial-intent statement, and the chart-00 navigation edge to the government-enterprise detail view. As with IND, this is view-group identity only. The label defect noted on the node travels with it and should be corrected in both places."
+    },
+    {
+      "source_local_id": "Constitution",
+      "likely_same_as": "the Article I / Article II / Article III authority references embedded in the branch node labels of chart-01 ('Legislative Branch<br/>Article I'), chart-02 ('Executive Branch<br/>Article II') and chart-04 ('Judicial Branch<br/>Article III')",
+      "confidence": "medium",
+      "basis": "Not an entity merge. Those three charts carry the same constitutional citations inside display labels that this chart carries as a separate node, so whatever authority_ref representation the owner chooses for the Constitution must serve all four charts consistently. Confidence is medium because it depends on the unresolved ontology decision for the Constitution node rather than on any source."
+    }
+  ]
+}

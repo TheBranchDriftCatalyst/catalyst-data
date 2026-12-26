@@ -1,0 +1,61 @@
+{
+  "example_only": true,
+  "schema_version": "1.0",
+  "dataset_id": "demo",
+  "dataset_epoch": "00000000-0000-4000-8000-000000000001",
+  "spine_revision": 12,
+  "configuration_revision": 3,
+  "definition_versions": {
+    "ontology": "demo-ontology-v1",
+    "acceptance_policy": "demo-policy-v1",
+    "reducers": "demo-reducers-v1",
+    "graph_mapping": "1"
+  },
+  "source_bindings": [
+    {
+      "id": "urn:catalyst:demo:binding:nomination-fixture",
+      "source_system_id": "synthetic.fixture",
+      "connector_key": "synthetic.fixture",
+      "bound_entity_id": "urn:catalyst:demo:organization:senate",
+      "selector": {
+        "record_family": "nominations",
+        "fixture_only": true
+      },
+      "record_scope": "process",
+      "capabilities": [
+        "nominations",
+        "actions"
+      ],
+      "credential_ref": null,
+      "enabled": true,
+      "binding_version": 1,
+      "assessment": "accepted"
+    }
+  ],
+  "asset_bindings": [
+    {
+      "id": "urn:catalyst:demo:asset-binding:nomination-fixture",
+      "source_binding_id": "urn:catalyst:demo:binding:nomination-fixture",
+      "orchestrator": "dagster",
+      "asset_key_segments": [
+        "synthetic",
+        "nomination_snapshots"
+      ],
+      "code_location_ref": null,
+      "partition_contract": {
+        "kind": "source_record_id",
+        "key": "confirmation-001"
+      },
+      "input_selector_schema_version": "1",
+      "output_contract_version": "1",
+      "enabled": true,
+      "binding_version": 1,
+      "execution_availability": "fixture_only"
+    }
+  ],
+  "target_policy": {
+    "scope": "leadership",
+    "recommended_cadence_seconds": 86400
+  },
+  "configuration_digest": "013114a41208a3fad2fa6323a22455e11433c06d32181ffc1f6822f3855da614"
+}

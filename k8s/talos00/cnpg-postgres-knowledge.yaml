@@ -40,11 +40,24 @@ metadata:
   labels:
     app.kubernetes.io/name: postgres-knowledge
     app.kubernetes.io/part-of: catalyst-data
+  annotations:
+    # *** PRUNE PROTECTION — LOAD-BEARING, DO NOT REMOVE. ***
+    # This Application syncs with automated.prune=true. When this manifest is replaced by a
+    # CatalystCNPGAppDB composite (talos-homelab TALOS-bna2) the Cluster disappears from the
+    # desired state, and without this annotation Argo CD would DELETE it — and CNPG would
+    # then delete its PVCs, taking the entire knowledge graph with them. Prune=false makes
+    # Argo CD skip the deletion; IgnoreExtraneous keeps the now-unmanaged resource from
+    # parking the Application permanently OutOfSync. Verified empirically against Argo CD
+    # v3.5.1 with a canary before it was relied on.
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
 spec:
   # velero.io/exclude-from-backup is stamped by the cluster-wide Kyverno policy
   # (talos-homelab TALOS-7jxm) — CNPG owns its own backups, Velero stays off its
   # pods and PVCs. Nothing to hand-write here.
-  instances: 1
+  # THREE, NOT ONE — and this is a precondition of the local-path storage below, not a
+  # preference. See the storage note.
+  instances: 3
   # `standard` (not `minimal`) is load-bearing: it is the variant that carries
   # pgvector. Do not "simplify" this to :18.4 or a minimal tag — the cluster will
   # come up and then fail the moment anything touches a vector column.
@@ -54,12 +67,15 @@ spec:
     # Measured 2026-08-22: 105 MB database / 207 MB datadir. The 1Ti on the old
     # PVC is an artifact of the UPS-incident recovery PV, not a real requirement.
     size: 5Gi
-    # instances:1 on `local-path` is what this migration is undoing, so it is not
-    # an option here. fatboy-nfs-appdata is node-independent and carries
-    # reclaimPolicy: Retain (local-path, the cluster default class, is Delete).
-    # The alternative — instances:3 on local-path — would put three Postgres pods
-    # on a five-node homelab for a namespace that is parked at 0/0.
-    storageClass: fatboy-nfs-appdata
+    # Moved off fatboy-nfs-appdata to local-path 2026-08-23 (talos-homelab TALOS-npt4 /
+    # TALOS-bna2), together with instances 1 -> 3. The earlier note here argued for NFS on
+    # the grounds that instances:3 was too much for a parked namespace; the fleet decision
+    # went the other way, and correctly: local-path is the node's own NVMe, so every WAL
+    # fsync stops being a network round trip to the Synology, and durability comes from
+    # three streaming replicas plus barman WAL archiving rather than from the filesystem.
+    # instances:1 on local-path remains forbidden — that combination strands the only copy
+    # on a dead node. The pair moves together or not at all.
+    storageClass: local-path
   monitoring:
     enablePodMonitor: false # covered by the cluster-wide cnpg-clusters PodMonitor (TALOS-7u3)
   bootstrap:
@@ -133,6 +149,17 @@ metadata:
   labels:
     app.kubernetes.io/name: postgres-knowledge
     app.kubernetes.io/part-of: catalyst-data
+  annotations:
+    # *** PRUNE PROTECTION — LOAD-BEARING, DO NOT REMOVE. ***
+    # This Application syncs with automated.prune=true. When this manifest is replaced by a
+    # CatalystCNPGAppDB composite (talos-homelab TALOS-bna2) the Cluster disappears from the
+    # desired state, and without this annotation Argo CD would DELETE it — and CNPG would
+    # then delete its PVCs, taking the entire knowledge graph with them. Prune=false makes
+    # Argo CD skip the deletion; IgnoreExtraneous keeps the now-unmanaged resource from
+    # parking the Application permanently OutOfSync. Verified empirically against Argo CD
+    # v3.5.1 with a canary before it was relied on.
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
 spec:
   retentionPolicy: "30d" # prune backups + WALs older than 30 days
   configuration:
@@ -157,6 +184,11 @@ apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
   name: postgres-knowledge-daily
+  annotations:
+    # See the Cluster above — this Application prunes, and these three objects are all
+    # replaced by one CatalystCNPGAppDB composite.
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
   labels:
     app.kubernetes.io/name: postgres-knowledge
     app.kubernetes.io/part-of: catalyst-data

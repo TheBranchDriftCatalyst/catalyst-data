@@ -1,0 +1,25 @@
+---
+# TEMPORARY CANARY — deleted in the very next commit, on purpose.
+#
+# Before replacing the two CNPG Cluster manifests in this directory with CatalystCNPGAppDB
+# composites, we have to know for certain that `argocd.argoproj.io/sync-options: Prune=false`
+# is honoured when a resource DISAPPEARS from git entirely — not merely when it is present
+# and changed. The Argo CD docs state the annotation prevents pruning but do not say whether
+# it is read off the LIVE object once there is no target manifest to read it from, and this
+# Application runs automated sync with prune=true and selfHeal=true. Getting that wrong
+# deletes a Cluster, and CNPG deletes its PVCs with it.
+#
+# So: this ConfigMap carries exactly the annotations the Clusters carry, gets synced, and is
+# then removed from git. If it is still in the cluster after that sync, the mechanism is
+# proven on this Argo CD (v3.5.1) for real, and the Clusters can follow. If it vanishes,
+# nothing further happens and the composites are not attempted.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-prune-canary
+  namespace: catalyst-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
+data:
+  purpose: "prune-protection canary for TALOS-bna2; safe to delete"

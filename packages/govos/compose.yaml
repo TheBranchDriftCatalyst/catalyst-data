@@ -1,0 +1,87 @@
+# gov-os — STATEFUL DEPENDENCIES ONLY.
+#
+# This file deliberately defines PostgreSQL and Neo4j and nothing else. No API, no
+# projector, no UI, no Dagster, no ingress. ADR-0006 §3 makes Tilt against
+# k8s/local the primary dev loop; this exists for exactly two jobs:
+#
+#   1. CI. SPEC §17.3 requires integration tests against "real compatible
+#      PostgreSQL AND Neo4j containers, not only mocked repositories", and CI must
+#      not need a Kubernetes cluster.
+#   2. Host-process debugging. Running the API under a debugger against
+#      containerised databases is still the fastest inner loop for stepping
+#      through a reducer.
+#
+# KEEP IT DATABASES-ONLY. The moment this grows an api: service, the dev/prod
+# parity argument for k8s/local is lost and two topologies exist again.
+#
+# Loopback binding is deliberate (SPEC §15: "bind local services to loopback").
+# 127.0.0.1 prefixes below are load-bearing, not decoration — without them Docker
+# publishes on 0.0.0.0 and the databases are reachable from the LAN.
+
+name: gov-os
+
+services:
+  postgres:
+    # Pinned by digest-bearing tag. SPEC §2.2: record and pin image versions, no
+    # `latest`. 17-alpine matches the postgresql_17 client in the nix devshell.
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_DB: spine
+      POSTGRES_USER: spine
+      POSTGRES_PASSWORD: spine_dev_only
+      # C collation, permanently. initdb runs ONCE, so this is irreversible per
+      # database — ADR-0006 §1. Locale-correct ordering is handled in the
+      # application (NFKD + casefold search keys), because ICU is not reachable
+      # through the production CatalystCNPGAppDB claim either. Matching dev to
+      # prod here is the whole point.
+      POSTGRES_INITDB_ARGS: "--locale-provider=builtin --builtin-locale=C.UTF-8 --encoding=UTF8"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spine -d spine"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  neo4j:
+    # Community Edition. ADR-0003: no Enterprise-only constraints, no multi-database,
+    # no fine-grained RBAC — the projection's write confinement comes from not
+    # handing credentials to anything but the projector.
+    image: neo4j:5.26.12-community
+    environment:
+      NEO4J_AUTH: neo4j/spine_dev_only
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
+      # SINGLE underscore before `size`. The entrypoint maps `_` -> `.` and `__` -> `_`,
+      # so `pagecache__size` became the setting `server.memory.pagecache_size`, which
+      # does not exist, and neo4j refused to boot under strict validation. The real name
+      # is `server.memory.pagecache.size` (verified in the image's own neo4j.conf). The
+      # two heap variables above are right as written — those settings really do contain
+      # an underscore — so only this one was wrong.
+      NEO4J_server_memory_pagecache_size: 512m
+    ports:
+      - "127.0.0.1:7474:7474"   # HTTP browser
+      - "127.0.0.1:7687:7687"   # Bolt
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      # cypher-shell is the honest check — an open HTTP port says nothing about
+      # whether the database will answer a query.
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p spine_dev_only 'RETURN 1' || exit 1"]
+      # Same measurement as the k8s probe: the query takes ~1s because it spawns a
+      # JVM. 5s was survivable here but tight; 10s matches the StatefulSet so dev
+      # and cluster fail for the same reasons.
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+volumes:
+  # Named, not anonymous, so `docker compose down` keeps them. Destroying data
+  # requires `make reset-hard`, which asks for confirmation — SPEC §16 forbids
+  # hiding a destructive reset in an ordinary lifecycle command.
+  postgres-data:
+  neo4j-data:

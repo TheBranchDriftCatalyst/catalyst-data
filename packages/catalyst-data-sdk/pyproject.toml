@@ -1,0 +1,71 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "catalyst-data-sdk"
+version = "0.2.0"
+description = "Thin typed contracts for scoped, immutable local data assets"
+readme = "README.md"
+license = { text = "Proprietary" }
+requires-python = ">=3.12"
+authors = [{ name = "DJ Daniels", email = "djdanielsh@gmail.com" }]
+keywords = [
+    "data-contracts",
+    "provenance",
+    "snapshot-testing",
+    "data-catalog",
+    "pydantic",
+    "dagster",
+]
+classifiers = [
+    # LOAD-BEARING, not decorative. PyPI REJECTS any upload carrying this
+    # classifier, which is exactly the guard this package wants: the name
+    # `catalyst-data-sdk` is unclaimed on public PyPI and two distributed
+    # pyprojects depend on it. Publishing targets the private Forgejo index
+    # only. Do not remove this to "clean up metadata".
+    "Private :: Do Not Upload",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+dependencies = [
+    "beautifulsoup4>=4.13,<5",
+    "pydantic>=2.12,<3",
+]
+
+[project.optional-dependencies]
+dagster = ["dagster>=1.13.31,<1.14"]
+
+[project.urls]
+# The SDK is a package INSIDE the catalyst-data monorepo, not its own repo.
+# These previously pointed at github.com/TheBranchDriftCatalyst/catalyst-data-sdk,
+# which does not exist -- a 404 rendered as the homepage on every index page.
+Homepage = "https://github.com/TheBranchDriftCatalyst/catalyst-data/tree/main/packages/catalyst-data-sdk"
+Repository = "https://github.com/TheBranchDriftCatalyst/catalyst-data"
+Documentation = "https://github.com/TheBranchDriftCatalyst/catalyst-data/blob/main/packages/catalyst-data-sdk/ARCHITECTURE.md"
+Issues = "https://github.com/TheBranchDriftCatalyst/catalyst-data/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/catalyst_data_sdk"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/",
+    "tests/",
+    "README.md",
+    "ARCHITECTURE.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "provider_pipeline(provider): replay retained input variants through their pipeline",
+    "provider_capture: permits configured provider credentials only with explicit live capture flags",
+]

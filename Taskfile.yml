@@ -8,10 +8,30 @@ vars:
 tasks:
   # ── Testing ──────────────────────────────────────────────────────────────
 
+  # EVERY TOOL INVOCATION GOES THROUGH `uv run`, DELIBERATELY.
+  # A bare `pytest` or `ruff` resolves off PATH, and on a machine with another
+  # repo's venv active that is the WRONG BINARY -- measured here resolving to
+  # workspace/gov-os/.venv/bin/pytest, which has no dagster_io, so `task test`
+  # died with ModuleNotFoundError while the workspace venv imported it fine.
+  # Same failure mode as the Dagster one in f4a99b27: os.execvpe fell through
+  # to the next `dagster` on PATH and started a webserver that could not import
+  # a single package in this repo. `uv run` pins the interpreter to the
+  # workspace; nothing else does.
+  #
+  # `--extra test` because pytest lives in the root [test] extra, so a plain
+  # `uv run` prunes it on each sync.
   test:
     desc: Run all unit tests
     cmds:
-      - pytest --tb=short --ignore=packages/media-ingest/tests/test_transcription_qa.py
+      # Scope matched to CI (.github/workflows/ci.yaml). The two integration dirs are
+      # ignored there and were silently ignored here too -- by failing to collect at
+      # all, which reads as a broken task rather than an excluded suite. They hold
+      # real source drift (MAX_CHUNK_CHARS and media_assertions no longer exist), now
+      # visible as its own ticket instead of hidden behind a conftest collision.
+      - uv run --extra test pytest --tb=short
+        --ignore=packages/media-ingest/tests/test_transcription_qa.py
+        --ignore=packages/media-ingest/tests/integration
+        --ignore=packages/congress-data/tests/integration
 
   test:cov:
     desc: "Run all unit tests with coverage; emits coverage.xml at repo root for scripts/analysis/repo_stats.ipynb to pick up"
@@ -27,12 +47,12 @@ tasks:
   test:congress:
     desc: Run congress-data unit tests
     cmds:
-      - pytest packages/congress-data/tests/test_definitions.py -v
+      - uv run --extra test pytest packages/congress-data/tests/test_definitions.py -v
 
   test:media:
     desc: Run media-ingest unit tests
     cmds:
-      - pytest packages/media-ingest/tests/ -v --ignore=packages/media-ingest/tests/integration --ignore=packages/media-ingest/tests/test_transcription_qa.py
+      - uv run --extra test pytest packages/media-ingest/tests/ -v --ignore=packages/media-ingest/tests/integration --ignore=packages/media-ingest/tests/test_transcription_qa.py
 
   # ── Integration Tests ────────────────────────────────────────────────────
 
@@ -47,35 +67,35 @@ tasks:
     env:
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/ -v -s --partition {{.CONGRESS_PARTITION}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/ -v -s --partition {{.CONGRESS_PARTITION}}
 
   integration:congress:bronze:
     desc: Run congress bronze tests only (API calls, no LLM)
     env:
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/ -v -s -k "bronze" --partition {{.CONGRESS_PARTITION}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/ -v -s -k "bronze" --partition {{.CONGRESS_PARTITION}}
 
   integration:congress:silver:
     desc: Run congress bronze + silver tests (API + transforms, no LLM)
     env:
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/ -v -s -k "bronze or silver" --partition {{.CONGRESS_PARTITION}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/ -v -s -k "bronze or silver" --partition {{.CONGRESS_PARTITION}}
 
   integration:congress:full:
     desc: Run full congress pipeline including LLM (requires LLM_API_KEY)
     env:
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/ -v -s --partition {{.CONGRESS_PARTITION}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/ -v -s --partition {{.CONGRESS_PARTITION}}
 
   integration:media:
     desc: Run media-ingest integration tests
     env:
       DAGSTER_CODE_LOCATION: media_ingest
     cmds:
-      - pytest packages/media-ingest/tests/integration/ -v -s
+      - uv run --extra test pytest packages/media-ingest/tests/integration/ -v -s
 
   # ── E2E Tests (Playwright) ───────────────────────────────────────────────
 
@@ -96,14 +116,14 @@ tasks:
   lint:python:
     desc: Run ruff check + format
     cmds:
-      - ruff check .
-      - ruff format --check .
+      - uv run ruff check .
+      - uv run ruff format --check .
 
   lint:fix:
     desc: Auto-fix lint issues
     cmds:
-      - ruff check --fix .
-      - ruff format .
+      - uv run ruff check --fix .
+      - uv run ruff format .
 
   lint:frontend:
     desc: Run frontend linters (catalyst-data-ui)
@@ -131,7 +151,13 @@ tasks:
       # would resolve via Mise's system Python (no amrlib data dir) and
       # bill_extraction would silently 0-extract. The `--` separator
       # prevents `uv run` from intercepting `-m` (its own module flag).
-      - uv run -- dagster dev -m media_ingest -m congress_data -m open_leaks {{.CLI_ARGS}}
+      # Four locations, matching CODE_LOCATIONS in scripts/dev/dagster_dev.py --
+      # congress_wtf spells its module `congress_wtf.definitions` (its Definitions
+      # lives in a submodule, not in __init__.py).
+      - >-
+        uv run -- dagster dev
+        -m media_ingest -m congress_data -m open_leaks -m congress_wtf.definitions
+        {{.CLI_ARGS}}
 
   dagster:materialize:congress:
     desc: Kick off congress discovery + sensor pipeline
@@ -206,22 +232,22 @@ tasks:
       # Consolidate Dagster's runtime state under .test-output/ instead of
       # the auto-generated .tmp_dagster_home_<hash>/ in the repo root.
       DAGSTER_HOME: "{{.TASKFILE_DIR}}/.test-output/dagster-home"
-    cmds: [mise exec -- python scripts/dev/seed_local.py --domain all]
+    cmds: [uv run -- python scripts/dev/seed_local.py --domain all]
 
   seed:media:
     desc: "media-ingest dev seed: up to 5 cached audio docs → media_chunks. Skips docs without diarization cache (run task bench:fixtures:regen first)."
     env: *seed-env
-    cmds: [mise exec -- python scripts/dev/seed_local.py --domain media --limit 5]
+    cmds: [uv run -- python scripts/dev/seed_local.py --domain media --limit 5]
 
   seed:congress:
     desc: "congress-data dev seed: 5 hand-picked variety bills (seed_subset in bill_manifest.yaml) → bill_documents + bill_chunks. Requires CONGRESS_API_KEY."
     env: *seed-env
-    cmds: [mise exec -- python scripts/dev/seed_local.py --domain congress --limit 5]
+    cmds: [uv run -- python scripts/dev/seed_local.py --domain congress --limit 5]
 
   seed:leaks:
     desc: "open-leaks dev seed: 5 cables from packages/open-leaks/tests/fixtures/cablegate_sample.csv → leak_chunks (asset is unpartitioned)."
     env: *seed-env
-    cmds: [mise exec -- python scripts/dev/seed_local.py --domain leaks]
+    cmds: [uv run -- python scripts/dev/seed_local.py --domain leaks]
 
   # ── Benchmark ────────────────────────────────────────────────────────────
 
@@ -229,13 +255,13 @@ tasks:
     desc: "Full benchmark methodology: run models → ground truth → F1 report → viewer. Use --ensemble / --spo-models to override model panels."
     env: *seed-env
     cmds:
-      - mise exec -- python tests/benchmark_harness.py --full --regen {{.CLI_ARGS}}
+      - uv run --project libs/dagster-io -- python tests/benchmark_harness.py --full --regen {{.CLI_ARGS}}
 
   bench:run:
     desc: "Run extraction benchmarks (skip ground truth regen). Flags: --ensemble LIST, --spo-models LIST, --ensemble-quorum K, --ensemble-only, --spo-only --run-id ID, --no-consensus."
     env: *seed-env
     cmds:
-      - mise exec -- python tests/benchmark_harness.py --regen {{.CLI_ARGS}}
+      - uv run --project libs/dagster-io -- python tests/benchmark_harness.py --regen {{.CLI_ARGS}}
 
   bench:gt-candidates:
     desc: "Run scripts/benchmark/sample_gt_candidates.py against the medallion tree to produce .test-output/gt-candidates.json — extraction-aware diversity sampling, deterministic given seed. Default: --target 200 --seed 42 --score-extractions --diagnostics."
@@ -295,7 +321,7 @@ tasks:
         echo "  Backend: ${WHISPER_BACKEND:-mlx-whisper on Darwin / faster-whisper elsewhere}"
         echo "  HF_TOKEN: $([ -n "$HF_TOKEN" ] && echo "set" || echo "MISSING (diarization will fail — set HF_TOKEN)")"
         echo "==============================================================="
-        mise exec -- python scripts/fixtures/regen_audio_fixtures.py {{.CLI_ARGS}}
+        uv run -- python scripts/fixtures/regen_audio_fixtures.py {{.CLI_ARGS}}
 
   bench:chunks:regen:
     desc: "Materialize the production *_chunks Dagster assets across all 3 domains via LocalJsonIOManager. Output lands at .test-output/<domain>/<layer>/.../*_chunks/<partition>/data.jsonl — same medallion paths MinioIOManager writes in prod. Per-domain targets: bench:chunks:regen:{media,congress,leaks}."
@@ -310,7 +336,7 @@ tasks:
       PYTHONPATH: "."
       DAGSTER_CODE_LOCATION: media_ingest
     cmds:
-      - pytest packages/media-ingest/tests/integration/test_chunks_cpu.py -v -s {{.CLI_ARGS}}
+      - uv run --extra test pytest packages/media-ingest/tests/integration/test_chunks_cpu.py -v -s {{.CLI_ARGS}}
 
   bench:chunks:regen:congress:
     desc: "Materialize bill_chunks for every entry in packages/congress-data/tests/fixtures/bill_manifest.yaml. Iterates the full 30-bill manifest via TestManifestSweep, runs the full bronze→silver chain per partition. Requires CONGRESS_API_KEY (live API)."
@@ -318,7 +344,7 @@ tasks:
       PYTHONPATH: "."
       DAGSTER_CODE_LOCATION: congress_data
     cmds:
-      - pytest packages/congress-data/tests/integration/test_pipeline.py::TestManifestSweep -v -s {{.CLI_ARGS}}
+      - uv run --extra test pytest packages/congress-data/tests/integration/test_pipeline.py::TestManifestSweep -v -s {{.CLI_ARGS}}
 
   bench:chunks:regen:leaks:
     desc: "Materialize leak_chunks (unpartitioned, deterministic — no creds required)."
@@ -326,7 +352,7 @@ tasks:
       PYTHONPATH: "."
       DAGSTER_CODE_LOCATION: open_leaks
     cmds:
-      - pytest packages/open-leaks/tests/integration/test_chunks.py -v -s {{.CLI_ARGS}}
+      - uv run --extra test pytest packages/open-leaks/tests/integration/test_chunks.py -v -s {{.CLI_ARGS}}
 
   bench:clean:
     desc: "Clean benchmark artifacts (standard tier: extractions + GT + runs + reports)"
@@ -412,11 +438,15 @@ tasks:
       CATALYST_MEDIA_ROOT_METUBE: "{{.TASKFILE_DIR}}/packages/media-ingest/tests/fixtures"
       PYTHONPATH: "packages/media-ingest/src:libs/dagster-io/src"
     cmds:
-      # Resolve python via mise so we get the project's installed deps
-      # (dagster, fastapi, uvicorn, boto3) rather than the empty .venv
-      # that lives in the repo root and would otherwise hijack PATH.
+      # `uv run --project packages/media-ingest` resolves fastapi, uvicorn, boto3
+      # and the local dagster-io. This used to be `mise exec`, which could not
+      # work: there is no .mise.toml in this repo OR globally, so mise had
+      # nothing to resolve from, and mise is not installed on every machine --
+      # the resource died with exit 127. The real gap it was papering over was
+      # that dagster-io, a local path library, was declared as a dependency by
+      # four packages and sourced by none.
       - |
-        mise exec -- python -c "
+        uv run --project packages/media-ingest -- python -c "
         import uvicorn
         from media_ingest.viewer.app import create_viewer_app
         uvicorn.run(create_viewer_app(), host='127.0.0.1', port=8080)

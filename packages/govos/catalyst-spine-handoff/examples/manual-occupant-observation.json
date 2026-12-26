@@ -1,0 +1,30 @@
+{
+  "example_only": true,
+  "dataset_id": "demo",
+  "command_id": "urn:catalyst:demo:command:roster-001",
+  "command_type": "record_officeholder_observation",
+  "expected_revision": 7,
+  "actor_id": "demo-local-operator",
+  "payload": {
+    "person_id": "urn:catalyst:demo:person:001",
+    "seat_id": "urn:catalyst:demo:seat:director",
+    "observed_on": "2026-01-08",
+    "capacity": "acting",
+    "evidence_ids": [
+      "urn:catalyst:demo:evidence:roster-001"
+    ],
+    "review": {
+      "decision": "accept",
+      "reason": "Synthetic fixture; not a statement about a real public official."
+    }
+  },
+  "expected_semantics": {
+    "occupancy_status": "reported_occupied",
+    "formal_tenure_start": null,
+    "does_not_end_other_tenures": true,
+    "does_not_infer_appointment": true,
+    "canonical_store": "postgresql",
+    "graph_visibility_pending_allowed": true
+  },
+  "dataset_epoch": "00000000-0000-4000-8000-000000000001"
+}

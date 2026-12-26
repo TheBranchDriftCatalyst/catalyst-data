@@ -1,0 +1,42 @@
+# The projector is a SEPARATE process from the API, deliberately.
+#
+# ADR-0001 point 3 and SPEC §10.3 confine it: it may not infer a fact, assess a
+# claim, call a model, fetch a source, or write a canonical domain row. Running it
+# in its own pod is what makes that confinement enforceable rather than a comment —
+# it gets its own PostgreSQL role (read + narrow checkpoint writes) and it is the
+# ONLY component with Neo4j credentials.
+#
+# replicas: 1 is load-bearing. ADR-0004 defers stale-worker fencing, and a second
+# replica is precisely the condition that makes fencing necessary.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spine-projector
+  labels: { app.kubernetes.io/name: spine-projector, app.kubernetes.io/part-of: gov-os }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: spine-projector }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: spine-projector }
+    spec:
+      # See k8s/base/neo4j/statefulset.yaml for why. Applied stack-wide.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: projector
+          image: gov-os/spine-api
+          command: ["spine", "project", "--watch"]
+          envFrom: [{ configMapRef: { name: spine-config } }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 25m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 384Mi }

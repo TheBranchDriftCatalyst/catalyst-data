@@ -1,0 +1,59 @@
+{
+  "example_only": true,
+  "dataset_id": "demo",
+  "dataset_epoch": "00000000-0000-4000-8000-000000000001",
+  "decision": {
+    "id": "urn:catalyst:demo:decision:consent-auto-001",
+    "assertion_id": "urn:catalyst:demo:assertion:consent-001",
+    "decision": "accept",
+    "decision_actor_id": "demo-policy-service",
+    "actor_kind": "policy_service",
+    "policy_id": "demo.explicit-source-action",
+    "policy_version": "1",
+    "checks": [
+      {
+        "check": "synthetic_dataset_only",
+        "outcome": "pass"
+      },
+      {
+        "check": "exact_target_identifiers",
+        "outcome": "pass"
+      },
+      {
+        "check": "source_passage_support",
+        "outcome": "pass"
+      },
+      {
+        "check": "registered_predicate",
+        "outcome": "pass"
+      },
+      {
+        "check": "no_disqualifying_conflict",
+        "outcome": "pass"
+      }
+    ],
+    "reason": "Demonstration of a policy-service decision on source-supported extraction; not a model self-granted decision.",
+    "publication_mode": "institutional",
+    "recorded_at": "2026-01-07T18:02:00Z",
+    "revision": 13
+  },
+  "variants": [
+    {
+      "input": "Unresolved seat identity",
+      "expected_assessment": "pending",
+      "expected_publication_mode": "review_only"
+    },
+    {
+      "input": "Guessed service-start date from confirmation",
+      "expected_assessment": "pending",
+      "expected_publication_mode": "exploratory",
+      "creates_institutional_occupancy": false
+    },
+    {
+      "input": "Provisional premise passed through deterministic leadership rule",
+      "expected_publication_mode": "exploratory",
+      "promoted_without_new_evidence": false
+    }
+  ],
+  "note": "Policy capability and authenticated service identity must be provisioned by the synthetic test. Fields are fixture expectations, not a permission grant."
+}

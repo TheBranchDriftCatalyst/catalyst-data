@@ -1,0 +1,78 @@
+- type: house
+  name: House Committee on Agriculture
+  url: https://agriculture.house.gov/
+  minority_url: https://republicans-agriculture.house.gov
+  thomas_id: HSAG
+  house_committee_id: AG
+  subcommittees:
+  - name: Forestry and Horticulture
+    thomas_id: '15'
+    address: 1301 LHOB; Washington, DC 20515
+    phone: (202) 225-2171
+  - name: Commodity Markets, Digital Assets, and Rural Development
+    thomas_id: '22'
+    address: 1301 LHOB; Washington, DC 20515
+    phone: (202) 225-2171
+  - name: General Farm Commodities, Risk Management, and Credit
+    thomas_id: '16'
+    address: 1301 LHOB; Washington, DC 20515
+    phone: (202) 225-2171
+  - name: Livestock, Dairy, and Poultry
+    thomas_id: '29'
+    address: 1301 LHOB; Washington, DC 20515
+    phone: (202) 225-2171
+  - name: Conservation, Research, and Biotechnology
+    thomas_id: '14'
+    address: 1301 LHOB; Washington, DC 20515
+    phone: (202) 225-2171
+  - name: Nutrition and Foreign Agriculture
+    thomas_id: '03'
+    address: 1301 LHOB; Washington, DC 20515
+    phone: (202) 225-2171
+  address: 1301 LHOB; Washington, DC 20515-6001
+  phone: (202) 225-2171
+  rss_url: https://agriculture.house.gov/Rss.aspx?GroupID=1
+  jurisdiction: The House Committee on Agriculture has legislative jurisdiction over
+    agriculture, food, rural development, and forestry.
+  youtube_id: UCOWh2WJxPywHIaccDWb8Mvg
+- type: joint
+  name: Joint Committee on Taxation
+  url: https://www.jct.gov
+  thomas_id: JSTX
+  house_committee_id: IT
+  senate_committee_id: JSTX
+  wikipedia: United States Congress Joint Committee on Taxation
+  address: 502 FHOB; Washington, DC 20515-6453
+  phone: (202) 225-3621
+- type: senate
+  name: Senate Committee on Agriculture, Nutrition, and Forestry
+  url: http://www.agriculture.senate.gov/
+  thomas_id: SSAF
+  senate_committee_id: SSAF
+  subcommittees:
+  - name: Commodities, Derivatives, Risk Management, and Trade
+    thomas_id: '13'
+    wikipedia: United States Senate Agriculture Subcommittee on Commodities, Markets,
+      Trade and Risk Management
+  - name: Conservation, Forestry, Natural Resources, and Biotechnology
+    thomas_id: '14'
+    wikipedia: United States Senate Agriculture Subcommittee on Conservation, Forestry
+      and Natural Resources
+  - name: Rural Development, Energy, and Credit
+    thomas_id: '15'
+    wikipedia: United States Senate Agriculture Subcommittee on Jobs, Rural Economic
+      Growth and Energy Innovation
+  - name: Food and Nutrition, Specialty Crops, Organics, and Research
+    thomas_id: '16'
+    wikipedia: United States Senate Agriculture Subcommittee on Nutrition, Specialty
+      Crops, Food and Agricultural Research
+  - name: Livestock, Dairy, Poultry, and Food Safety
+    thomas_id: '17'
+    wikipedia: United States Senate Agriculture Subcommittee on Livestock, Dairy,
+      Poultry, Marketing and Agriculture Security
+  rss_url: http://www.ag.senate.gov/rss/feeds/?type=press&amp;groups=democrat
+  minority_rss_url: http://www.ag.senate.gov/rss/feeds/?type=press&amp;groups=republican
+  wikipedia: United States Senate Committee on Agriculture, Nutrition and Forestry
+  jurisdiction: The Senate Committee on Agriculture has legislative jurisdiction over
+    agriculture, food, and nutrition.
+  jurisdiction_source: https://www.agriculture.senate.gov/about/jurisdiction

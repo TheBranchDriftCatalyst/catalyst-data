@@ -1,0 +1,52 @@
+# Plain PostgreSQL for base/local. On talos00 this is scaled to 0 and replaced by a
+# CatalystCNPGAppDB claim (ADR-0006 §1) — the Crossplane XRD does not exist in k3d,
+# and ADR-0006 requires k8s/base to carry no cluster-only CRD.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels: { app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: gov-os }
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: postgres }
+    spec:
+      # See k8s/base/neo4j/statefulset.yaml for why. Applied stack-wide.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: postgres:17.6-alpine
+          env:
+            - { name: POSTGRES_DB, value: spine }
+            - { name: POSTGRES_USER, value: spine }
+            - { name: POSTGRES_PASSWORD, value: spine_dev_only }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            # C collation, permanently — initdb runs ONCE. Matches the production
+            # CatalystCNPGAppDB default so dev and prod sort identically.
+            - { name: POSTGRES_INITDB_ARGS, value: "--locale-provider=builtin --builtin-locale=C.UTF-8 --encoding=UTF8" }
+          ports: [{ name: pg, containerPort: 5432 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "spine", "-d", "spine"] }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 192Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 2Gi } }

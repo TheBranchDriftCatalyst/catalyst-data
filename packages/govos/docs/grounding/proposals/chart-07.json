@@ -1,0 +1,1283 @@
+{
+  "chart_id": "chart-07",
+  "grounded_at": "2026-10-05T21:21:26Z",
+  "authorities_snapshot": "2026-10-05T20:48:57Z",
+  "nodes": [
+    {
+      "occurrence_id": "chart-07:line-752:node-PEOPLE",
+      "source_local_id": "PEOPLE",
+      "source_label": "The People",
+      "parent_subgraph": "",
+      "proposed_disposition": "process_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": null,
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "The electorate is not one of the nine entity types in SPEC section 3.2. It is not an Organization (no establishing instrument, no containment, no seats), not an InstitutionalScope (not a jurisdictional or branch-level scope), not a Seat, not a Person, and not a Taxon (it classifies nothing). In this chart the node exists only as the origin of three election edges, so its whole content is process participation: the Constitution assigns the People a role in choosing Representatives and Senators and, separately, a role mediated by state-appointed electors for the President. Dispositioned process_only so the node is preserved in the ledger without becoming an institution that could sit at the head of an authority chain.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 2, Clause 1",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The House of Representatives shall be composed of Members chosen every second Year by the People of the several States'. Establishes a popular-choice role for Representatives. Establishes nothing about an entity called 'The People'."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Amendment XVII, first paragraph",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The Senate of the United States shall be composed of two Senators from each State, elected by the people thereof, for six Years'. Establishes popular election of Senators as a post-ratification arrangement."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'Each State shall appoint, in such Manner as the Legislature thereof may direct, a Number of Electors, equal to the whole Number of Senators and Representatives'. Establishes that presidential selection runs through state-appointed electors, NOT through a direct popular vote."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The spine has no entity type for an electorate. The owner must decide whether to (a) leave it process_only with no entity, (b) register a new entity type, or (c) represent it as a Taxon. Each choice changes what the three election edges can ever become.",
+      "open_question": "If the owner ever wants an electorate entity, what is its identity criterion across reapportionment, enfranchisement amendments, and territorial populations? Nothing retrieved here answers that."
+    },
+    {
+      "occurrence_id": "chart-07:line-754:node-HOUSE",
+      "source_local_id": "HOUSE",
+      "source_label": "House",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-house-of-representatives",
+      "proposed_canonical_name": "United States House of Representatives",
+      "proposed_aliases": [
+        "House",
+        "the House",
+        "House of Representatives",
+        "The House of Representatives",
+        "U.S. House of Representatives",
+        "HOUSE"
+      ],
+      "rationale": "The one-word chart label is an ordinary shorthand that unambiguously denotes the lower chamber of Congress, which two independent authorities publish as an existing body, so the occurrence maps essentially as drawn. Retained rather than corrected because only the label form, not the referent, differs from the formal name. Note for the structural charts, not asserted here: the Government Manual nests this chamber inside Congress, which is a COMPONENT_OF claim belonging to chart-01, not to this process view.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[0]/Childrens/SubEntityLevelOne (AgencyName='The House of Representatives', Category='Legislative Branch')",
+          "observed_on": "2026-10-05",
+          "establishes": "That the official Government Manual publishes 'The House of Representatives' as a legislative-branch subentity of Congress, with address 'The Capitol, Washington, DC 20515' and overview text stating it 'comprises 435 Representatives' elected 'by the people for 2-year terms'. It also lists named officers, but those tables carry the printed note 'The above list of key personnel was updated 3-2021', so they are stale and are NOT used here."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "array element with id=502: name='U.S. House of Representatives', short_name='HOUSE', slug='u-s-house-of-representatives', parent_id=null",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Office of the Federal Register's agency registry carries a record for the House under this exact name and short name. Because the registry includes abolished bodies with no status flag, presence does not by itself prove current existence; the Government Manual 2025 edition supplies that."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[0] (EntityType='Parent', Category='Legislative Branch', AgencyName='Congress') -> MissionStatement",
+          "observed_on": "2026-10-05",
+          "establishes": "That the official Government Manual states Congress 'was created by Article I, section 1, of the Constitution' and quotes that section as vesting legislative powers in 'a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes the two chambers as published constituents of Congress; establishes nothing about current membership or officers."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Authorities print three different name forms for the same body: the Constitution 'the House of Representatives', the Government Manual 'The House of Representatives', the Federal Register registry 'U.S. House of Representatives'. The owner should fix one canonical form; the slug proposed here is derived from the formal name rather than from any single publisher's rendering."
+    },
+    {
+      "occurrence_id": "chart-07:line-755:node-SENATE",
+      "source_local_id": "SENATE",
+      "source_label": "Senate",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
+      "proposed_canonical_name": "United States Senate",
+      "proposed_aliases": [
+        "Senate",
+        "the Senate",
+        "The Senate",
+        "SENATE"
+      ],
+      "rationale": "The label denotes the upper chamber of Congress, published by the Government Manual as an existing legislative-branch body; the occurrence maps essentially as drawn. Recorded finding: unlike the House, the Senate has NO record in the Federal Register agency registry, so for this chamber the Government Manual is the only retrieved registry-grade authority.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[0]/Childrens/SubEntityLevelOne (AgencyName='The Senate', Category='Legislative Branch') -> ProgramAndActivities",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Government Manual publishes 'The Senate' as a legislative-branch subentity of Congress and states: 'The Senate comprises 100 Members, 2 from each State. Senators are elected to serve for a term of 6 years... Senators were originally chosen by the State legislatures. The 17th amendment, which became part of the Constitution in 1913, made their election a function of the people.' Its leadership table names individuals but carries the printed note 'The above list of key personnel was updated 3-2021', so no officeholder is taken from it."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "exhaustive case-insensitive scan of name, short_name and slug across all 473 array elements for 'senate' -> 0 matches",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Federal Register agency registry contains no record for the United States Senate. This is a coverage fact about the registry (it lists bodies that publish in the Federal Register); it establishes nothing about the Senate's existence."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[0] (EntityType='Parent', Category='Legislative Branch', AgencyName='Congress') -> MissionStatement",
+          "observed_on": "2026-10-05",
+          "establishes": "That the official Government Manual states Congress 'was created by Article I, section 1, of the Constitution' and quotes that section as vesting legislative powers in 'a Congress of the United States, which shall consist of a Senate and House of Representatives.' Establishes the two chambers as published constituents of Congress; establishes nothing about current membership or officers."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Same canonical-name-form question as the House: 'The Senate' (Government Manual) vs 'Senate' (Constitution, Article I section 1 as quoted by the Manual)."
+    },
+    {
+      "occurrence_id": "chart-07:line-757:node-POTUS",
+      "source_local_id": "POTUS",
+      "source_label": "President",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Seat",
+      "proposed_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+      "proposed_canonical_name": "President of the United States",
+      "proposed_aliases": [
+        "President",
+        "The President",
+        "POTUS"
+      ],
+      "rationale": "A durable single-occupant office, which is exactly SPEC section 3.2's Seat. The Government Manual publishes it as its own top-level entity in the category 'Executive Branch: The President', distinct from the Executive Office of the President. Typed as a Seat, not an Organization, so that the capability edges in this chart (nomination, appointment) attach to the office rather than to a staff organization. No occupant is asserted: the Manual's leadership table names a President but carries the printed note 'The above list of key personnel was updated 1-2021', so under SPEC section 11.4 the occupant stays unknown.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[13] (EntityType='Parent', Category='Executive Branch: The President', AgencyName='The President') -> ProgramAndActivities, headings ESTABLISHMENT and 'CONSTITUTIONAL AND STATUTORY AUTHORITIES'",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual publishes 'The President' as a distinct top-level entity and states: 'The U.S. Constitution vests the President with the executive power of the Federal Government. It stipulates that the President will hold his (or her) office for a term of 4 years... (ART. II, Sec. 1)', and that further authority is codified in 3 U.S.C. Establishes the office's existence, its 4-year term, and the branch placement. Does NOT establish any current occupant, and does not establish the extent of presidential authority over any particular agency."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 3",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall take Care that the Laws be faithfully executed, and shall Commission all the Officers of the United States.' Places the care-of-execution duty and the commissioning function on the President personally. Does not establish the extent of presidential direction or removal authority over any particular agency."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "array element id=538: name='Executive Office of the President', short_name='EOP', parent_id=null, 7 child_ids",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Executive Office of the President is a separate registry Organization with its own children (e.g. id=2 Administration Office, id=93 Counsel to the President). Establishes that the Seat proposed here must not be merged with that Organization."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Seat-versus-Organization boundary. The owner must confirm that this occurrence is the Seat and that it is kept distinct from the Executive Office of the President (Federal Register id 538) and from any 'the Presidency' organization, since several other charts also carry a POTUS node that may be drawn at a different level of abstraction.",
+      "open_question": "Does the owner also want a Seat for 'Chief Executive' functions exercised by delegation under 3 U.S.C. ch. 3 ('Delegation of Functions', named in the Manual entry)? Nothing retrieved settles whether delegated performance should be its own seat or a capacity qualifier on OCCUPIES."
+    },
+    {
+      "occurrence_id": "chart-07:line-758:node-EXEC",
+      "source_local_id": "EXEC",
+      "source_label": "Executive Departments & Agencies",
+      "parent_subgraph": "",
+      "proposed_disposition": "split",
+      "proposed_entity_type": "Taxon",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:executive-agency",
+      "proposed_canonical_name": "Executive agency (5 U.S.C. 105)",
+      "proposed_aliases": [
+        "Executive Departments & Agencies",
+        "executive agencies",
+        "Executive departments"
+      ],
+      "rationale": "This is an aggregate box standing for dozens of distinct organizations, not an institution. It must split into (a) a Taxon for the statutory class, usable as the object of CLASSIFIED_AS, and (b) the individual department and agency Organizations, which are drawn in charts 02, 03 and 05 and are not enumerable from this chart. The class is statutorily defined, so the Taxon is not invented: 5 U.S.C. 105 defines 'Executive agency' and 5 U.S.C. 101 enumerates the fifteen Executive departments, and the Government Manual's own executive-branch categories partition into the same two groups. Critically, a Taxon can never be the object of REGULATES, GOVERNS, REVIEWS_DECISIONS_OF or any other authority predicate, which is precisely why the five edges incident on this node cannot be published as authority edges against it.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/html/USCODE-2023-title5-partI-chap1-sec105.htm",
+          "locator": "5 U.S.C. 105, heading 'Executive agency'",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: \"For the purpose of this title, 'Executive agency' means an Executive department, a Government corporation, and an independent establishment.\" Establishes a statutory class with three members, for the purposes of title 5 only. It does not establish a government-wide definition, and other titles define the term differently."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/html/USCODE-2023-title5-partI-chap1-sec101.htm",
+          "locator": "5 U.S.C. 101, heading 'Executive departments'",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim enumeration of fifteen departments: State, Treasury, Defense, Justice, Interior, Agriculture, Commerce, Labor, Health and Human Services, Housing and Urban Development, Transportation, Energy, Education, Veterans Affairs, Homeland Security. Establishes the closed statutory list of Executive departments; establishes nothing about independent agencies."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[*]/Category values, tallied: 'Executive Branch: Departments' = 15 entities; 'Executive Branch: Independent Agencies and Government Corporations' = 59 entities; 'Executive Branch: The President' = 2",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual's fifteen department entities are the same fifteen departments 5 U.S.C. 101 enumerates, independently corroborating the closed list, and that the Manual separately publishes 59 independent agencies and government corporations as distinct entities. Establishes that the chart's single box corresponds to at least 74 published organizations."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Proposing a Taxon to stand in for an aggregate is an interpretation. The owner must confirm the Taxon and must confirm that no authority edge in this chart is allowed to terminate on it. Which statutory definition anchors the Taxon (5 U.S.C. 105, or the broader 'agency' of 5 U.S.C. 551(1), or 44 U.S.C. 3502) is also an owner choice; only the title 5 definitions were retrieved.",
+      "open_question": "The chart's ampersand label 'Departments & Agencies' may or may not be intended to include government corporations, quasi-official agencies (the Manual publishes 5) and the Executive Office of the President. Nothing in the chart text resolves the intended extension."
+    },
+    {
+      "occurrence_id": "chart-07:line-760:node-COURTS",
+      "source_local_id": "COURTS",
+      "source_label": "Federal Courts",
+      "parent_subgraph": "",
+      "proposed_disposition": "split",
+      "proposed_entity_type": "Taxon",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:lower-federal-court",
+      "proposed_canonical_name": "Lower Courts (judicial-branch grouping as published in the United States Government Manual)",
+      "proposed_aliases": [
+        "Federal Courts",
+        "Lower Courts",
+        "inferior Courts"
+      ],
+      "rationale": "Another aggregate. Because this chart draws the Supreme Court as a separate node, this box denotes the non-Supreme federal courts, which is the grouping the Government Manual publishes as 'Lower Courts' with six named subentities. It must split into those courts as individual Organizations, which chart 04 draws. The split is not cosmetic: the six members do not share one constitutional basis - the Manual itself states that Territorial Courts rest on Article IV, section 3, clause 2, not Article III - so any claim made against the aggregate would be false for part of it. A Taxon is proposed as the classification handle; it cannot be the object of an authority predicate.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[8] (EntityType='Parent', Category='Judicial Branch', AgencyName='Lower Courts') and its six Childrens/SubEntityLevelOne elements",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual publishes a judicial-branch grouping 'Lower Courts' containing exactly: United States Courts of Appeals; United States Court of Appeals for the Federal Circuit; United States District Courts; Territorial Courts; United States Court of International Trade; Judicial Panel on Multidistrict Litigation. It also records each one's statutory basis, e.g. the courts of appeals 'created by act of March 3, 1891 (28 U.S.C. ch. 3)' and empowered to review district-court decisions under '18 U.S.C. 3731; 28 U.S.C. 1291, 1292'; the Federal Circuit 'established under Article III... pursuant to the Federal Courts Improvement Act of 1982 (28 U.S.C. 41, 44, 48)'; Territorial Courts established 'Pursuant to its authority to govern the Territories (Art. IV, sec. 3, clause 2, of the Constitution)'; the Judicial Panel 'created by act of April 29, 1968 (28 U.S.C. 1407)'. Establishes that the aggregate spans distinct constitutional bases. It does not establish that 'Lower Courts' is an institution with a head - it is the Manual's editorial grouping."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish...The Judges...shall hold their Offices during good Behaviour'. Establishes that there is exactly one constitutionally named court and that all other federal courts exist only as Congress creates them."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Whether to mint a Taxon for the Manual's editorial 'Lower Courts' grouping at all, versus classifying each court directly under Article III / Article I / Article IV taxa, is an owner decision. The aggregate also silently mixes Article III courts with an Article IV territorial court, which the owner may want separated into different taxa.",
+      "open_question": "Does the chart's 'Federal Courts' include the Article I courts and tribunals the Manual files under 'Special Courts' (Entity[9], not examined in detail here), and does it include state courts whose judgments the Supreme Court can also review? Neither is answerable from the chart."
+    },
+    {
+      "occurrence_id": "chart-07:line-761:node-SCOTUS",
+      "source_local_id": "SCOTUS",
+      "source_label": "Supreme Court",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
+      "proposed_canonical_name": "Supreme Court of the United States",
+      "proposed_aliases": [
+        "Supreme Court",
+        "The Supreme Court of the United States",
+        "SCOTUS",
+        "one supreme Court"
+      ],
+      "rationale": "A single, constitutionally named, unambiguously identified court, published by the Government Manual as its own top-level judicial-branch entity with its establishing statute recorded. Maps as drawn. Recorded finding: it has no record in the Federal Register agency registry, so the Manual is the only retrieved registry-grade authority for it. No Justice is asserted: the Manual's member table carries the printed note 'The above list of Justices was updated 7-2022'.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[7] (EntityType='Parent', Category='Judicial Branch', AgencyName='The Supreme Court of the United States') -> MissionStatement and ProgramAndActivities",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual publishes this court as a top-level judicial-branch entity; quotes Article III section 1 as its MissionStatement; and states it 'was created on the basis of this constitutional provision and by authority of the Judiciary Act of September 24, 1789 (1 Stat. 73)... The Supreme Court was organized on February 2, 1790', that it 'comprises the Chief Justice of the United States and such number of Associate Justices as may be fixed by Congress (28 U.S.C. 1)' with Associate Justices currently fixed at eight and six needed for a quorum, and that 'The President nominates the Justices with the advice and consent of the Senate.' Establishes existence, establishing instrument and date, composition rule, and selection method. Does not establish who currently sits."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish...The Judges...shall hold their Offices during good Behaviour'. Establishes that there is exactly one constitutionally named court and that all other federal courts exist only as Congress creates them."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "exhaustive case-insensitive scan of name, short_name and slug across all 473 array elements for 'supreme' -> 0 matches",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Federal Register agency registry contains no record for the Supreme Court. A coverage fact about the registry only."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "The Manual records nine judicial Seats (Chief Justice plus eight Associate Justices) by reference to 28 U.S.C. 1. Whether the spine mints nine individually identified Seats or one collegial Seat with cardinality nine is a SPEC section 3.3 decision belonging to chart 04, not to this chart."
+    },
+    {
+      "occurrence_id": "chart-07:line-778:node-LAW",
+      "source_local_id": "LAW",
+      "source_label": "Federal Law",
+      "parent_subgraph": "",
+      "proposed_disposition": "process_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": null,
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "An enacted legal instrument is not an institution, and SPEC section 3.2 defines no instrument entity type, so there is nothing for this node to become. The box is also an undifferentiated aggregate of all federal law rather than any particular instrument, which is why the edges into and out of it cannot be bound to a dated enactment. Repository ADR-0010 ('Proceedings are first-class and cross-institutional', status Proposed) states that enactment 'produces a distinct instrument, not a mutated bill' and that the law 'is a separate instrument with its own identity', so the gap is recognised in the repository but not yet a spec type. Dispositioned process_only: the node's entire content is a stage in the Article I, section 7 process.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 7, Clauses 1-3 (retrieved complete, without ellipses)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim cl. 1: 'All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.' Verbatim cl. 2: 'Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States; If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated... If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law... If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.' Establishes the origination rule, the presentment precondition (passage by BOTH chambers), the return-to-originating-House rule, the sequential two-House reconsideration, the ten-day no-signature path, and the adjournment (pocket-veto) exception. Does not establish the base against which 'two thirds' is computed."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The owner must decide whether to add an instrument entity type (as ADR-0010 implies) or to keep enacted law outside the spine entirely. Three edges in this chart (signs, override, interpreted by) and one unlabelled edge depend on that decision.",
+      "open_question": "ADR-0010 also warns, quoting SPEC line 446, that 'Passing a bill is not permission to automatically reorganize the government graph'. If an instrument type is added, the owner must state the barrier between an enacted instrument and any institutional change derived from it."
+    },
+    {
+      "occurrence_id": "chart-07:line-779:node-CONGRESS_OVERRIDE",
+      "source_local_id": "CONGRESS_OVERRIDE",
+      "source_label": "Congressional Override",
+      "parent_subgraph": "",
+      "proposed_disposition": "process_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": null,
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "There is no body called a 'Congressional Override'. Article I, section 7, clause 2 describes a sequence of actions by existing institutions: the returned bill is reconsidered by the House in which it originated, and only if two thirds of that House agree is it sent to the other House for its own reconsideration. The node is a process stage drawn as if it were an actor. Dispositioned process_only so it is preserved as a stage label and can never acquire seats, components or authority.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 7, Clauses 1-3 (retrieved complete, without ellipses)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim cl. 1: 'All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.' Verbatim cl. 2: 'Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States; If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated... If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law... If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.' Establishes the origination rule, the presentment precondition (passage by BOTH chambers), the return-to-originating-House rule, the sequential two-House reconsideration, the ten-day no-signature path, and the adjournment (pocket-veto) exception. Does not establish the base against which 'two thirds' is computed."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Does the owner want a controlled vocabulary of named legislative process stages (as ADR-0010's derived-stage model would need), and if so should this node become a stage term rather than being dropped?"
+    },
+    {
+      "occurrence_id": "chart-07:line-806:node-NOMINEES",
+      "source_local_id": "NOMINEES",
+      "source_label": "Judges & Senior Officials",
+      "parent_subgraph": "",
+      "proposed_disposition": "split",
+      "proposed_entity_type": "Taxon",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:presidential-appointment-with-senate-confirmation",
+      "proposed_canonical_name": "Presidential Appointment with Senate Confirmation",
+      "proposed_aliases": [
+        "PAS",
+        "Senate-confirmed presidential appointment",
+        "Judges & Senior Officials"
+      ],
+      "rationale": "This box conflates at least three populations that the retrieved authorities keep separate, so it must split. (1) Article III judgeships: appointed under Article II, section 2, clause 2, and entirely absent from OPM PLUM, whose Agency column contains no court. (2) Executive positions coded PAS, which OPM defines as 'Presidential Appointment with Senate Confirmation' - 1,684 rows in the retrieved snapshot. (3) Positions coded PA, which OPM defines as 'Presidential Appointment (without Senate Confirmation)' - 539 rows - for which the Senate consent step does not exist at all. Article II, section 2, clause 2 adds a fourth case: Congress may vest inferior-officer appointments 'in the President alone', so neither nomination to the Senate nor consent is universal. The Taxon proposed here is the PAS class, which is the only one of the three that the chart's nominate-then-confirm path actually describes. The box is NOT itself an entity: the range of NOMINATES_FOR, CONSENTS_FOR and APPOINTS_TO is a Seat, and the real Seats are drawn in charts 02, 03, 04 and 05, not here.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers...the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone'. Establishes nomination, Senate consent and appointment as three distinct steps, and establishes that Congress may place inferior-officer appointments outside that sequence. Does not enumerate which present-day offices are in which class."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.opm.gov/about-us/open-government/plum-reporting/data-information/",
+          "locator": "'Appointment Type' code table and data-currency statement",
+          "observed_on": "2026-10-05",
+          "establishes": "OPM's own expansions of the appointment-type codes, verbatim: PAS = 'Presidential Appointment with Senate Confirmation'; PA = 'Presidential Appointment (without Senate Confirmation)'; also CA, CG, DA, EA, NA, SC, TA. And the currency statement: 'The U.S. Office of Personnel Management is publishing data reported by agencies as of June 15, 2026.' Does NOT define the codes SG, SA, EO or CC that also appear in the CSV, and does not certify any individual record."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "columns 'Appointment Type', 'Position Status', 'Agency' tallied over all 18,051 data rows of the retrieved snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "That the snapshot contains 1,684 rows coded PAS and 539 coded PA, and that Position Status takes the values Filled (6,942), Vacant (2,838) and Historical (8,271). Also that the 'Agency' column contains no judicial-branch court: PLUM covers executive-branch and other 5 U.S.C. 3330f entities only, so it cannot evidence Article III judgeships. It establishes that these positions were REPORTED by agencies as of the stated 2026-06-15 as-of date; it does not establish current occupancy or current vacancy."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Minting a Taxon from an OPM reporting code is an interpretation: PLUM's PAS code is an administrative classification of executive-branch positions, not a legal definition, and OPM's own limitation statement makes each agency responsible for accuracy and completeness. The owner must decide whether the Taxon is anchored to the OPM code or to Article II, section 2, clause 2, and must confirm that Article III judgeships are classified separately since PLUM cannot evidence them.",
+      "open_question": "The chart label says 'Judges & Senior Officials' but gives no criterion for 'senior'. PLUM's PAS set is not a seniority set, and nothing retrieved maps the chart label onto a defined population."
+    },
+    {
+      "occurrence_id": "chart-07:line-819:node-IMPEACH",
+      "source_local_id": "IMPEACH",
+      "source_label": "Impeachment",
+      "parent_subgraph": "",
+      "proposed_disposition": "process_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": null,
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "Impeachment is a proceeding, not an institution: the Constitution gives the House 'the sole Power of Impeachment' and the Senate 'the sole Power to try all Impeachments'. A particular impeachment is the kind of thing SPEC section 3.2 records as an InstitutionalAction, and ADR-0010 (status Proposed) would record it as a Proceeding with proceeding_kind='impeachment' - which that ADR explicitly places in P1, not P0. The generic box is not an instance of either, so no entity is proposed.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 2, Clause 5",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The House of Representatives shall chuse their Speaker and other Officers; and shall have the sole Power of Impeachment.' Establishes the House's exclusive impeachment power. Establishes no procedure and no entity."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 3, Clauses 6 and 7",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The Senate shall have the sole Power to try all Impeachments...no Person shall be convicted without the Concurrence of two thirds of the Members present. Judgment in Cases of Impeachment shall not extend further than to removal from Office, and disqualification to hold and enjoy any Office of honor, Trust or Profit under the United States'. Establishes the Senate trial role, the two-thirds-of-members-present conviction threshold, and the strict ceiling on the judgment."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 4",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The President, Vice President and all civil Officers of the United States, shall be removed from Office on Impeachment for, and Conviction of, Treason, Bribery, or other high Crimes and Misdemeanors.' Establishes the class of impeachable officers and the grounds."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "P0 has no proceeding kind for impeachment (ADR-0010 defers it to P1) and SPEC section 8 models only appointment processes, so there is currently nowhere in the spine for this node to land. The owner must decide whether that is acceptable or whether the ledger row stays open.",
+      "open_question": "Whether impeachment of a federal judge, a cabinet officer and the President are one proceeding kind or several with different action vocabularies is unresolved; nothing retrieved addresses it."
+    },
+    {
+      "occurrence_id": "chart-07:line-821:node-OFFICERS",
+      "source_local_id": "OFFICERS",
+      "source_label": "Federal Officers",
+      "parent_subgraph": "",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Taxon",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:impeachable-civil-officer",
+      "proposed_canonical_name": "The President, Vice President and all civil Officers of the United States (U.S. Const. art. II, sec. 4)",
+      "proposed_aliases": [
+        "Federal Officers",
+        "civil Officers of the United States",
+        "impeachable officers"
+      ],
+      "rationale": "'Federal Officers' is both broader and vaguer than the class the Constitution actually attaches to impeachment. The label is corrected to the constitutional class, typed as a Taxon because it is a classification concept and not an institution. Two corrections ride along and matter for the incoming edge: the class is closed by Article II, section 4, and the consequence of conviction is limited by Article I, section 3, clause 7 to removal from office and disqualification - it is not a criminal conviction and carries no criminal penalty.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 4",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The President, Vice President and all civil Officers of the United States, shall be removed from Office on Impeachment for, and Conviction of, Treason, Bribery, or other high Crimes and Misdemeanors.' Establishes the named class. It does NOT define 'civil Officers', and nothing retrieved here resolves the long-contested question of who falls inside that term."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 3, Clause 7",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'Judgment in Cases of Impeachment shall not extend further than to removal from Office, and disqualification to hold and enjoy any Office of honor, Trust or Profit under the United States'. Establishes the ceiling on the consequence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The extension of 'civil Officers of the United States' is genuinely contested - most notably whether Members of Congress are included - and no source resolving it was retrieved. Publishing a Taxon whose membership criterion is unsettled needs an explicit owner decision about what the Taxon does and does not cover.",
+      "open_question": "Does the Taxon include Members of Congress, military officers, and officers of the legislative and judicial branches? Resolving it needs Senate precedent and the Constitution Annotated discussion of Article II, section 4, neither of which was retrieved in this run."
+    }
+  ],
+  "relations": [
+    {
+      "occurrence_id": "chart-07:line-767:edge",
+      "source_local_id": "PEOPLE",
+      "target_local_id": "HOUSE",
+      "arrow_syntax": "-->",
+      "source_edge_label": "elect",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "An election is a recurring process, not a structural relation, and the registry has no electoral predicate. The subject is also not a spine entity (see the PEOPLE node row). The constitutional content is real - Representatives are 'chosen every second Year by the People of the several States' - but it cannot be expressed as an edge between two canonical entities. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 2, Clause 1",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The House of Representatives shall be composed of Members chosen every second Year by the People of the several States'. Establishes popular choice, a two-year cycle, and that the choosing electorate is state-by-state rather than national."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[0]/Childrens/SubEntityLevelOne (AgencyName='The House of Representatives') -> ProgramAndActivities",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual states the House 'comprises 435 Representatives', that 'The number representing each State is determined by population, but every State is entitled to at least one Representative', that 'Members are elected by the people for 2-year terms', and that 'A Resident Commissioner from Puerto Rico (elected for a 4-year term) and Delegates from American Samoa, the District of Columbia, Guam, the Northern Mariana Islands, and the Virgin Islands complete the composition'. Establishes that the chamber's membership includes elected members who are not Representatives chosen under Article I, section 2, clause 1, so a single undifferentiated 'elect' edge understates the composition."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Should the spine model congressional elections at all in P0? SPEC section 1 defers electoral processes, and Delegates and the Resident Commissioner would need separate seat definitions before any election edge could be drawn correctly."
+    },
+    {
+      "occurrence_id": "chart-07:line-768:edge",
+      "source_local_id": "PEOPLE",
+      "target_local_id": "SENATE",
+      "arrow_syntax": "-->",
+      "source_edge_label": "elect",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Same structural problem as the House election edge, plus a temporal one the chart hides: popular election of Senators is not original to the Constitution. Article I, section 3, clause 1 as printed has Senators 'chosen by the Legislature thereof'; the Seventeenth Amendment replaced that with election 'by the people thereof'. Drawn as a timeless edge the occurrence is wrong for the period before ratification, so even if an electoral predicate existed the assertion would need an interval. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 3, Clause 1 (as originally printed)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The Senate of the United States shall be composed of two Senators from each State, chosen by the Legislature thereof, for six Years'. Establishes the original state-legislature selection method."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Amendment XVII, first paragraph",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The Senate of the United States shall be composed of two Senators from each State, elected by the people thereof, for six Years'. Establishes the superseding popular-election method. The retrieved transcript does not itself carry the ratification date."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[0]/Childrens/SubEntityLevelOne (AgencyName='The Senate') -> ProgramAndActivities",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual states: 'Senators were originally chosen by the State legislatures. The 17th amendment, which became part of the Constitution in 1913, made their election a function of the people.' Supplies the 1913 date that the constitutional transcript does not."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A time-qualified claim. If the owner ever admits an electoral relation, this one must carry an interval beginning at the Seventeenth Amendment, and the pre-1913 arrangement is a separate historical assertion. Publishing it undated would be a factual error.",
+      "open_question": "The exact ratification date of the Seventeenth Amendment was not retrieved from a primary source; the Government Manual's '1913' is a secondary statement inside an official publication, not the certification itself."
+    },
+    {
+      "occurrence_id": "chart-07:line-769:edge",
+      "source_local_id": "PEOPLE",
+      "target_local_id": "POTUS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "elect through electoral system",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "The edge is wrong as drawn and the chart's own hedge 'through electoral system' does not repair it. The People do not elect the President: 'Each State shall appoint, in such Manner as the Legislature thereof may direct, a Number of Electors', and it is the electors who vote. The manner of appointing electors is set by each state legislature, so popular voting for electors is a state-law practice rather than a federal constitutional mechanism that this arrow could assert. Dispositioned process_only rather than corrected because no registry predicate can carry even the corrected claim, and the correct model is a multi-stage electoral process with state actors the chart does not contain. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 1, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'Each State shall appoint, in such Manner as the Legislature thereof may direct, a Number of Electors, equal to the whole Number of Senators and Representatives'. Establishes state appointment of electors and the size formula. It does NOT establish popular election of the President, and the retrieved transcript excerpt does not cover the electors' balloting and counting, which Amendment XII governs."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[13] (AgencyName='The President') -> ProgramAndActivities, 'CONSTITUTIONAL AND STATUTORY AUTHORITIES'",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual records 3 U.S.C. as containing a chapter titled 'Presidential Elections and Vacancies'. Establishes that a statutory layer governs the electoral process; its contents were not retrieved."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The chart asserts a popular-election relation that the retrieved constitutional text contradicts. A reviewer must confirm that this occurrence is not published as a direct-election edge, since doing so would misstate the mechanism in the most frequently misread part of the chart.",
+      "open_question": "Amendment XII and 3 U.S.C. chapter 1 (including the Electoral Count Act as amended) were not retrieved, so the balloting, transmission and counting steps are unsourced here. Retrieving them would be needed before any electoral process model is built."
+    },
+    {
+      "occurrence_id": "chart-07:line-775:edge",
+      "source_local_id": "HOUSE",
+      "target_local_id": "SENATE",
+      "arrow_syntax": "-->",
+      "source_edge_label": "passes bill",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Legislating is a proceeding, not a structural relation between the chambers, and the registry has no legislative predicate. Two substantive corrections for the owner: the drawn House-then-Senate order is only one of the two possible orders - Article I, section 7, clause 1 requires House origination only for 'Bills for raising Revenue' - and what the clause requires is that the same bill 'shall have passed the House of Representatives and the Senate', i.e. bicameral agreement on an identical measure, which a one-way arrow cannot express. ADR-0010 (status Proposed) is explicit that a bill 'is not contained by either chamber' and that institutions touch a proceeding only through dated actions. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 7, Clauses 1-3 (retrieved complete, without ellipses)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim cl. 1: 'All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.' Verbatim cl. 2: 'Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States; If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated... If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law... If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.' Establishes the origination rule, the presentment precondition (passage by BOTH chambers), the return-to-originating-House rule, the sequential two-House reconsideration, the ten-day no-signature path, and the adjournment (pocket-veto) exception. Does not establish the base against which 'two thirds' is computed."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The arrow encodes a directional claim about legislative sequence that is true only for revenue bills. A reviewer should confirm it is not published as a general ordering, and should note that ADR-0010's bill proceeding kind is P1 work, so there is no P0 home for this content.",
+      "open_question": "Nothing retrieved covers the mechanisms by which the chambers reach an identical text (amendments between the Houses, conference). Those are chamber-rule and precedent matters that would need the House and Senate manuals."
+    },
+    {
+      "occurrence_id": "chart-07:line-776:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "POTUS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "passes bill",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Wrong actor as drawn. Presentment is not a Senate-to-President hand-off: a bill is presented only after it 'shall have passed the House of Representatives and the Senate', so the precondition is bicameral and the arrow attributes it to one chamber. Article I, section 7, clause 3 further extends presentment to 'Every Order, Resolution, or Vote to which the Concurrence of the Senate and House of Representatives may be necessary (except on a question of Adjournment)', which the chart omits entirely. Process content with no registry predicate. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 7, Clauses 1-3 (retrieved complete, without ellipses)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim cl. 1: 'All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.' Verbatim cl. 2: 'Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States; If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated... If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law... If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.' Establishes the origination rule, the presentment precondition (passage by BOTH chambers), the return-to-originating-House rule, the sequential two-House reconsideration, the ten-day no-signature path, and the adjournment (pocket-veto) exception. Does not establish the base against which 'two thirds' is computed."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The occurrence misattributes presentment to the Senate. A reviewer must confirm it is not published as a Senate-to-President relation, since that would make the Senate the presenting authority.",
+      "open_question": "Who physically presents an enrolled bill, and the role of the enrolling clerks and the Archivist, is not addressed by anything retrieved."
+    },
+    {
+      "occurrence_id": "chart-07:line-778:edge",
+      "source_local_id": "POTUS",
+      "target_local_id": "LAW",
+      "arrow_syntax": "-->",
+      "source_edge_label": "signs",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Signing is a dated action on a proceeding, not a durable relation between the office and a body of law. The chart also presents signature as the only route to enactment, which Article I, section 7, clause 2 contradicts in two places: a bill not returned within ten days (Sundays excepted) 'shall be a Law, in like Manner as if he had signed it', and in the adjournment case 'it shall not be a Law'. So the chart omits both the no-signature enactment path and the pocket veto. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 7, Clauses 1-3 (retrieved complete, without ellipses)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim cl. 1: 'All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.' Verbatim cl. 2: 'Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States; If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated... If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law... If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.' Establishes the origination rule, the presentment precondition (passage by BOTH chambers), the return-to-originating-House rule, the sequential two-House reconsideration, the ten-day no-signature path, and the adjournment (pocket-veto) exception. Does not establish the base against which 'two thirds' is computed."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The chart's enactment model is incomplete in a way that changes outcomes: without the ten-day path, a bill the President neither signs nor returns has no route to law in the chart, which is wrong.",
+      "open_question": "SPEC section 3.2 has no instrument entity, so there is no object for a signing action to terminate on; this edge cannot be resolved until the LAW node question is decided."
+    },
+    {
+      "occurrence_id": "chart-07:line-779:edge",
+      "source_local_id": "POTUS",
+      "target_local_id": "CONGRESS_OVERRIDE",
+      "arrow_syntax": "-->",
+      "source_edge_label": "vetoes",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Wrong target and a missing branch. A veto does not flow to an override body: the President 'shall return it, with his Objections to that House in which it shall have originated, who shall enter the Objections at large on their Journal, and proceed to reconsider it'. The target is therefore the originating chamber, and reconsideration is a possible next action rather than an automatic consequence. The chart also omits the case where 'the Congress by their Adjournment prevent its Return', in which the bill simply does not become law and no override step exists at all. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 7, Clauses 1-3 (retrieved complete, without ellipses)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim cl. 1: 'All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.' Verbatim cl. 2: 'Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States; If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated... If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law... If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.' Establishes the origination rule, the presentment precondition (passage by BOTH chambers), the return-to-originating-House rule, the sequential two-House reconsideration, the ten-day no-signature path, and the adjournment (pocket-veto) exception. Does not establish the base against which 'two thirds' is computed."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The occurrence routes a veto to an invented body and implies an unconditional override path. Both would mislead if published.",
+      "open_question": "Whether the spine wants to model the pocket veto as a distinct outcome, and how to identify 'the originating House' for a given bill, both depend on the unbuilt bill proceeding kind."
+    },
+    {
+      "occurrence_id": "chart-07:line-781:edge",
+      "source_local_id": "CONGRESS_OVERRIDE",
+      "target_local_id": "LAW",
+      "arrow_syntax": "-->",
+      "source_edge_label": "2/3 House + Senate",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "The edge label compresses a two-step sequence into a simultaneous condition. Article I, section 7, clause 2 requires that two thirds of the ORIGINATING House agree first, after which the bill 'shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered', and only if that House also approves by two thirds does it become law - with the yeas and nays entered on each Journal. The order is determinate and the chart's 'House + Senate' phrasing reverses it whenever the bill originated in the Senate. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 7, Clauses 1-3 (retrieved complete, without ellipses)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim cl. 1: 'All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.' Verbatim cl. 2: 'Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States; If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated... If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law... If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.' Establishes the origination rule, the presentment precondition (passage by BOTH chambers), the return-to-originating-House rule, the sequential two-House reconsideration, the ten-day no-signature path, and the adjournment (pocket-veto) exception. Does not establish the base against which 'two thirds' is computed."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The condition as labelled is not the constitutional condition. A reviewer should also note the unresolved base question below before any threshold is encoded in a rule.",
+      "open_question": "Article I, section 7, clause 2 says 'two thirds of that House' without naming a base, unlike Article I, section 3, clause 6 which says 'two thirds of the Members present'. The judicial construction of the veto-override base was NOT retrieved in this run, so the exact threshold is unsourced and must not be encoded from memory."
+    },
+    {
+      "occurrence_id": "chart-07:line-787:edge",
+      "source_local_id": "LAW",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Unlabelled, and both ends are wrong for a structural assertion. A statute is not an actor, so it cannot stand as the subject of an authority relation; and the target is the aggregate Taxon, which no authority predicate may terminate on. The real content - that enacted law is carried out by executive organs - is placed by the Constitution on the President personally ('he shall take Care that the Laws be faithfully executed'), not emitted by the law itself. There is no implementation or execution predicate in the registry. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 3",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall take Care that the Laws be faithfully executed, and shall Commission all the Officers of the United States.' Places the care-of-execution duty and the commissioning function on the President personally. Does not establish the extent of presidential direction or removal authority over any particular agency."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 7, Clauses 1-3 (retrieved complete, without ellipses)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim cl. 1: 'All Bills for raising Revenue shall originate in the House of Representatives; but the Senate may propose or concur with Amendments as on other Bills.' Verbatim cl. 2: 'Every Bill which shall have passed the House of Representatives and the Senate, shall, before it become a Law, be presented to the President of the United States; If he approve he shall sign it, but if not he shall return it, with his Objections to that House in which it shall have originated... If after such Reconsideration two thirds of that House shall agree to pass the Bill, it shall be sent, together with the Objections, to the other House, by which it shall likewise be reconsidered, and if approved by two thirds of that House, it shall become a Law... If any Bill shall not be returned by the President within ten Days (Sundays excepted) after it shall have been presented to him, the Same shall be a Law, in like Manner as if he had signed it, unless the Congress by their Adjournment prevent its Return, in which Case it shall not be a Law.' Establishes the origination rule, the presentment precondition (passage by BOTH chambers), the return-to-originating-House rule, the sequential two-House reconsideration, the ten-day no-signature path, and the adjournment (pocket-veto) exception. Does not establish the base against which 'two thirds' is computed."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "An unlabelled arrow between two non-entities. It must not be published, and the owner should decide whether law-execution is in scope for the spine at all.",
+      "open_question": "Most execution authority is actually conferred agency-by-agency by the organic statute. None of those were retrieved, so no specific execution claim can be made here."
+    },
+    {
+      "occurrence_id": "chart-07:line-788:edge",
+      "source_local_id": "POTUS",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-->",
+      "source_edge_label": "executive authority",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "This is the most consequential edge in the chart and it cannot be resolved from what was retrieved. Three independent obstacles. (1) No predicate fits: GOVERNS, REGULATES, FUNDS and OWNS all have domain Organization, but the subject here is a Seat; LEADS is Seat to Organization but the President does not supply the leadership role of each department, their own heads do. (2) The object is an aggregate Taxon covering at least 74 published organizations, and SPEC section 4 forbids deriving authority over a member from a relation to the class. (3) The extent of presidential authority over agencies, especially over independent agencies and commissions with statutory removal protections, is legally contested. Nothing retrieved in this run establishes the scope, and asserting an unqualified 'executive authority' edge would publish the contested reading as a fact.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 3",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall take Care that the Laws be faithfully executed, and shall Commission all the Officers of the United States.' Places the care-of-execution duty and the commissioning function on the President personally. Does not establish the extent of presidential direction or removal authority over any particular agency."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[13] (AgencyName='The President') -> ProgramAndActivities, heading ESTABLISHMENT",
+          "observed_on": "2026-10-05",
+          "establishes": "That the official Manual states: 'The U.S. Constitution vests the President with the executive power of the Federal Government', citing Article II section 1, and separately that 'The President serves as the administrative he[ad]...'. Establishes the Manual's own characterisation of the vesting. It does NOT establish the extent of direction or removal authority over any particular agency, and an official handbook's summary is not an adjudication of a contested constitutional question."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[*]/Category = 'Executive Branch: Independent Agencies and Government Corporations' (59 entities)",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual files 59 bodies in a category whose name distinguishes them as independent, which is why a single undifferentiated authority edge from the President to the whole aggregate cannot be correct. It does not establish what any of those bodies' independence legally consists of."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Contested constitutional scope plus a missing predicate plus an aggregate object. This is the row most likely to be misused if it is published, because the chart presents it as a plain solid arrow.",
+      "open_question": "What would settle it: a predicate-registration decision by the owner for constitutional vesting versus directive authority; the organic statute and removal provision for each agency the claim would cover; and the current state of the removal-power case law. None were retrieved, and no removal-protection or litigation claim is asserted here."
+    },
+    {
+      "occurrence_id": "chart-07:line-794:edge",
+      "source_local_id": "EXEC",
+      "target_local_id": "COURTS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "cases / enforcement actions",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Litigation is a proceeding, not a structural relation, and the label bundles two different things (civil and criminal cases on one hand, administrative enforcement on the other). Both ends are aggregates. The constitutional frame is that federal judicial power runs to 'Cases, in Law and Equity', which is case-bound by construction. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 2, Clauses 1-2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power shall extend to all Cases, in Law and Equity, arising under this Constitution, the Laws of the United States, and Treaties...In all Cases affecting Ambassadors...the supreme Court shall have original Jurisdiction. In all the other Cases...the supreme Court shall have appellate Jurisdiction'. Establishes that federal judicial power is exercised over CASES, and that the Supreme Court's ordinary posture is appellate. Does not establish any free-standing power to review a statute or an executive act outside a case."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Aggregate-to-aggregate process arrow with a bundled label. It must not be published as a relation, and the owner should decide whether litigation is in scope for P0 at all.",
+      "open_question": "Who may litigate on behalf of the United States is centralised by statute in the Department of Justice, with exceptions. The relevant provisions of title 28 were NOT retrieved in this run, so no claim is made about which executive organ brings cases."
+    },
+    {
+      "occurrence_id": "chart-07:line-795:edge",
+      "source_local_id": "LAW",
+      "target_local_id": "COURTS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "interpreted by",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Statutory interpretation happens inside a case, not as a standing relation between a body of law and a set of courts: the judicial power 'shall extend to all Cases, in Law and Equity, arising under this Constitution, the Laws of the United States, and Treaties'. The subject is not an entity and the object is an aggregate. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 2, Clauses 1-2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power shall extend to all Cases, in Law and Equity, arising under this Constitution, the Laws of the United States, and Treaties...In all Cases affecting Ambassadors...the supreme Court shall have original Jurisdiction. In all the other Cases...the supreme Court shall have appellate Jurisdiction'. Establishes that federal judicial power is exercised over CASES, and that the Supreme Court's ordinary posture is appellate. Does not establish any free-standing power to review a statute or an executive act outside a case."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Resolution depends on the LAW node decision; if no instrument entity is added, this row has no possible subject."
+    },
+    {
+      "occurrence_id": "chart-07:line-797:edge",
+      "source_local_id": "COURTS",
+      "target_local_id": "SCOTUS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
+          "predicate": "REVIEWS_DECISIONS_OF",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-courts-of-appeals",
+          "qualifiers": {
+            "scope": "Cases in the courts of appeals, reviewable 'by writ of certiorari granted upon the petition of any party to any civil or criminal case, before or after rendition of judgment or decree' or 'By certification at any time by a court of appeals of any question of law in any civil or criminal case as to which instructions are desired' (28 U.S.C. 1254)",
+            "capacity": "appellate review authority, discretionary as to certiorari",
+            "condition": "exercised only within a case already in a court of appeals; certiorari is discretionary, so this is a review capability and not an automatic appeal",
+            "authority_ref": "28 U.S.C. 1254; U.S. Const. art. III, sec. 2, cl. 2"
+          },
+          "temporal_note": "28 U.S.C. 1254 as published in the 2023 edition of the U.S. Code on govinfo, observed 2026-10-05. No start or end interval is established by the retrieved text.",
+          "direction_note": "REVERSED relative to the drawn arrow. The arrow runs COURTS to SCOTUS, which is the flow of cases upward; the predicate's subject is the REVIEWING court, so the assertion runs from the Supreme Court down to the reviewed court."
+        }
+      ],
+      "rationale": "The arrow's direction is wrong for the predicate: REVIEWS_DECISIONS_OF takes the reviewing organization as subject, so a case-flow arrow must be inverted before it becomes an assertion. The target also has to be narrowed: the retrieved statute scopes Supreme Court review to cases 'in the courts of appeals', not to the whole federal judiciary, and it supplies the two specific routes (certiorari on a party's petition, or certification by a court of appeals). Dispositioned corrected because a real, scoped assertion survives once direction and scope are fixed.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title28/html/USCODE-2023-title28-partIV-chap81-sec1254.htm",
+          "locator": "28 U.S.C. 1254, heading 'Courts of appeals; certiorari; certified questions'",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'Cases in the courts of appeals may be reviewed by the Supreme Court by the following methods: (1) By writ of certiorari granted upon the petition of any party to any civil or criminal case, before or after rendition of judgment or decree; (2) By certification at any time by a court of appeals of any question of law in any civil or criminal case as to which instructions are desired, and upon such certification the Supreme Court may give binding instructions or require the entire record to be sent up for decision of the entire matter in controversy.' Establishes the two routes and that the reviewable universe for this section is cases in the courts of appeals. It establishes NOTHING about review of district courts directly, of state courts, or of three-judge courts."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 2, Clauses 1-2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power shall extend to all Cases, in Law and Equity, arising under this Constitution, the Laws of the United States, and Treaties...In all Cases affecting Ambassadors...the supreme Court shall have original Jurisdiction. In all the other Cases...the supreme Court shall have appellate Jurisdiction'. Establishes that federal judicial power is exercised over CASES, and that the Supreme Court's ordinary posture is appellate. Does not establish any free-standing power to review a statute or an executive act outside a case."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[8]/Childrens/SubEntityLevelOne (AgencyName='United States Courts of Appeals') -> ProgramAndActivities",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual publishes the courts of appeals as 'intermediate appellate courts created by act of March 3, 1891 (28 U.S.C. ch. 3), to relieve the Supreme Court of considering all appeals in cases originally decided by the Federal trial courts', empowered to review district-court decisions under 18 U.S.C. 3731 and 28 U.S.C. 1291, 1292. Establishes the intermediate tier's existence and its own review scope."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two interpretive moves need confirmation: inverting the drawn direction, and naming the object 'United States Courts of Appeals' as a single Organization. The Manual publishes it as one subentity, but the courts of appeals are in fact several distinct courts, so the proposed object may itself be an aggregate that has to be decomposed before the assertion is published.",
+      "open_question": "28 U.S.C. 41 (which enumerates the judicial circuits), 1253 (three-judge courts) and 1257 (state courts) were not retrieved, so neither the correct decomposition of the object nor the Supreme Court's other review channels are sourced here. The Manual also separately publishes the Federal Circuit, which this assertion does not cover."
+    },
+    {
+      "occurrence_id": "chart-07:line-799:edge",
+      "source_local_id": "SCOTUS",
+      "target_local_id": "LAW",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "constitutional review",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "This is the chart's unrestricted background approval mechanism, and it must not become an edge. Three reasons. (1) The object is not an entity: a statute is not an Organization, and REVIEWS_DECISIONS_OF is Organization to Organization. (2) The power is case-bound - the judicial power extends to 'Cases, in Law and Equity, arising under this Constitution, the Laws of the United States' - so there is no standing review relation that holds outside a case. (3) The authority for judicial review of a statute is not an express clause of the retrieved constitutional text; it rests on case law that was NOT retrieved in this run, so even the existence of the power is not sourced here from a primary authority.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 2, Clauses 1-2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power shall extend to all Cases, in Law and Equity, arising under this Constitution, the Laws of the United States, and Treaties...In all Cases affecting Ambassadors...the supreme Court shall have original Jurisdiction. In all the other Cases...the supreme Court shall have appellate Jurisdiction'. Establishes that federal judicial power is exercised over CASES, and that the Supreme Court's ordinary posture is appellate. Does not establish any free-standing power to review a statute or an executive act outside a case."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish...The Judges...shall hold their Offices during good Behaviour'. Establishes that there is exactly one constitutionally named court and that all other federal courts exist only as Congress creates them."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A dotted arrow that reads as a permanent supervisory relation over all federal law. Publishing it in any form would assert a standing power the retrieved sources do not support.",
+      "open_question": "What would settle the power's basis: Marbury v. Madison and the Constitution Annotated discussion of Article III, section 2 - neither retrieved. Even with them, the object problem remains until the spine defines an instrument entity type."
+    },
+    {
+      "occurrence_id": "chart-07:line-800:edge",
+      "source_local_id": "SCOTUS",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "review of executive action",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Real content, unpublishable as drawn. The retrieved Administrative Procedure Act provision confirms that review of agency action is something a 'reviewing court' does within a case, deciding 'all relevant questions of law' and setting aside unlawful agency action - it is not a standing relation. Two further defects: the Supreme Court is generally not the court of first review (its own reviewable universe under 28 U.S.C. 1254 is cases already in the courts of appeals), and the object is an aggregate Taxon that no authority predicate may terminate on. Dispositioned process_only rather than corrected because no assertion can be instantiated without naming a specific court, a specific agency, and the specific review statute.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title5/html/USCODE-2023-title5-partI-chap7-sec706.htm",
+          "locator": "5 U.S.C. 706, heading 'Scope of review'",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim first sentence: 'To the extent necessary to decision and when presented, the reviewing court shall decide all relevant questions of law, interpret constitutional and statutory provisions, and determine the meaning or applicability of the terms of an agency action.' Establishes that APA review is exercised by a reviewing court, on questions presented, over agency action, and that the court may compel unlawfully withheld action or set aside action that is arbitrary, capricious, an abuse of discretion or otherwise not in accordance with law. It does NOT name which court, and it does not make the Supreme Court a general reviewer of the executive branch."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title28/html/USCODE-2023-title28-partIV-chap81-sec1254.htm",
+          "locator": "28 U.S.C. 1254",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Supreme Court's review channel in this section begins from 'Cases in the courts of appeals', which contradicts drawing the Supreme Court as the direct reviewer of executive action."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 2, Clauses 1-2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power shall extend to all Cases, in Law and Equity, arising under this Constitution, the Laws of the United States, and Treaties...In all Cases affecting Ambassadors...the supreme Court shall have original Jurisdiction. In all the other Cases...the supreme Court shall have appellate Jurisdiction'. Establishes that federal judicial power is exercised over CASES, and that the Supreme Court's ordinary posture is appellate. Does not establish any free-standing power to review a statute or an executive act outside a case."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The chart implies a general Supreme-Court-over-executive review relation. A scoped REVIEWS_DECISIONS_OF assertion may well be correct for specific pairs, but each needs a named court, a named agency and the agency-specific review provision, none of which this chart supplies.",
+      "open_question": "No agency-specific judicial-review statute was retrieved, and 5 U.S.C. 702 and 704 (right of review, actions reviewable) were not retrieved either, so the preconditions for review are only partly sourced."
+    },
+    {
+      "occurrence_id": "chart-07:line-806:edge",
+      "source_local_id": "POTUS",
+      "target_local_id": "NOMINEES",
+      "arrow_syntax": "-->",
+      "source_edge_label": "nominates",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+          "predicate": "NOMINATES_FOR",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Offices whose appointment requires Senate consent: 'Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers of the United States, whose Appointments are not herein otherwise provided for, and which shall be established by Law' (U.S. Const. art. II, sec. 2, cl. 2). In the executive branch these are the positions OPM codes PAS, 'Presidential Appointment with Senate Confirmation' (1,684 rows in the PLUM snapshot with as-of date 2026-06-15). Object deliberately left null: the range of NOMINATES_FOR is a Seat, and the individual Seats are not enumerable from this chart.",
+            "capacity": "constitutional capability of the office, not a nomination event",
+            "condition": "none - the capability persists regardless of the outcome of any individual nomination (SPEC section 4)",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2"
+          },
+          "temporal_note": "A capability of the office under the current constitutional order; no interval is established and none should be inferred. It is not a dated observation.",
+          "direction_note": "Same direction as drawn: the nominating office is the subject."
+        }
+      ],
+      "rationale": "A real persistent capability, drawn against the wrong kind of object. NOMINATES_FOR takes a Seat as its range, so the aggregate box has to be replaced by the individual offices before the assertion can be published; the scope qualifier records which class those offices are. The label is also over-general: Article II, section 2, clause 2 lets Congress vest inferior-officer appointments 'in the President alone', and OPM separately codes 539 positions as PA, 'Presidential Appointment (without Senate Confirmation)', for which no nomination to the Senate occurs at all. So nomination is not a universal step for presidential appointments.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers...the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone'. Establishes nomination, Senate consent and appointment as three distinct steps, and establishes that Congress may place inferior-officer appointments outside that sequence. Does not enumerate which present-day offices are in which class."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.opm.gov/about-us/open-government/plum-reporting/data-information/",
+          "locator": "'Appointment Type' code table and data-currency statement",
+          "observed_on": "2026-10-05",
+          "establishes": "OPM's own expansions of the appointment-type codes, verbatim: PAS = 'Presidential Appointment with Senate Confirmation'; PA = 'Presidential Appointment (without Senate Confirmation)'; also CA, CG, DA, EA, NA, SC, TA. And the currency statement: 'The U.S. Office of Personnel Management is publishing data reported by agencies as of June 15, 2026.' Does NOT define the codes SG, SA, EO or CC that also appear in the CSV, and does not certify any individual record."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "columns 'Appointment Type', 'Position Status', 'Agency' tallied over all 18,051 data rows of the retrieved snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "That the snapshot contains 1,684 rows coded PAS and 539 coded PA, and that Position Status takes the values Filled (6,942), Vacant (2,838) and Historical (8,271). Also that the 'Agency' column contains no judicial-branch court: PLUM covers executive-branch and other 5 U.S.C. 3330f entities only, so it cannot evidence Article III judgeships. It establishes that these positions were REPORTED by agencies as of the stated 2026-06-15 as-of date; it does not establish current occupancy or current vacancy."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The object is deliberately null, which means the assertion is not yet instantiable. A reviewer must decide whether to hold the row until the Seats exist (from charts 02, 03, 04 and 05) or to accept a scope-qualified capability with no object.",
+      "open_question": "Which present-day offices are PAS is a statute-by-statute question. PLUM is a reported administrative snapshot, not a legal enumeration, and it omits Article III judgeships entirely."
+    },
+    {
+      "occurrence_id": "chart-07:line-807:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "NOMINEES",
+      "arrow_syntax": "-->",
+      "source_edge_label": "confirms / rejects",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
+          "predicate": "CONSENTS_FOR",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "The same class of offices as the nomination capability: those whose appointment is made 'by and with the Advice and Consent of the Senate' (U.S. Const. art. II, sec. 2, cl. 2), i.e. the positions OPM codes PAS, plus Article III judgeships which PLUM does not cover. Object null for the same reason as the nomination row.",
+            "capacity": "constitutional capability of the chamber, exercised collectively",
+            "condition": "none - SPEC section 4 states explicitly that the consent capability persists while an individual nomination is rejected; rejection must not delete the capability",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2"
+          },
+          "temporal_note": "A capability of the chamber under the current constitutional order; no interval established.",
+          "direction_note": "Same direction as drawn: the consenting chamber is the subject."
+        }
+      ],
+      "rationale": "One arrow carrying two different kinds of thing, which is exactly what split is for. 'Confirms' is a persistent capability and becomes the CONSENTS_FOR assertion above. 'Rejects' is not a relation at all: it is the outcome of a particular proceeding, which SPEC section 4 records as a NOMINATION_OUTCOME typed literal assertion on a NominationItem, scoped to that item, with its own evidence - not as an edge, and not as something that modifies the capability. Keeping them in one arrow is the error the chart guidance warns about, because it lets an outcome look like a structural relation.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers...the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone'. Establishes nomination, Senate consent and appointment as three distinct steps, and establishes that Congress may place inferior-officer appointments outside that sequence. Does not enumerate which present-day offices are in which class."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.opm.gov/about-us/open-government/plum-reporting/data-information/",
+          "locator": "'Appointment Type' code table and data-currency statement",
+          "observed_on": "2026-10-05",
+          "establishes": "OPM's own expansions of the appointment-type codes, verbatim: PAS = 'Presidential Appointment with Senate Confirmation'; PA = 'Presidential Appointment (without Senate Confirmation)'; also CA, CG, DA, EA, NA, SC, TA. And the currency statement: 'The U.S. Office of Personnel Management is publishing data reported by agencies as of June 15, 2026.' Does NOT define the codes SG, SA, EO or CC that also appear in the CSV, and does not certify any individual record."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The split asserts that half of this arrow is not a relation. A reviewer should confirm the NOMINATION_OUTCOME treatment and confirm that the capability is published with no condition attached to it.",
+      "open_question": "Senate procedure for acting on nominations (committee referral, cloture, returned and withdrawn nominations) was not retrieved; the capability claim does not depend on it, but any proceeding model would."
+    },
+    {
+      "occurrence_id": "chart-07:line-809:edge",
+      "source_local_id": "NOMINEES",
+      "target_local_id": "COURTS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+          "predicate": "APPOINTS_TO",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Judgeships of the courts of the United States. 'Judges of the supreme Court' are named in art. II, sec. 2, cl. 2; the lower courts and their judgeships exist only as Congress creates them (art. III, sec. 1), so the object set is statute-dependent and is not enumerable from this chart. The Government Manual separately records that for the Supreme Court 'The President nominates the Justices with the advice and consent of the Senate.'",
+            "capacity": "appointment capability of the office",
+            "condition": "ONLY upon the Advice and Consent of the Senate; and the President 'shall Commission all the Officers of the United States' (art. II, sec. 3). This condition is the whole point of the correction: without it a rejected nominee would inherit an unconditional path to the bench.",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2; art. II, sec. 3; art. III, sec. 1"
+          },
+          "temporal_note": "Capability under the current constitutional order; no interval established.",
+          "direction_note": "The drawn arrow runs from the nominee aggregate to the courts, which has no subject at all. The assertion's subject is the appointing office, so the real actor is supplied rather than inferred from the arrow."
+        }
+      ],
+      "rationale": "Corrected on three counts. The arrow has no actor - a pool of nominees cannot appoint anyone - so the appointing office must be supplied as subject. The arrow is unconditional, which is precisely the defect flagged for this chart: as drawn, anything in the nominee box reaches the courts regardless of whether the Senate consented, so the Senate-consent condition is attached explicitly. And the object is an aggregate; judgeships belong to named courts, and lower-court judgeships exist only by statute. What this edge really depicts afterwards - a named person holding a named judicial seat - is an OCCUPIES assertion requiring a Person and an interval, neither of which this chart supplies and neither of which may be invented.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers...the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone'. Establishes nomination, Senate consent and appointment as three distinct steps, and establishes that Congress may place inferior-officer appointments outside that sequence. Does not enumerate which present-day offices are in which class."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 3",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall take Care that the Laws be faithfully executed, and shall Commission all the Officers of the United States.' Places the care-of-execution duty and the commissioning function on the President personally. Does not establish the extent of presidential direction or removal authority over any particular agency."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish...The Judges...shall hold their Offices during good Behaviour'. Establishes that there is exactly one constitutionally named court and that all other federal courts exist only as Congress creates them."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GovernmentManual/Entity[7] (AgencyName='The Supreme Court of the United States') -> ProgramAndActivities",
+          "observed_on": "2026-10-05",
+          "establishes": "That the Manual states 'The President nominates the Justices with the advice and consent of the Senate', corroborating the two-step condition for this court specifically, and that judges 'shall hold their Offices during good Behaviour'. It does not enumerate lower-court judgeships."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "columns 'Appointment Type', 'Position Status', 'Agency' tallied over all 18,051 data rows of the retrieved snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "That the snapshot contains 1,684 rows coded PAS and 539 coded PA, and that Position Status takes the values Filled (6,942), Vacant (2,838) and Historical (8,271). Also that the 'Agency' column contains no judicial-branch court: PLUM covers executive-branch and other 5 U.S.C. 3330f entities only, so it cannot evidence Article III judgeships. It establishes that these positions were REPORTED by agencies as of the stated 2026-06-15 as-of date; it does not establish current occupancy or current vacancy."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A condition-qualified capability replacing an unconditional arrow, with a null object. A reviewer must confirm the condition is carried into whatever is published, and must confirm that no occupant is implied.",
+      "open_question": "28 U.S.C. 44 and 133 (which fix the number of circuit and district judgeships) were not retrieved, so the judicial Seat population is unsourced. PLUM cannot fill the gap: it contains no judicial-branch agency."
+    },
+    {
+      "occurrence_id": "chart-07:line-810:edge",
+      "source_local_id": "NOMINEES",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+          "predicate": "APPOINTS_TO",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Executive-branch positions whose appointment requires Senate confirmation - OPM code PAS, 'Presidential Appointment with Senate Confirmation', 1,684 rows in the retrieved PLUM snapshot (as-of 2026-06-15). Object null: the individual Seats are drawn in charts 02, 03 and 05.",
+            "capacity": "appointment capability of the office",
+            "condition": "ONLY upon the Advice and Consent of the Senate (art. II, sec. 2, cl. 2)",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2; OPM PLUM appointment type PAS"
+          },
+          "temporal_note": "Capability under the current constitutional order. The PAS population is a reported snapshot with OPM's stated as-of date of 2026-06-15, not a perpetual list.",
+          "direction_note": "The drawn arrow has no actor; the appointing office is supplied as subject."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+          "predicate": "APPOINTS_TO",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Positions OPM codes PA, 'Presidential Appointment (without Senate Confirmation)' - 539 rows in the retrieved PLUM snapshot. Object null for the same reason.",
+            "capacity": "appointment capability of the office",
+            "condition": "NO Senate consent step exists for this class, so this is a distinct capability and not a weaker form of the first",
+            "authority_ref": "OPM PLUM appointment type PA; U.S. Const. art. II, sec. 2, cl. 2 (Congress may vest inferior-officer appointments 'in the President alone')"
+          },
+          "temporal_note": "Same snapshot caveat as the PAS claim.",
+          "direction_note": "Same as the first assertion."
+        }
+      ],
+      "rationale": "Split because the one unlabelled arrow covers two populations whose appointment mechanics differ in the step that matters. OPM's own code definitions separate 'Presidential Appointment with Senate Confirmation' from 'Presidential Appointment (without Senate Confirmation)', and the retrieved snapshot contains both (1,684 and 539 rows). Drawing them as one edge is what would let a rejected nominee flow into office: the consent condition exists for one class and not the other, so it can only be attached correctly after the split. As with the judicial edge, the arrow has no actor and no condition, and the terminal step - a named person in a named seat - is an OCCUPIES assertion this chart cannot support.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'he shall nominate, and by and with the Advice and Consent of the Senate, shall appoint Ambassadors, other public Ministers and Consuls, Judges of the supreme Court, and all other Officers...the Congress may by Law vest the Appointment of such inferior Officers, as they think proper, in the President alone'. Establishes nomination, Senate consent and appointment as three distinct steps, and establishes that Congress may place inferior-officer appointments outside that sequence. Does not enumerate which present-day offices are in which class."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.opm.gov/about-us/open-government/plum-reporting/data-information/",
+          "locator": "'Appointment Type' code table and data-currency statement",
+          "observed_on": "2026-10-05",
+          "establishes": "OPM's own expansions of the appointment-type codes, verbatim: PAS = 'Presidential Appointment with Senate Confirmation'; PA = 'Presidential Appointment (without Senate Confirmation)'; also CA, CG, DA, EA, NA, SC, TA. And the currency statement: 'The U.S. Office of Personnel Management is publishing data reported by agencies as of June 15, 2026.' Does NOT define the codes SG, SA, EO or CC that also appear in the CSV, and does not certify any individual record."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "columns 'Appointment Type', 'Position Status', 'Agency' tallied over all 18,051 data rows of the retrieved snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "That the snapshot contains 1,684 rows coded PAS and 539 coded PA, and that Position Status takes the values Filled (6,942), Vacant (2,838) and Historical (8,271). Also that the 'Agency' column contains no judicial-branch court: PLUM covers executive-branch and other 5 U.S.C. 3330f entities only, so it cannot evidence Article III judgeships. It establishes that these positions were REPORTED by agencies as of the stated 2026-06-15 as-of date; it does not establish current occupancy or current vacancy."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Both assertions have null objects and rest partly on an OPM administrative code rather than a legal enumeration. OPM's published limitation makes each agency responsible for the accuracy and completeness of its own rows, so the PAS/PA partition is a reported classification, not a certified one.",
+      "open_question": "The PLUM snapshot also contains appointment-type codes SG, SA, EO and CC that OPM's own data-information page does NOT define, so part of the appointed-position universe is uncharacterised. Career, Schedule C, noncareer and statute-excepted positions (CA, SC, NA, XS - the large majority of rows) are not presidential appointments at all and are outside this edge."
+    },
+    {
+      "occurrence_id": "chart-07:line-816:edge",
+      "source_local_id": "HOUSE",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "oversight",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "The institutional content is real but the arrow cannot be dispositioned without a decision the owner has to make. What the retrieved chamber rules actually say is that oversight is allocated to STANDING COMMITTEES and bounded by each committee's subject-matter jurisdiction - House Rule X clause 2(b)(1) has each standing committee review 'laws and programs addressing subjects within its jurisdiction' and 'the organization and operation of Federal agencies and entities having responsibilities for' them, and Senate Rule XXVI paragraph 8(a) has each standing committee review the laws 'the subject matter of which is within the legislative jurisdiction of that committee'. So the chamber-to-whole-executive arrow drawn here is not what the rules establish, which rules out retained. It cannot be corrected or split either, because the registry has no oversight predicate and the object is an aggregate Taxon that no authority predicate may terminate on. Marked unresolved rather than forced into a predicate that would misstate it.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.congress.gov/118/cprt/HPRT51680/CPRT-118HPRT51680.pdf",
+          "locator": "Committee Print, 'RULES OF THE COMMITTEE ON OVERSIGHT AND ACCOUNTABILITY, HOUSE OF REPRESENTATIVES, TOGETHER WITH SELECTED RULES OF THE HOUSE OF REPRESENTATIVES AND SELECTED STATUTES OF INTEREST', 118th Congress 1st Session, Serial No. CP: 118-1, 'Adopted JANUARY 31, 2023', GPO print 51-680; heading '2. General Oversight Responsibilities--Rule X, Clauses 2 and 3 of the House', quoted clause 2(a) and 2(b)(1). Text extracted locally with pdftotext from the retrieved PDF.",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim Rule X cl. 2(a): 'The various standing committees shall have general oversight responsibilities as provided in paragraph (b) in order to assist the House in--'; and cl. 2(b)(1): 'each standing committee (other than the Committee on Appropriations) shall review and study on a continuing basis-- (A) the application, administration, execution, and effectiveness of laws and programs addressing subjects within its jurisdiction; (B) the organization and operation of Federal agencies and entities having responsibilities for the administration and execution of laws and programs addressing subjects within its jurisdiction'. Establishes that House oversight is allocated to STANDING COMMITTEES and bounded by each committee's SUBJECT-MATTER JURISDICTION. It is the 118th Congress text; House rules are re-adopted each Congress, so it does not establish the current 119th Congress text."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Real institutional content with no registry predicate to carry it and an aggregate object. Leaving it unresolved keeps it inspectable; publishing it under a borrowed predicate such as REVIEWS_DECISIONS_OF would assert adjudicative review authority that congressional oversight is not.",
+      "open_question": "What would settle it: (a) an owner decision to register a scoped oversight predicate under SPEC section 4's requirements, with jurisdiction as a qualifier; (b) the committee-to-jurisdiction mapping from House Rule X clause 1 and Senate Rule XXV, which were NOT retrieved; and (c) the CURRENT Congress's rules - the retrieved House text is the 118th Congress print and the retrieved Senate text is the 117th Congress print, and chamber rules are re-adopted each Congress. Also unretrieved: the statutory and case-law basis of the investigative power itself, and the oversight-specific statutes."
+    },
+    {
+      "occurrence_id": "chart-07:line-817:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "EXEC",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "oversight",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "The institutional content is real but the arrow cannot be dispositioned without a decision the owner has to make. What the retrieved chamber rules actually say is that oversight is allocated to STANDING COMMITTEES and bounded by each committee's subject-matter jurisdiction - House Rule X clause 2(b)(1) has each standing committee review 'laws and programs addressing subjects within its jurisdiction' and 'the organization and operation of Federal agencies and entities having responsibilities for' them, and Senate Rule XXVI paragraph 8(a) has each standing committee review the laws 'the subject matter of which is within the legislative jurisdiction of that committee'. So the chamber-to-whole-executive arrow drawn here is not what the rules establish, which rules out retained. It cannot be corrected or split either, because the registry has no oversight predicate and the object is an aggregate Taxon that no authority predicate may terminate on. Marked unresolved rather than forced into a predicate that would misstate it.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.rules.senate.gov/download/the-rules-of-the-senate-117th",
+          "locator": "'STANDING RULES OF THE SENATE', S. Doc. 117-9, printed under the authority of S. Res. 673, 117th Congress, 'June 14, 2022.--Ordered to be printed', GPO print 47-305 (Star Print); Rule XXVI, paragraph 8(a). Text extracted locally with pdftotext from the downloaded PDF.",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim Rule XXVI para. 8(a): 'In order to assist the Senate in-- (1) its analysis, appraisal, and evaluation of the application, administration, and execution of the laws enacted by the Congress, and (2) its formulation, consideration, and enactment of such modifications of or changes in those laws, and of such additional legislation, as may be necessary or appropriate, each standing committee (except the Committees on Appropriations and the Budget), shall review and study, on a continuing basis the application, administration, and execution of those laws, or parts of laws, the subject matter of which is within the legislative jurisdiction of that committee.' Establishes that Senate oversight likewise runs through standing committees bounded by legislative jurisdiction. 117th Congress printing; does not establish the current text."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Same as the House oversight row. Note also that the two chambers' rules differ in detail - the House text excepts the Committee on Appropriations, the Senate text excepts both Appropriations and the Budget - so the two arrows are not interchangeable and must not be merged into one claim about 'Congress'.",
+      "open_question": "What would settle it: (a) an owner decision to register a scoped oversight predicate under SPEC section 4's requirements, with jurisdiction as a qualifier; (b) the committee-to-jurisdiction mapping from House Rule X clause 1 and Senate Rule XXV, which were NOT retrieved; and (c) the CURRENT Congress's rules - the retrieved House text is the 118th Congress print and the retrieved Senate text is the 117th Congress print, and chamber rules are re-adopted each Congress. Also unretrieved: the statutory and case-law basis of the investigative power itself, and the oversight-specific statutes."
+    },
+    {
+      "occurrence_id": "chart-07:line-819:edge",
+      "source_local_id": "HOUSE",
+      "target_local_id": "IMPEACH",
+      "arrow_syntax": "-->",
+      "source_edge_label": "impeaches",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "The House's impeachment power is a persistent capability - 'the sole Power of Impeachment' - but the registry has no predicate for it, and the target is a process box rather than an entity. A particular impeachment is an InstitutionalAction under SPEC section 3.2, or a Proceeding under ADR-0010 (status Proposed), which places proceeding_kind='impeachment' in P1 rather than P0. So there is real capability content here with nowhere in the current registry to put it. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 2, Clause 5",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The House of Representatives shall chuse their Speaker and other Officers; and shall have the sole Power of Impeachment.' Establishes the capability and its exclusivity to the House. Establishes no procedure, no target, and no consequence."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 4",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The President, Vice President and all civil Officers of the United States, shall be removed from Office on Impeachment for, and Conviction of, Treason, Bribery, or other high Crimes and Misdemeanors.' Establishes the class of possible targets and the grounds."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A real constitutional capability that the spine currently cannot express. The owner should decide whether to register an impeachment capability predicate now or leave the row open until the P1 proceeding work.",
+      "open_question": "Whether the spine wants capability predicates for powers other than nomination, consent and appointment is an open registry-design question that this chart surfaces three times (impeachment, trial, oversight)."
+    },
+    {
+      "occurrence_id": "chart-07:line-820:edge",
+      "source_local_id": "IMPEACH",
+      "target_local_id": "SENATE",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Unlabelled, and the direction is the flow of a proceeding rather than a relation. The Senate's role is a capability: 'The Senate shall have the sole Power to try all Impeachments'. Expressed as a predicate the subject would be the Senate and the object the proceeding, i.e. the reverse of the drawn arrow - and no such predicate is registered. ADR-0010's proposed ACTED_ON predicate, which would run from an institution to a proceeding, is exactly this shape but is not in the SPEC section 4 registry, so it may not be used here. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 3, Clause 6",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The Senate shall have the sole Power to try all Impeachments...no Person shall be convicted without the Concurrence of two thirds of the Members present.' Establishes the exclusive trial power and the conviction threshold, stated against the base 'Members present'."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "If the owner adopts ADR-0010's ACTED_ON predicate into the registry, this row and the House impeachment row both become expressible; until then they stay process-only."
+    },
+    {
+      "occurrence_id": "chart-07:line-821:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "OFFICERS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "convicts / acquits",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Four defects, and none of them can be repaired into a registry predicate. (1) The arrow is unconditional, but 'no Person shall be convicted without the Concurrence of two thirds of the Members present' - so conviction is threshold-dependent, and a two-thirds failure produces acquittal. (2) The label bundles two mutually exclusive outcomes in one arrow; they are disjoint results of one proceeding and must be separate outcome records. (3) The consequence is strictly bounded: judgment 'shall not extend further than to removal from Office, and disqualification to hold and enjoy any Office of honor, Trust or Profit under the United States'. An impeachment conviction is therefore NOT a criminal conviction and carries no criminal penalty - the chart's bare word 'convicts' invites exactly that conflation, which the chart guidance flags. (4) The object is the corrected Taxon, a class, and removal applies to an individual officeholder in a named seat. Outcomes of a proceeding are InstitutionalAction records under SPEC section 3.2, not relations. SPEC section 4 registers no predicate that can carry this claim, and it forbids a vague catch-all. Per SPEC section 4, a predicate may be added only with domain/range rules, temporal behavior, evidence requirements, display label and tests, which is an owner decision, not something this run may assume.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article I, Section 3, Clauses 6 and 7",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The Senate shall have the sole Power to try all Impeachments...no Person shall be convicted without the Concurrence of two thirds of the Members present. Judgment in Cases of Impeachment shall not extend further than to removal from Office, and disqualification to hold and enjoy any Office of honor, Trust or Profit under the United States'. Establishes the threshold and the strict ceiling on consequences."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 4",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The President, Vice President and all civil Officers of the United States, shall be removed from Office on Impeachment for, and Conviction of, Treason, Bribery, or other high Crimes and Misdemeanors.' Establishes that removal follows impeachment AND conviction, not impeachment alone."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The occurrence as drawn conflates an impeachment judgment with a criminal conviction and omits the two-thirds condition. Both are substantive misstatements if published.",
+      "open_question": "The retrieved clauses say nothing about criminal liability after impeachment, and no source on that relationship was retrieved, so this run makes no claim about it either way. Whether removal is automatic on conviction or requires a separate step, and whether disqualification requires a separate vote, are also unsourced here."
+    }
+  ],
+  "proposed_view_groups": [],
+  "cross_chart_candidates": [
+    {
+      "source_local_id": "HOUSE",
+      "likely_same_as": "chart-01 HOUSE ('House of Representatives')",
+      "confidence": "high",
+      "basis": "Not label similarity. The Government Manual publishes exactly one House of Representatives, as a subentity of Congress, and the Federal Register registry carries exactly one matching record (id=502). Any chart node denoting a chamber of Congress called 'House' therefore has only one possible referent. chart-01 draws it at the same level of abstraction (a chamber), not as a seat or a navigation link."
+    },
+    {
+      "source_local_id": "SENATE",
+      "likely_same_as": "chart-01 SENATE ('Senate'); chart-04 SENATE ('Senate')",
+      "confidence": "high",
+      "basis": "Same single-referent argument: the Manual publishes one Senate as a subentity of Congress. chart-04's SENATE appears on an advice-and-consent edge (line 521), which is the same constitutional capability this chart draws at line 807, so the two occurrences are about the same chamber in the same role."
+    },
+    {
+      "source_local_id": "SCOTUS",
+      "likely_same_as": "chart-01 SCOTUS ('Supreme Court'); chart-04 SCOTUS ('Supreme Court of the United States')",
+      "confidence": "high",
+      "basis": "The Constitution names 'one supreme Court' and the Manual publishes exactly one entity for it, so there is a single possible referent. chart-04's fuller label is the Manual's own name form."
+    },
+    {
+      "source_local_id": "POTUS",
+      "likely_same_as": "chart-01 POTUS ('President'); chart-02 POTUS ('POTUS / President of the United States'); chart-04 POTUS ('President')",
+      "confidence": "medium",
+      "basis": "The office has one referent, but the level of abstraction differs between charts and that is an identity question, not a naming one. chart-02 sits in an executive-leadership view alongside EOP and OVP nodes, where a POTUS node may be drawn as the head of an organization rather than as the Seat proposed here. Confirm before merging that the other occurrences are the Seat and not the Executive Office of the President (Federal Register id=538)."
+    },
+    {
+      "source_local_id": "EXEC",
+      "likely_same_as": "DO NOT MERGE with chart-00 EXEC, chart-01 EXEC, chart-02 EXEC or chart-03 EXEC",
+      "confidence": "high",
+      "basis": "This is a negative finding and it is the most important cross-chart item in this chart. The local id EXEC is reused across five charts for two different concepts. Here it is labelled 'Executive Departments & Agencies', an aggregate of organizations. In chart-00 and chart-02 it is labelled 'Executive Branch<br/>Article II' and in chart-01 and chart-03 'Executive Branch' - a constitutional branch, which SPEC section 3.2 types as an InstitutionalScope, not a set of agencies. Merging on the shared local id would fuse a scope with a class of organizations and would create exactly the fabricated-institution-with-a-head that SPEC section 3.2 forbids."
+    },
+    {
+      "source_local_id": "COURTS",
+      "likely_same_as": "decomposes into chart-04 CIRCUIT ('U.S. Courts of Appeals') and chart-04 DISTRICT ('U.S. District Courts'), among others",
+      "confidence": "medium",
+      "basis": "A containment relationship, not an identity. This node is an aggregate whose published members are the six subentities under the Government Manual's 'Lower Courts' grouping; chart-04 draws at least two of them individually. The relation to record is membership of those organizations in the proposed Taxon, never an alias. The Manual's grouping also includes an Article IV territorial court, so the aggregate is not coextensive with chart-04's Article III courts."
+    },
+    {
+      "source_local_id": "NOMINEES",
+      "likely_same_as": "same subject matter as chart-01 SENATE_CONFIRM ('Advice & Consent'), chart-04 line 520-521 (POTUS nominates Article III judges / SENATE advice & consent), chart-02 line 265 (EXEC nominates judges)",
+      "confidence": "low",
+      "basis": "Not an identity claim. These occurrences all concern the single capability chain of Article II, section 2, clause 2, so they should be reconciled together to avoid contradictory models of the same clause. They are different shapes, though: chart-01's SENATE_CONFIRM is a capability box, chart-04's edges attach the capability directly to a court, and this chart interposes a nominee aggregate. chart-02's 'EXEC nominates judges' additionally has the wrong subject - under art. II, sec. 2, cl. 2 the nominating actor is the President, not the executive branch."
+    },
+    {
+      "source_local_id": "OFFICERS",
+      "likely_same_as": "no counterpart found in any other chart",
+      "confidence": "low",
+      "basis": "A scan of the node inventory for the other seven charts found no occurrence denoting the class of impeachable officers, so the proposed Taxon originates here and has no merge candidate."
+    }
+  ]
+}

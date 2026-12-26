@@ -1,0 +1,1782 @@
+{
+  "chart_id": "chart-06",
+  "grounded_at": "2026-10-05T21:13:39Z",
+  "authorities_snapshot": "2026-10-05T20:48:57Z",
+  "nodes": [
+    {
+      "occurrence_id": "chart-06:line-661:node-US",
+      "source_local_id": "US",
+      "source_label": "U.S. Federal Government",
+      "parent_subgraph": "",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:united-states-federal-government",
+      "proposed_canonical_name": "United States Federal Government",
+      "proposed_aliases": [
+        "U.S. Federal Government",
+        "Federal Government of the United States"
+      ],
+      "rationale": "The occurrence names a real thing, but as drawn it functions as a single institutional ACTOR that charters, owns and sponsors other bodies (see the outgoing edge at line 665). Per SPEC 3.2 and the entity-type rules, a branch- or government-level scope is an InstitutionalScope and must not be modelled as an Organization with a head or as the subject of OWNS/REGULATES edges. Corrected from an implied Organization to an InstitutionalScope. The chartering of each entity in this chart is traceable to a specific statute (recorded per entity below), not to a monolithic actor; ownership-type facts are carried as chapter-91 classifications. No source was retrieved that describes 'the U.S. Federal Government' as a chartering organization.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(2) and (3), introductory language",
+          "observed_on": "2026-10-05",
+          "establishes": "Shows that the chapter-91 government-corporation categories are defined by statutory enumeration, i.e. by an Act of Congress, not by an act of an organization called 'the federal government'. Establishes nothing about the scope entity itself."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title15/html/USCODE-2024-title15-chap15-subchapII-sec714.htm",
+          "locator": "15 U.S.C. 714",
+          "observed_on": "2026-10-05",
+          "establishes": "Illustrates the chartering pattern this edge compresses: a specific statute creates a specific body corporate ('there is created a body corporate to be known as Commodity Credit Corporation ... an agency and instrumentality of the United States, within the Department of Agriculture'). Supports attributing charter facts to statutes rather than to a government-level actor."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Changing the entity type of the chart root is a modelling decision with consequences for every other chart that draws the same root. chart-00 and chart-05 each contain a 'U.S. Federal Government' node; the owner must decide one canonical scope and whether this is a scope, a Taxon, or a view root. A sibling proposal (chart-00) has already proposed a different slug for the same concept, so the owner must pick the canonical id.",
+      "open_question": "Does the spine want a single top-level InstitutionalScope for the whole federal government in addition to the three branch scopes, and if so is this node that scope or merely a view root? SLUG COLLISION TO RECONCILE: the sibling chart-00 proposal in this same directory dispositions its `US` node identically (corrected -> InstitutionalScope) but proposes the id urn:catalyst:gov-os:scope:us-federal:united-states-government, whereas this proposal proposes urn:catalyst:gov-os:scope:us-federal:united-states-federal-government. Those must collapse to ONE immutable id before publication (SPEC 3.1); I am flagging the divergence rather than silently adopting either, and a peer proposal is not an authority."
+    },
+    {
+      "occurrence_id": "chart-06:line-663:node-GSE",
+      "source_local_id": "GSE",
+      "source_label": "Government-Owned /<br/>Sponsored Enterprises",
+      "parent_subgraph": "",
+      "proposed_disposition": "split",
+      "proposed_entity_type": "Taxon",
+      "proposed_canonical_id": null,
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "This is a functional CATEGORY label, not an institution, and it bundles at least two legally distinct classifications that the chart-specific guidance requires be kept apart. It must split into separate Taxon concepts, each independently sourced: (a) urn:catalyst:gov-os:taxon:us-federal:government-corporation, with narrower urn:catalyst:gov-os:taxon:us-federal:wholly-owned-government-corporation and urn:catalyst:gov-os:taxon:us-federal:mixed-ownership-government-corporation, anchored in the enumerated definitions at 31 U.S.C. 9101(2)-(3); and (b) urn:catalyst:gov-os:taxon:us-federal:government-sponsored-enterprise, anchored in the definition at 2 U.S.C. 622(8). The chart's membership set does not fit either taxon exclusively: it also contains a private nonmembership nonprofit corporation (Legal Services Corporation, 42 U.S.C. 2996b(a)), a nonprofit corporation that by statute 'will not be an agency or establishment of the United States Government' (Corporation for Public Broadcasting, 47 U.S.C. 396(b)), a trust establishment (Smithsonian Institution, 20 U.S.C. 41), a federally chartered instrumentality inside a statutory credit system (Federal Agricultural Mortgage Corporation, 12 U.S.C. 2279aa-1(a)), and a for-profit corporation that by statute 'is not a department, agency, or instrumentality of the United States Government' (Amtrak, 49 U.S.C. 24301(a)). Per SPEC 3.4 the taxonomy may apply several classifications in parallel; this node must therefore become several taxons plus a chart-local view hub (view.chart-06.government-related-entities), and must NEVER become a supervisor organization. It carries no institutional authority over any member.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(2)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Federal Deposit Insurance Corporation / the Federal Home Loan Banks / the Financing Corporation\" in the definition of \"mixed-ownership Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Commodity Credit Corporation / the Export-Import Bank of the United States / Federal Prison Industries, Incorporated / the Corporation for National and Community Service / the Government National Mortgage Association / the United States International Development Finance Corporation / the Pension Benefit Guaranty Corporation / the Tennessee Valley Authority\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title2/html/USCODE-2024-title2-chap17A-sec622.htm",
+          "locator": "2 U.S.C. 622(8)",
+          "observed_on": "2026-10-05",
+          "establishes": "Supplies a statutory DEFINITION of \"government-sponsored enterprise\" (federal charter authorized by law; privately owned via capital stock; board majority elected by private owners; financial institution whose borrowings do not carry the full faith and credit of the Federal Government; no sovereign powers; employees not federal employees) for Congressional Budget Act purposes. It is a definition, NOT an enumerated list, so it does not by itself establish that any particular entity is a GSE."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Federal Housing Finance Agency\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 Government Manual states FHFA \"oversees vital components of those markets: the housing Government-Sponsored Enterprises of Fannie Mae, Freddie Mac, and the Federal Home Loan Bank System\" and that \"The FHFA also acts as the conservator of Fannie Mae and Freddie Mac.\" This is the authority for the GSE classification of those three, and a DATED (2025 edition) observation of conservatorship - it is not proof of conservatorship status on any later date."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title49/html/USCODE-2024-title49-subtitleV-partC-chap243-sec24301.htm",
+          "locator": "49 U.S.C. 24301(a)(2)-(3)",
+          "observed_on": "2026-10-05",
+          "establishes": "Counterexample inside the chart's own membership set: Amtrak 'shall be operated and managed as a for-profit corporation' and 'is not a department, agency, or instrumentality of the United States Government, and shall not be subject to title 31.' Establishes that the single bundled 'Government-Owned / Sponsored' label is false for at least one member."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title47/html/USCODE-2024-title47-chap5-subchapIII-partIV-subpartd-sec396.htm",
+          "locator": "47 U.S.C. 396(b)",
+          "observed_on": "2026-10-05",
+          "establishes": "Counterexample: the Corporation for Public Broadcasting is 'a nonprofit corporation ... which will not be an agency or establishment of the United States Government', subject to the District of Columbia Nonprofit Corporation Act."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Splitting one source node into a taxonomy skeleton plus a view hub is a structural interpretation, and the taxon vocabulary chosen here will constrain how every other chart classifies corporations. The GSE classification for Fannie Mae, Freddie Mac and the Federal Home Loan Bank System rests on the Government Manual's prose characterisation, not on a statutory list, so the owner should decide whether that is sufficient support.",
+      "open_question": "Is there an authoritative enumerated list of federal GSEs (as opposed to the 2 U.S.C. 622(8) definition) that the spine should adopt? Should Farmer Mac be classified as a GSE - no retrieved source applies that label to it, only 'federally chartered instrumentality' and 'institution of the Farm Credit System'."
+    },
+    {
+      "occurrence_id": "chart-06:line-671:node-INFRA",
+      "source_local_id": "INFRA",
+      "source_label": "Transportation / Infrastructure",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:transportation-infrastructure",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records of the local federal-register-agencies.json snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "No agency record exists under the name 'Transportation / Infrastructure' or any close variant, which is consistent with this being a chart-author display label rather than an institution. An absence in this registry is weak evidence on its own and is offered only as corroboration of the label's editorial character."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-680:node-CIVIC",
+      "source_local_id": "CIVIC",
+      "source_label": "Media / Culture / Civic",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:media-culture-civic",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records of the local federal-register-agencies.json snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "No agency record exists under the name 'Media / Culture / Civic' or any close variant, which is consistent with this being a chart-author display label rather than an institution. An absence in this registry is weak evidence on its own and is offered only as corroboration of the label's editorial character."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-691:node-HOUSING",
+      "source_local_id": "HOUSING",
+      "source_label": "Housing / Mortgage Finance",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:housing-mortgage-finance",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records of the local federal-register-agencies.json snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "No agency record exists under the name 'Housing / Mortgage Finance' or any close variant, which is consistent with this being a chart-author display label rather than an institution. An absence in this registry is weak evidence on its own and is offered only as corroboration of the label's editorial character."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-704:node-FARM",
+      "source_local_id": "FARM",
+      "source_label": "Agricultural / Farm Credit",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:agricultural-farm-credit",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records of the local federal-register-agencies.json snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "No agency record exists under the name 'Agricultural / Farm Credit' or any close variant, which is consistent with this being a chart-author display label rather than an institution. An absence in this registry is weak evidence on its own and is offered only as corroboration of the label's editorial character."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-714:node-FIN",
+      "source_local_id": "FIN",
+      "source_label": "Financial / Development",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:financial-development",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records of the local federal-register-agencies.json snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "No agency record exists under the name 'Financial / Development' or any close variant, which is consistent with this being a chart-author display label rather than an institution. An absence in this registry is weak evidence on its own and is offered only as corroboration of the label's editorial character."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-727:node-OTHER",
+      "source_local_id": "OTHER",
+      "source_label": "Other",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-06:other",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` container used as an editorial display grouping. It is not an institution, has no charter, no leadership seat and no authority over its members; the six groups are the chart author's functional buckets. Per SPEC 3.4 it must be namespaced under view.* and must not collide with entity IDs or become an authority edge. Note that the local IDs `FIN` and `OTHER` are REUSED by chart-05 for different display groups ('Finance / Economic System' and 'Other Independent Bodies'), which was verified directly in source-nodes.csv - they must not be merged across charts.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records of the local federal-register-agencies.json snapshot",
+          "observed_on": "2026-10-05",
+          "establishes": "No agency record exists under the name 'Other' or any close variant, which is consistent with this being a chart-author display label rather than an institution. An absence in this registry is weak evidence on its own and is offered only as corroboration of the label's editorial character."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-672:node-AMTRAK",
+      "source_local_id": "AMTRAK",
+      "source_label": "Amtrak",
+      "parent_subgraph": "INFRA",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:national-railroad-passenger-corporation",
+      "proposed_canonical_name": "National Railroad Passenger Corporation",
+      "proposed_aliases": [
+        "Amtrak",
+        "AMTRAK",
+        "National Railroad Passenger Corporation"
+      ],
+      "rationale": "Maps to a real, identifiable corporate entity essentially as drawn; 'Amtrak' is the universally used alias and both retrieved authorities equate it with the National Railroad Passenger Corporation. Canonical name set to the formal corporate name rather than the chart label. IMPORTANT classification caveat that the chart's grouping gets wrong: 49 U.S.C. 24301(a) expressly provides that Amtrak 'shall be operated and managed as a for-profit corporation' and 'is not a department, agency, or instrumentality of the United States Government, and shall not be subject to title 31' - so it is neither a chapter-91 government corporation nor, on anything retrieved, a GSE. It is also absent from the 31 U.S.C. 9101 lists.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=365, name=\"National Railroad Passenger Corporation\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity and the alias: short_name 'AMTRAK', slug 'national-railroad-passenger-corporation', parent_id null; the description states it 'was created by the Rail Passenger Service Act of 1970, as amended (49 U.S.C. 241), and was incorporated under the laws of the District of Columbia'. Establishes identity, the alias and the chartering statute as the Federal Register publisher records them; the narrative text is dated and its operational figures (route miles, ridership) are stale and are not relied on here."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"National Railroad Passenger Corporation (AMTRAK)\", element <AgencyName/Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 Government Manual lists it as a top-level entity under Category 'Executive Branch: Independent Agencies and Government Corporations' with the parenthetical '(AMTRAK)' in the agency name, and records a leadership table containing CHAIR, Vice Chair and MEMBERS rows. Establishes the Manual's editorial branch placement and that a governing board exists; it does NOT establish that Amtrak is an agency, which 49 U.S.C. 24301(a)(3) contradicts, and no incumbent names are taken from it."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title49/html/USCODE-2024-title49-subtitleV-partC-chap243-sec24301.htm",
+          "locator": "49 U.S.C. 24301(a)",
+          "observed_on": "2026-10-05",
+          "establishes": "Amtrak's statutory status: a railroad carrier, to be 'operated and managed as a for-profit corporation', and 'not a department, agency, or instrumentality of the United States Government'. Establishes that the chart's 'Government-Owned / Sponsored' framing is wrong for this entity. Says nothing about federal equity holdings or appropriations."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The Government Manual's branch placement and 49 U.S.C. 24301(a)(3) point in opposite directions. The owner must decide how an entity that is editorially listed among independent agencies but statutorily excluded from agency status is classified, and whether any IN_SCOPE edge to the executive branch may be asserted at all.",
+      "open_question": "Does the United States hold preferred stock or any equity interest in Amtrak? Nothing retrieved establishes an ownership interest, so no OWNS assertion is proposed."
+    },
+    {
+      "occurrence_id": "chart-06:line-673:node-TVA",
+      "source_local_id": "TVA",
+      "source_label": "Tennessee Valley Authority",
+      "parent_subgraph": "INFRA",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:tennessee-valley-authority",
+      "proposed_canonical_name": "Tennessee Valley Authority",
+      "proposed_aliases": [
+        "TVA"
+      ],
+      "rationale": "Maps to a real entity exactly as drawn; the chart label is the formal statutory name. Three independent authorities agree on identity and on the wholly-owned government-corporation classification. Separately from that corporate classification, the Government Manual records a governing board (CHAIR plus DIRECTORS) and the Federal Register description records a nine-member Board of Directors appointed by the President with Senate advice and consent - leadership seats are therefore known to exist, but no seat entities and no occupants are proposed here.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)(M)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Tennessee Valley Authority\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title16/html/USCODE-2024-title16-chap12A-sec831.htm",
+          "locator": "16 U.S.C. 831",
+          "observed_on": "2026-10-05",
+          "establishes": "Charter: 'there is created a body corporate by the name of the \"Tennessee Valley Authority\"', citable as the Tennessee Valley Authority Act of 1933. Establishes creation and corporate form."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=486, name=\"Tennessee Valley Authority\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 486, short_name TVA, parent_id null) and the description's statement that TVA 'is a wholly owned Government corporation created by act of May 18, 1933 (16 U.S.C. 831-831dd)' whose functions 'are vested in its nine-member Board of Directors, the members of which are appointed by the President with the advice and consent of the Senate.' Establishes classification and the existence/appointment mode of the board; it is undated narrative and is not evidence of the board's current composition."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Tennessee Valley Authority\", element <LeaderShipTables>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition records a leadership table with CHAIR and DIRECTORS rows, establishing that a chair seat and member seats exist as of that edition. No incumbent is read from this source."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency = 'TENNESSEE VALLEY AUTHORITY' in opm-plum-all.csv",
+          "observed_on": "2026-10-05",
+          "establishes": "PLUM carries appointed-position rows under this agency name, corroborating that TVA has positions within the 5 U.S.C. 3330f reporting scope. Per OPM's own disclaimer the rows are agency-certified dated observations, so no occupancy or vacancy is inferred here."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-681:node-CPB",
+      "source_local_id": "CPB",
+      "source_label": "Corporation for Public Broadcasting",
+      "parent_subgraph": "CIVIC",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:corporation-for-public-broadcasting",
+      "proposed_canonical_name": "Corporation for Public Broadcasting",
+      "proposed_aliases": [
+        "CPB"
+      ],
+      "rationale": "The label is the formal statutory name of a real, identifiable entity, so the occurrence is retained for IDENTITY. Its CLASSIFICATION as drawn is wrong and its CURRENT LIFECYCLE STATUS is unresolved, and those are separate facts from identity. Classification: 47 U.S.C. 396(b) authorises 'a nonprofit corporation, to be known as the \"Corporation for Public Broadcasting\", which will not be an agency or establishment of the United States Government', subject to the District of Columbia Nonprofit Corporation Act; it is absent from both 31 U.S.C. 9101 lists and absent from all 473 records of the Federal Register agency registry and from all 231 entities of the 2025 Government Manual. So it is neither a government corporation nor a government-owned enterprise. Lifecycle: I verified from the enrolled public law that Congress rescinded CPB's FY2026 and FY2027 appropriations, but I could NOT verify any completed legal dissolution from a primary source - cpb.org did not resolve (DNS SERVFAIL) at my observation time and congress.gov/crsreports.congress.gov returned HTTP 403, so the five distinct facts the guidance asks to separate (proposal, vote, statutory reference, wind-down, completed dissolution) could only be partly settled. The funding rescission is established; the dissolution is NOT.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title47/html/USCODE-2024-title47-chap5-subchapIII-partIV-subpartd-sec396.htm",
+          "locator": "47 U.S.C. 396(a)(10), (b), (f), (g)(3)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory character: Congress found 'a private corporation should be created'; subsection (b) authorises 'a nonprofit corporation, to be known as the \"Corporation for Public Broadcasting\", which will not be an agency or establishment of the United States Government'; subsection (f) bars shares of stock and dividends; subsection (g)(3) gives it 'the usual powers conferred upon a nonprofit corporation by the District of Columbia Nonprofit Corporation Act'. Establishes that CPB is a DC nonprofit corporation and expressly not a federal agency or establishment. Establishes nothing about its current existence."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/PLAW-119publ28/html/PLAW-119publ28.htm",
+          "locator": "Public Law 119-28, sec. 2(b)(20)(A)-(B); 'Approved July 24, 2025'; 139 Stat. 469-470",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim enrolled text I read directly: 'Amounts made available for ``Corporation for Public Broadcasting'' for fiscal year 2026 by Public Law 118-47 are rescinded' and the same for fiscal year 2027 by Public Law 119-4. Establishes a completed rescission of two fiscal years of CPB appropriations effective on enactment, 24 July 2025, by the Rescissions Act of 2025. It does NOT dissolve CPB, does not repeal 47 U.S.C. 396, and says nothing about CPB's corporate existence."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "CPB does not appear in the Federal Register agency registry under any 'broadcast' variant (the only matches are Broadcasting Board of Governors, International Broadcasting Board, International Broadcasting Advisory Board). Consistent with its statutory non-agency status. Per the registry's own caveat, absence is not evidence of non-existence."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"(absence)\", element <AgencyName>",
+          "observed_on": "2026-10-05",
+          "establishes": "CPB appears nowhere in the 2025 Government Manual: a literal string search for 'Public Broadcasting' over the whole 8.1 MB XML returned 0 hits, and the Quasi-Official Agencies category contains only Legal Services Corporation, Smithsonian Institution, State Justice Institute, United States Holocaust Memorial Museum and United States Institute of Peace. Establishes only that the 2025 edition does not cover it; the edition date is an edition identifier, not a verification date."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "CPB's operating and dissolution status is a contested, fast-moving factual question that I could not settle from a primary source. Secondary press reporting retrieved via search describes an 1 August 2025 wind-down announcement, a 5 January 2026 board vote to dissolve, and an intention to file articles of dissolution with the DC Mayor's Office on or about 30 January 2026 - I am recording that as UNVERIFIED third-party reporting, not as evidence, and it must not be seeded as fact. A human must confirm from CPB's own filings or the DC corporate registry before any lifecycle_status other than 'unknown' is accepted.",
+      "open_question": "Were articles of dissolution actually filed and accepted for the Corporation for Public Broadcasting, and on what date? The settling source would be the DC Department of Licensing and Consumer Protection corporate registry (CorpOnline) record for the corporation, or a CPB filing/notice. Until then lifecycle_status should remain unknown rather than 'historical'."
+    },
+    {
+      "occurrence_id": "chart-06:line-682:node-SMITHSONIAN",
+      "source_local_id": "SMITHSONIAN",
+      "source_label": "Smithsonian Institution",
+      "parent_subgraph": "CIVIC",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:smithsonian-institution",
+      "proposed_canonical_name": "Smithsonian Institution",
+      "proposed_aliases": [
+        "Smithsonian",
+        "SI"
+      ],
+      "rationale": "Maps to a real entity exactly as drawn; the chart label is the statutory name. Its legal form is distinctive and does not fit the chart's grouping: 20 U.S.C. 41 constitutes 'an establishment by the name of the Smithsonian Institution' whose members are the President, the Vice President, the Chief Justice and the heads of executive departments, created to execute a charitable trust. It is absent from both 31 U.S.C. 9101 lists, so it is not a chapter-91 government corporation, and nothing retrieved describes it as a GSE. The Government Manual classifies it as 'Quasi-Official Agencies'. Note the cross-branch character of the statutory establishment (it names the Chief Justice): any branch-scope assignment is therefore a reviewed decision, not a derivation.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title20/html/USCODE-2024-title20-chap3-subchapI-sec41.htm",
+          "locator": "20 U.S.C. 41",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'The President, the Vice President, the Chief Justice, and the heads of executive departments are constituted an establishment by the name of the Smithsonian Institution for the increase and diffusion of knowledge among men'. Establishes the legal form (a statutory establishment executing a trust) and its named constituent members; it does not make the Institution a corporation or an agency."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=469, name=\"Smithsonian Institution\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 469, short_name null, parent_id null) and the description's characterisation as 'an independent trust instrumentality of the United States', created by act of Congress of August 10, 1846 (20 U.S.C. 41 et seq.) to carry out James Smithson's will. Establishes the Federal Register publisher's classification language; the museum counts in the same description are dated narrative and are not used."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Smithsonian Institution\", element <Category/LeaderShipTables>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition places the Institution in Category 'Quasi-Official Agencies' (one of only five such entities) and records a leadership table headed CITIZEN REGENTS with Chair and Vice Chair rows, establishing that a Board of Regents with a chair seat exists as of that edition. No incumbent is read from it."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The Smithsonian's statutory establishment names officers of all three branches, so assigning it to a single InstitutionalScope would be a substantive legal interpretation rather than a sourced fact. The owner must decide its scope placement and whether 'trust instrumentality' becomes a Taxon.",
+      "open_question": "Which InstitutionalScope, if any, should the Smithsonian Institution be placed in, and does the spine need a 'trust instrumentality' / 'establishment' taxon distinct from 'government corporation'?"
+    },
+    {
+      "occurrence_id": "chart-06:line-683:node-CNCS",
+      "source_local_id": "CNCS",
+      "source_label": "Corporation for National & Community Service",
+      "parent_subgraph": "CIVIC",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:corporation-for-national-and-community-service",
+      "proposed_canonical_name": "Corporation for National and Community Service",
+      "proposed_aliases": [
+        "CNCS",
+        "CORP/CNCS",
+        "Corporation for National & Community Service"
+      ],
+      "rationale": "Maps to a real entity as drawn; the chart label uses an ampersand where the statute spells out 'and', which is an orthographic variant rather than a different entity, so the formal name is adopted as canonical and the chart spelling kept as an alias. 42 U.S.C. 12651 establishes it and provides that it 'shall be a Government corporation, as defined in section 103 of title 5', and 31 U.S.C. 9101(3)(F) names it a wholly owned Government corporation - so the chart's 'government-owned' framing is correct for this member.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title42/html/USCODE-2024-title42-chap129-subchapI-divsnG-sec12651.htm",
+          "locator": "42 U.S.C. 12651",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'There is established a Corporation for National and Community Service that shall administer the programs established under the national service laws. The Corporation shall be a Government corporation, as defined in section 103 of title 5.' Establishes creation, the formal name spelling, and the title-5 government-corporation classification."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)(F)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Corporation for National and Community Service\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=91, name=\"Corporation for National and Community Service\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 91, short_name 'CORP/CNCS', parent_id null) and the description's statement that it 'was established on October 1, 1993, by the National and Community Service Trust Act of 1993 (42 U.S.C. 12651 et seq.)' and that the Act 'consolidated the functions and activities of the former Commission on National and Community Service and the Federal agency ACTION'. Establishes the establishing statute and a predecessor-consolidation fact; it does not establish a rename."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Corporation for National and Community Service\", element <Category/LeaderShipTables>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition lists it under 'Executive Branch: Independent Agencies and Government Corporations' and records a leadership table with CHAIR, Vice Chair and Member rows, establishing that a board with a chair seat exists as of that edition."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency = 'CORPORATION FOR NATIONAL AND COMMUNITY SERVICE'; Organization values include 'OFFICE OF AMERICORPS SENIORS', 'OFFICE OF AMERICORPS STATE AND NATIONAL', 'OFFICE OF AMERICORPS VISTA'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that AmeriCorps-named sub-organizations exist inside CNCS in OPM's statutory position register. It does NOT establish that 'AmeriCorps' is an alias for the Corporation itself, which is why that alias is not asserted."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The widely used operating name 'AmeriCorps' is not equated with the Corporation by any source I retrieved, so I declined to add it as an alias. If the spine needs that alias (likely, for matching external data), a human must supply an authority for it.",
+      "open_question": "Is there a primary source - a Federal Register document, an agency notice, or a statute - establishing 'AmeriCorps' as an official alternate name of the Corporation for National and Community Service rather than only the name of programs and offices within it?"
+    },
+    {
+      "occurrence_id": "chart-06:line-684:node-LEGAL",
+      "source_local_id": "LEGAL",
+      "source_label": "Legal Services Corporation",
+      "parent_subgraph": "CIVIC",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:legal-services-corporation",
+      "proposed_canonical_name": "Legal Services Corporation",
+      "proposed_aliases": [
+        "LSC"
+      ],
+      "rationale": "Maps to a real entity exactly as drawn; the chart label is the statutory name. Its legal form contradicts the chart's grouping and must be recorded as its own fact: 42 U.S.C. 2996b(a) establishes 'in the District of Columbia a private nonmembership nonprofit corporation, which shall be known as the Legal Services Corporation'. It is absent from both 31 U.S.C. 9101 lists, so it is not a chapter-91 government corporation, and nothing retrieved describes it as government-owned or as a GSE. Federal involvement that IS sourced is of a different kind: a presidentially appointed, Senate-confirmed, statutorily bipartisan board and congressional appropriations - those are appointment and funding facts, not ownership.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title42/html/USCODE-2024-title42-chap34-subchapX-sec2996b.htm",
+          "locator": "42 U.S.C. 2996b(a)",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim: 'There is established in the District of Columbia a private nonmembership nonprofit corporation, which shall be known as the Legal Services Corporation, for the purpose of providing financial support for legal assistance in noncriminal proceedings or matters to persons financially unable to afford legal assistance.' Establishes the legal form and purpose; it does not make LSC federally owned."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=276, name=\"Legal Services Corporation\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 276, short_name LSC, parent_id null) and the description's statements that LSC 'is a private, nonprofit corporation established by the Legal Services Act of 1974, as amended (42 U.S.C. 2996)', 'is headed by an 11-member Board of Directors, appointed by the President and confirmed by the Senate', that 'By law, the Board is bipartisan; no more than six members may be of the same political party', and that it 'is funded through congressional appropriations'. Establishes board size, appointment mode, bipartisanship constraint and funding channel as the Federal Register publisher records them; it is undated narrative, so no current board composition follows."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Legal Services Corporation\", element <Category/LeaderShipTables>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition places LSC in 'Quasi-Official Agencies' and records a leadership table with CHAIR and Vice-Chair rows, establishing that those seats exist as of that edition."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "LSC sits in a chart box labelled 'Government-Owned / Sponsored Enterprises' while its own charter calls it a private nonprofit corporation. The owner must confirm the overlapping-classification treatment (private nonprofit + presidentially appointed board + appropriated funding) rather than letting one enum win.",
+      "open_question": "Should 'federally chartered private nonprofit corporation' be a Taxon in its own right, and should the LSC board's Senate-confirmation requirement be seeded as a CONSENTS_FOR capability in a later pass? No seat entities are proposed here."
+    },
+    {
+      "occurrence_id": "chart-06:line-692:node-FANNIE",
+      "source_local_id": "FANNIE",
+      "source_label": "Fannie Mae",
+      "parent_subgraph": "HOUSING",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-national-mortgage-association",
+      "proposed_canonical_name": "Federal National Mortgage Association",
+      "proposed_aliases": [
+        "Fannie Mae",
+        "FNMA"
+      ],
+      "rationale": "Maps to a real entity; 'Fannie Mae' is a sourced alias of the Federal National Mortgage Association, so the formal name is adopted as canonical. 12 U.S.C. 1717(a)(1)-(2) records a two-stage history that matters for identity: a single body corporate named Federal National Mortgage Association existed first, and on 1 September 1968 it 'cease[d] to exist in that form' and was 'partitioned into two separate and distinct bodies corporate', one of which continued as the Federal National Mortgage Association and the other of which became the Government National Mortgage Association. Per SPEC 3.1 this is an explicit, sourced continuity fact and must not be treated as a rename, and it also means Fannie Mae and Ginnie Mae share a pre-1968 predecessor while being distinct entities today. 12 U.S.C. 1716b characterises the continuing Association as 'a Government-sponsored private corporation'.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definition \"Fannie Mae\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Current FHFA regulatory definition: \"Fannie Mae means the Federal National Mortgage Association and any affiliate thereof.\" Establishes the alias only."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap13-subchapIII-sec1717.htm",
+          "locator": "12 U.S.C. 1717(a)(1), (a)(2)(A)-(B), (a)(3)",
+          "observed_on": "2026-10-05",
+          "establishes": "Creation of the body corporate 'Federal National Mortgage Association'; the 1 September 1968 partition into Government National Mortgage Association and Federal National Mortgage Association, each with 'continuity and corporate succession as a separated portion of the previously existing body corporate'; and that the continuing corporation 'shall have succession until dissolved by Act of Congress'. Establishes identity, corporate continuity and the predecessor relationship; establishes nothing about current ownership or conservatorship."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap13-subchapIII-sec1716b.htm",
+          "locator": "12 U.S.C. 1716b",
+          "observed_on": "2026-10-05",
+          "establishes": "Describes the partitioned FNMA as one that 'will be a Government-sponsored private corporation' retaining the secondary-market operations authorized by 12 U.S.C. 1719. Establishes the statutory characterisation 'Government-sponsored private corporation'."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap46-sec4502.htm",
+          "locator": "12 U.S.C. 4502(3), (10), (20)",
+          "observed_on": "2026-10-05",
+          "establishes": "FHFA's chapter definitions: 'authorizing statutes' are the Federal National Mortgage Association Charter Act, the Federal Home Loan Mortgage Corporation Act and the Federal Home Loan Bank Act; 'enterprise' means FNMA and FHLMC and their affiliates; 'regulated entity' means FNMA, FHLMC and any Federal Home Loan Bank. Establishes that FNMA is an FHFA-regulated entity by statutory definition - which is the basis for a REGULATES assertion from FHFA, an entity that lives in chart-05, not here."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Federal Housing Finance Agency\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 Government Manual states FHFA \"oversees vital components of those markets: the housing Government-Sponsored Enterprises of Fannie Mae, Freddie Mac, and the Federal Home Loan Bank System\" and that \"The FHFA also acts as the conservator of Fannie Mae and Freddie Mac.\" This is the authority for the GSE classification of those three, and a DATED (2025 edition) observation of conservatorship - it is not proof of conservatorship status on any later date."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definitions \"Enterprise\" and \"Bank System\"",
+          "observed_on": "2026-10-05",
+          "establishes": "\"Enterprise means Fannie Mae and Freddie Mac (collectively, Enterprises) and any affiliate thereof.\" \"Bank System means the Federal Home Loan Bank System, consisting of all of the Banks and the Office of Finance.\" Establishes FHFA's regulatory groupings, not ownership or sponsorship."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "The Federal National Mortgage Association is NOT present in the Federal Register agency registry (the only 'national mortgage' match is the Government National Mortgage Association, id 216). Consistent with its non-agency status; per the registry caveat, absence proves nothing about existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two live factual questions I cannot settle: (1) conservatorship. The only evidence retrieved is the 2025 Government Manual's statement that FHFA 'acts as the conservator of Fannie Mae and Freddie Mac', which is a dated edition observation, and conservatorship status has been the subject of active policy change - it must not be seeded as a current fact. (2) 12 U.S.C. 1717(a)(1) locates the pre-partition Association 'in the Department of Housing and Urban Development' while (a)(2)(B) carries no such placement for the post-partition corporation, so no COMPONENT_OF edge to HUD is proposed.",
+      "open_question": "Is Fannie Mae currently in FHFA conservatorship, as of what date, and under what instrument? A dated FHFA statement or Federal Register notice would settle it. Also: does the United States hold any equity interest (e.g. senior preferred stock) that would support an ownership classification? Nothing retrieved establishes one."
+    },
+    {
+      "occurrence_id": "chart-06:line-693:node-FREDDIE",
+      "source_local_id": "FREDDIE",
+      "source_label": "Freddie Mac",
+      "parent_subgraph": "HOUSING",
+      "proposed_disposition": "merged_alias",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-home-loan-mortgage-corporation",
+      "proposed_canonical_name": "Federal Home Loan Mortgage Corporation",
+      "proposed_aliases": [
+        "Freddie Mac",
+        "FHLMC"
+      ],
+      "rationale": "This occurrence is the SAME canonical entity as the FHLM occurrence at line 697 ('Federal Home Loan Mortgage Corp.'). The merge is not made on label similarity - which the rules forbid - but on an explicit definitional equation in current federal regulation: 12 CFR 1201.1 states 'Freddie Mac means the Federal Home Loan Mortgage Corporation and any affiliate thereof.' 12 U.S.C. 1452(a)(1) supplies the single charter. Canonical target: urn:catalyst:gov-os:org:us-federal:federal-home-loan-mortgage-corporation, i.e. the same id proposed for the FHLM occurrence; the chart drew one corporation twice inside one subgraph. No evidence was found of any second, distinct entity bearing either label.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definition \"Freddie Mac\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Current FHFA regulatory definition: \"Freddie Mac means the Federal Home Loan Mortgage Corporation and any affiliate thereof.\" This is the identity evidence that the chart's FREDDIE and FHLM labels denote one canonical entity. Fetched from the eCFR API at the 2026-10-01 point-in-time. Does not establish the entity's current conservatorship, ownership, or operating status."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap11A-sec1452.htm",
+          "locator": "12 U.S.C. 1452(a)(1)",
+          "observed_on": "2026-10-05",
+          "establishes": "Charter: 'There is hereby created the Federal Home Loan Mortgage Corporation, which shall be a body corporate under the direction of a Board of Directors.' Subsection (a)(2)(A) provides for a Board of Directors of 13 persons, or such other number as the Director determines appropriate, 'elected annually by the voting common stockholders'. Establishes the formal name, corporate form, and that board seats exist and are elected by stockholders - not presidentially appointed."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap11A-sec1451.htm",
+          "locator": "12 U.S.C. 1451(b)",
+          "observed_on": "2026-10-05",
+          "establishes": "Definition within the chapter: 'The term \"Corporation\" means the Federal Home Loan Mortgage Corporation created by this chapter.' Confirms the chapter's referent."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap46-sec4502.htm",
+          "locator": "12 U.S.C. 4502(3), (10), (20)",
+          "observed_on": "2026-10-05",
+          "establishes": "FHFA's definitions name the 'Federal Home Loan Mortgage Corporation Act' as an authorizing statute and include 'the Federal Home Loan Mortgage Corporation and any affiliate thereof' in both 'enterprise' and 'regulated entity'. Establishes that one and the same corporation is the subject of both the Freddie Mac nickname and the formal name in current federal law."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Federal Housing Finance Agency\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 Government Manual states FHFA \"oversees vital components of those markets: the housing Government-Sponsored Enterprises of Fannie Mae, Freddie Mac, and the Federal Home Loan Bank System\" and that \"The FHFA also acts as the conservator of Fannie Mae and Freddie Mac.\" This is the authority for the GSE classification of those three, and a DATED (2025 edition) observation of conservatorship - it is not proof of conservatorship status on any later date."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definitions \"Enterprise\" and \"Bank System\"",
+          "observed_on": "2026-10-05",
+          "establishes": "\"Enterprise means Fannie Mae and Freddie Mac (collectively, Enterprises) and any affiliate thereof.\" \"Bank System means the Federal Home Loan Bank System, consisting of all of the Banks and the Office of Finance.\" Establishes FHFA's regulatory groupings, not ownership or sponsorship."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "A merge collapses two drawn nodes into one entity and changes the chart's member count, so the owner should confirm it even though the definitional evidence is explicit. The owner should also decide which occurrence is recorded as the canonical label-bearer.",
+      "open_question": "Same conservatorship question as Fannie Mae: the only retrieved evidence is the 2025 Government Manual's dated statement that FHFA 'acts as the conservator of Fannie Mae and Freddie Mac'. No current conservatorship or ownership fact is proposed."
+    },
+    {
+      "occurrence_id": "chart-06:line-697:node-FHLM",
+      "source_local_id": "FHLM",
+      "source_label": "Federal Home Loan Mortgage Corp.",
+      "parent_subgraph": "HOUSING",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-home-loan-mortgage-corporation",
+      "proposed_canonical_name": "Federal Home Loan Mortgage Corporation",
+      "proposed_aliases": [
+        "Freddie Mac",
+        "FHLMC",
+        "Federal Home Loan Mortgage Corp."
+      ],
+      "rationale": "Retained as the label-bearing occurrence of the canonical entity, because its label is the formal statutory name abbreviated ('Corp.' for 'Corporation'). It receives the SAME proposed_canonical_id as the FREDDIE occurrence at line 693; the two chart nodes are one corporation, per the 12 CFR 1201.1 definition. The chart therefore over-counts the Housing / Mortgage Finance group by one entity. Note the deliberate non-merge next door: this entity must NOT be merged with the FHLB occurrence ('Federal Home Loan Banks') despite the shared 'Federal Home Loan' prefix - they are separate statutes (the Federal Home Loan Mortgage Corporation Act vs the Federal Home Loan Bank Act), separate corporate forms, and separately enumerated in 12 U.S.C. 4502(20).",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definition \"Freddie Mac\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Current FHFA regulatory definition: \"Freddie Mac means the Federal Home Loan Mortgage Corporation and any affiliate thereof.\" This is the identity evidence that the chart's FREDDIE and FHLM labels denote one canonical entity. Fetched from the eCFR API at the 2026-10-01 point-in-time. Does not establish the entity's current conservatorship, ownership, or operating status."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap11A-sec1452.htm",
+          "locator": "12 U.S.C. 1452(a)(1)",
+          "observed_on": "2026-10-05",
+          "establishes": "Charter: 'There is hereby created the Federal Home Loan Mortgage Corporation, which shall be a body corporate under the direction of a Board of Directors.' Subsection (a)(2)(A) provides for a Board of Directors of 13 persons, or such other number as the Director determines appropriate, 'elected annually by the voting common stockholders'. Establishes the formal name, corporate form, and that board seats exist and are elected by stockholders - not presidentially appointed."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap11A-sec1451.htm",
+          "locator": "12 U.S.C. 1451(b)",
+          "observed_on": "2026-10-05",
+          "establishes": "Definition within the chapter: 'The term \"Corporation\" means the Federal Home Loan Mortgage Corporation created by this chapter.' Confirms the chapter's referent."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap46-sec4502.htm",
+          "locator": "12 U.S.C. 4502(3), (10), (20)",
+          "observed_on": "2026-10-05",
+          "establishes": "FHFA's definitions name the 'Federal Home Loan Mortgage Corporation Act' as an authorizing statute and include 'the Federal Home Loan Mortgage Corporation and any affiliate thereof' in both 'enterprise' and 'regulated entity'. Establishes that one and the same corporation is the subject of both the Freddie Mac nickname and the formal name in current federal law."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Federal Housing Finance Agency\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 Government Manual states FHFA \"oversees vital components of those markets: the housing Government-Sponsored Enterprises of Fannie Mae, Freddie Mac, and the Federal Home Loan Bank System\" and that \"The FHFA also acts as the conservator of Fannie Mae and Freddie Mac.\" This is the authority for the GSE classification of those three, and a DATED (2025 edition) observation of conservatorship - it is not proof of conservatorship status on any later date."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definitions \"Enterprise\" and \"Bank System\"",
+          "observed_on": "2026-10-05",
+          "establishes": "\"Enterprise means Fannie Mae and Freddie Mac (collectively, Enterprises) and any affiliate thereof.\" \"Bank System means the Federal Home Loan Bank System, consisting of all of the Banks and the Office of Finance.\" Establishes FHFA's regulatory groupings, not ownership or sponsorship."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "No record named 'Federal Home Loan Mortgage Corporation' or containing 'home loan mortgage' exists in the Federal Register agency registry. Consistent with its non-agency status; absence is not evidence of non-existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Paired with the FREDDIE merge: the owner must accept the single canonical entity and the resulting duplicate-removal, and must confirm that this entity stays distinct from the Federal Home Loan Banks.",
+      "open_question": "Which chart label should the spine present as the display name for this entity, the formal name or 'Freddie Mac'? Also unresolved: current conservatorship status (see FANNIE)."
+    },
+    {
+      "occurrence_id": "chart-06:line-694:node-GINNIE",
+      "source_local_id": "GINNIE",
+      "source_label": "Ginnie Mae",
+      "parent_subgraph": "HOUSING",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:government-national-mortgage-association",
+      "proposed_canonical_name": "Government National Mortgage Association",
+      "proposed_aliases": [
+        "Ginnie Mae",
+        "GNMA",
+        "GinnieMae"
+      ],
+      "rationale": "Maps to a real entity; 'Ginnie Mae' is a sourced alias, so the formal name is canonical. This is the member of the HOUSING group whose 'government-owned' framing is best supported: 31 U.S.C. 9101(3)(G) names it a wholly owned Government corporation, and 12 U.S.C. 1717(a)(2)(A) places it 'in the Department of Housing and Urban Development'. Its corporate classification (wholly owned government corporation), its departmental placement (within HUD), and the GSE status of its HOUSING-group neighbours are three different facts and are recorded separately: Ginnie Mae is NOT named among the housing GSEs by the Government Manual's FHFA entry, and it is not regulated by FHFA under 12 U.S.C. 4502(20).",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definition \"Ginnie Mae\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Current FHFA regulatory definition: \"Ginnie Mae means the Government National Mortgage Association.\" Establishes the alias only."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)(G)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Government National Mortgage Association\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap13-subchapIII-sec1717.htm",
+          "locator": "12 U.S.C. 1717(a)(2)(A)",
+          "observed_on": "2026-10-05",
+          "establishes": "The 1968 partition created 'a body corporate without capital stock to be known as Government National Mortgage Association ... which shall be in the Department of Housing and Urban Development'. Establishes creation, the absence of capital stock, and immediate containment within HUD."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=216, name=\"Government National Mortgage Association\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 216, short_name 'GinnieMae', slug 'government-national-mortgage-association') and parent_id 228, which resolves within the same snapshot to 'Housing and Urban Development Department'. Independently corroborates the HUD containment recorded in the statute, and records the alias. The description's statement that it was 'created as a Government-owned corporation within the Department of Housing and Urban Development' is the publisher's characterisation."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Department of Housing and Urban Development\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition describes HUD channelling 'funds from investors to the mortgage industry through the Government National Mortgage Association-Ginnie Mae' and states 'Ginnie Mae is a Government corporation' whose securities 'are the only mortgage-backed securities to carry the full faith and credit guaranty of the U.S. Government.' Corroborates the alias, the corporate classification and the HUD relationship."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Organization = 'GOVERNMENT NATIONAL MORTGAGE ASSOCIATION' in opm-plum-all.csv",
+          "observed_on": "2026-10-05",
+          "establishes": "PLUM carries appointed-position rows under this organization name, corroborating that Ginnie Mae holds positions within the 5 U.S.C. 3330f reporting scope. Dated agency-certified observations only; no occupancy inferred."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "At what level does Ginnie Mae sit inside HUD - directly under the Department, or under a sub-component? 12 U.S.C. 1717(a)(2)(A) and the Federal Register registry both place it directly under HUD, which is what COMPONENT_OF requires (immediate containment), but the Government Manual discusses it among HUD's program activities rather than as a listed sub-entity."
+    },
+    {
+      "occurrence_id": "chart-06:line-696:node-FHLB",
+      "source_local_id": "FHLB",
+      "source_label": "Federal Home Loan Banks",
+      "parent_subgraph": "HOUSING",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-home-loan-banks",
+      "proposed_canonical_name": "Federal Home Loan Banks",
+      "proposed_aliases": [
+        "FHLBanks",
+        "Federal Home Loan Bank System",
+        "FHLB System"
+      ],
+      "rationale": "Retained as drawn, but as an explicit AGGREGATE rather than a single corporation, and that is the flag. The plural is statutory and legally load-bearing: 31 U.S.C. 9101(2)(C) names 'the Federal Home Loan Banks' collectively as a mixed-ownership Government corporation; 12 U.S.C. 1423 directs the Director to divide the country into 'not less than eight nor more than twelve districts' with a Bank formed in each; and 12 CFR 1201.1 defines 'Bank', title case, as 'a Federal Home Loan Bank established under section 12 of the Bank Act' and 'Bank System' as 'the Federal Home Loan Bank System, consisting of all of the Banks and the Office of Finance.' So individual Banks are separately chartered entities and the Office of Finance is a further distinct component. Three classifications apply in parallel and none is exclusive: mixed-ownership government corporation (31 U.S.C. 9101(2)(C)), FHFA regulated entity (12 U.S.C. 4502(20)(C)), and housing GSE (Government Manual, FHFA entry, which names 'the Federal Home Loan Bank System'). I did NOT determine the current number of Banks and do not assert one.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(2)(C)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Federal Home Loan Banks\" in the definition of \"mixed-ownership Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap11-sec1421.htm",
+          "locator": "12 U.S.C. 1421",
+          "observed_on": "2026-10-05",
+          "establishes": "Short title: 'This chapter may be cited as the \"Federal Home Loan Bank Act.\"' Establishes the governing statute, distinct from the Federal Home Loan Mortgage Corporation Act."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap11-sec1423.htm",
+          "locator": "12 U.S.C. 1423(a)",
+          "observed_on": "2026-10-05",
+          "establishes": "'As soon as practicable the Director shall divide the continental United States, Puerto Rico, the Virgin Islands, Guam, and the Territories of Alaska and Hawaii into not less than eight nor more than twelve districts' with Banks formed under the chapter. Establishes that the Banks are district-chartered plural entities and that the count is a statutory range, not a fixed number."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definitions \"Enterprise\" and \"Bank System\"",
+          "observed_on": "2026-10-05",
+          "establishes": "\"Enterprise means Fannie Mae and Freddie Mac (collectively, Enterprises) and any affiliate thereof.\" \"Bank System means the Federal Home Loan Bank System, consisting of all of the Banks and the Office of Finance.\" Establishes FHFA's regulatory groupings, not ownership or sponsorship."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap46-sec4502.htm",
+          "locator": "12 U.S.C. 4502(20)(C)",
+          "observed_on": "2026-10-05",
+          "establishes": "'regulated entity' includes 'any Federal Home Loan Bank', establishing FHFA regulatory jurisdiction over each Bank individually."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Federal Housing Finance Agency\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 Government Manual states FHFA \"oversees vital components of those markets: the housing Government-Sponsored Enterprises of Fannie Mae, Freddie Mac, and the Federal Home Loan Bank System\" and that \"The FHFA also acts as the conservator of Fannie Mae and Freddie Mac.\" This is the authority for the GSE classification of those three, and a DATED (2025 edition) observation of conservatorship - it is not proof of conservatorship status on any later date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "No 'Federal Home Loan Bank' record exists in the Federal Register agency registry; the nearest records are the Federal Housing Finance Agency (174) and the abolished Federal Housing Finance Board (175). Consistent with the Banks not being publishing agencies."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "This single node stands for a statutory system of separately chartered banks plus an Office of Finance. Whether P0 keeps the aggregate, mints component identities for each Bank, or does both is a modelling decision for the owner - the same question the review checklist raises for the Federal Reserve System in chart-05.",
+      "open_question": "How many Federal Home Loan Banks currently exist, and what are their individual identities? Nothing retrieved establishes a current count; 12 U.S.C. 1423 gives only the range 8-12. The settling source would be FHFA's current list of the Banks."
+    },
+    {
+      "occurrence_id": "chart-06:line-705:node-FAMC",
+      "source_local_id": "FAMC",
+      "source_label": "Farm Credit System",
+      "parent_subgraph": "FARM",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:farm-credit-system",
+      "proposed_canonical_name": "Farm Credit System",
+      "proposed_aliases": [
+        "FCS"
+      ],
+      "rationale": "Retained as drawn, as an explicit statutory AGGREGATE, and flagged. 12 U.S.C. 2002(a) defines its composition by enumeration: 'The Farm Credit System shall include the Farm Credit Banks, the bank for cooperatives, Agricultural Credit Banks, the Federal Land Bank Associations, the Federal Land Credit Associations, the Production Credit Associations, the agricultural credit associations, the Federal Farm Credit Banks Funding Corporation, the Federal Agricultural Mortgage Corporation, service corporations established pursuant to section 2211 of this title, and such other institutions as may be made a part of the Farm Credit System, all of which shall be chartered by and subject to regulation by the Farm Credit Administration.' So it is a named statutory system of chartered institutions, not a single corporation, and it has no single chartering instrument and no single leadership seat. Two namesake traps are avoided here. First, the chart's local id 'FAMC' would normally abbreviate the Federal Agricultural Mortgage Corporation, but the LABEL is 'Farm Credit System'; the label governs, and the id is disregarded. Second, this entity must NOT be merged with chart-05's 'Farm Credit Administration' node - the FCA is the separate regulator that charters and regulates System institutions, which 12 U.S.C. 2002(a) states expressly. Finally, 12 U.S.C. 2002(a) places the Federal Agricultural Mortgage Corporation INSIDE the System, which makes the chart's sibling placement of FARMER_MAC alongside this node a containment relation the chart failed to draw.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap23-sec2002.htm",
+          "locator": "12 U.S.C. 2002(a)-(b)",
+          "observed_on": "2026-10-05",
+          "establishes": "The System's statutory composition list and the provision that all its institutions 'shall be chartered by and subject to regulation by the Farm Credit Administration', plus the not-more-than-twelve farm credit districts in subsection (b). Establishes that the System is an enumerated aggregate and that FCA is its charterer and regulator; it does not make the System a corporation and does not establish the current count of any institution class."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Farm Credit Administration\", element <MissionStatement/ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition states FCA 'ensures the safe and sound operation of the banks, associations, affiliated service organizations, and other entities of the Farm Credit System', that 'Authority for the organization and activities of the Farm Credit System may be found in the Farm Credit Act of 1971, as amended', and that FCA 'conducts examinations of the various Farm Credit lending institutions, which are Farm Credit Banks, the Agricultural Credit Bank, Agricultural Credit Associations, and Federal Land Credit Associations.' Corroborates the regulator relationship and the System's institutional composition from the Manual's own prose."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "There is no Federal Register agency record for 'Farm Credit System' itself. The registry contains the Farm Credit Administration (id 154, the regulator) and the Farm Credit System Insurance Corporation (id 156, 'a Federal government-controlled corporation established by the Agricultural Credit Act of 1987' whose board 'serve concurrently as the Farm Credit Administration (FCA) Board'). Establishes that the registry treats the regulator and the insurance corporation as entities while the System is not one of them - direct support for the namesake non-merge."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "An aggregate with no charter and no head is being admitted as an Organization. The owner must decide whether the Farm Credit System is an Organization, a Taxon, or a view aggregate whose component institution classes carry the real identities - and must confirm the deliberate non-merge with chart-05's Farm Credit Administration.",
+      "open_question": "Should the Farm Credit System be split into its 12 U.S.C. 2002(a) component institution classes, and should the uncharted containment 'Federal Agricultural Mortgage Corporation is an institution of the Farm Credit System' be seeded as MEMBER_OF even though the chart draws no arrow for it?"
+    },
+    {
+      "occurrence_id": "chart-06:line-706:node-FARMER_MAC",
+      "source_local_id": "FARMER_MAC",
+      "source_label": "Farmer Mac",
+      "parent_subgraph": "FARM",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-agricultural-mortgage-corporation",
+      "proposed_canonical_name": "Federal Agricultural Mortgage Corporation",
+      "proposed_aliases": [
+        "Farmer Mac",
+        "FAMC"
+      ],
+      "rationale": "Maps to a real entity; 'Farmer Mac' is a sourced alias of the Federal Agricultural Mortgage Corporation, so the formal name is canonical. 12 U.S.C. 2279aa-1(a) establishes it as 'a federally chartered instrumentality of the United States' and, in paragraph (a)(2), as 'an institution of the Farm Credit System', while (a)(3) makes the Corporation and the rest of the System mutually non-liable for each other's debts. Those are three distinct facts and none of them is 'government-owned'. It is absent from both 31 U.S.C. 9101 lists, so it is not a chapter-91 government corporation, and no retrieved source applies the GSE label to it - the Government Manual's GSE sentence names only Fannie Mae, Freddie Mac and the Federal Home Loan Bank System. Its regulator is the Farm Credit Administration, not FHFA.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap23-subchapVIII-partA-sec2279aa-1.htm",
+          "locator": "12 U.S.C. 2279aa-1(a)(1)-(3)",
+          "observed_on": "2026-10-05",
+          "establishes": "'There is hereby established a corporation to be known as the Federal Agricultural Mortgage Corporation, which shall be a federally chartered instrumentality of the United States'; 'The Corporation shall be an institution of the Farm Credit System'; and the reciprocal non-liability provisions. Establishes the formal name, the instrumentality classification, and System membership; it does not establish federal ownership or GSE status."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Farm Credit Administration\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition states 'The Agricultural Credit Act of 1987, as amended (12 U.S.C. 2279aa-1), established the Federal Agricultural Mortgage Corporation, commonly known as Farmer Mac. The Corporation, designated as part of the Farm Credit System, is a federally chartered instrumentality of the United States ...' and 'The Administration examines and regulates Farmer Mac to ensure the safety and soundness of its operations.' This is the source for the 'Farmer Mac' alias and for FCA's regulatory jurisdiction."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap23-sec2002.htm",
+          "locator": "12 U.S.C. 2002(a)",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently lists 'the Federal Agricultural Mortgage Corporation' among the institutions the Farm Credit System 'shall include', all of which 'shall be chartered by and subject to regulation by the Farm Credit Administration'."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "No 'Agricultural Mortgage' or 'Farmer Mac' record exists in the Federal Register agency registry. Consistent with non-agency status; absence proves nothing about existence."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Farmer Mac is routinely called a GSE in general usage, but no source I retrieved applies that label to it, and the chart-specific guidance forbids inventing the classification. A human must decide whether to add a GSE classification on other authority or leave it off.",
+      "open_question": "Is there an authority that classifies the Federal Agricultural Mortgage Corporation as a government-sponsored enterprise, as opposed to a 'federally chartered instrumentality' and 'institution of the Farm Credit System'? Does it satisfy every element of the 2 U.S.C. 622(8) definition?"
+    },
+    {
+      "occurrence_id": "chart-06:line-707:node-CCC",
+      "source_local_id": "CCC",
+      "source_label": "Commodity Credit Corporation",
+      "parent_subgraph": "FARM",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:commodity-credit-corporation",
+      "proposed_canonical_name": "Commodity Credit Corporation",
+      "proposed_aliases": [
+        "CCC"
+      ],
+      "rationale": "Maps to a real entity exactly as drawn; the chart label is the formal statutory name. Four facts are recorded separately rather than collapsed: corporate classification (31 U.S.C. 9101(3)(A), wholly owned Government corporation); statutory character (15 U.S.C. 714, 'an agency and instrumentality of the United States'); departmental containment ('within the Department of Agriculture', corroborated by the Federal Register registry's parent_id 12 = Agriculture Department); and supervision ('subject to the general supervision and direction of the Secretary of Agriculture'). The chart's placement of CCC in an 'Agricultural / Farm Credit' box alongside the Farm Credit System is editorial - nothing retrieved makes CCC part of the Farm Credit System, and 12 U.S.C. 2002(a) does not list it.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)(A)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Commodity Credit Corporation\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title15/html/USCODE-2024-title15-chap15-subchapII-sec714.htm",
+          "locator": "15 U.S.C. 714",
+          "observed_on": "2026-10-05",
+          "establishes": "Charter: 'there is created a body corporate to be known as Commodity Credit Corporation ..., which shall be an agency and instrumentality of the United States, within the Department of Agriculture, subject to the general supervision and direction of the Secretary of Agriculture.' The Statutory Notes record the popular name 'Commodity Credit Corporation Charter Act'. Establishes creation, instrumentality status, USDA containment and the supervision relationship."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=76, name=\"Commodity Credit Corporation\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 76, short_name CCC, slug 'commodity-credit-corporation') with parent_id 12, which resolves within the same snapshot to 'Agriculture Department' - independent corroboration of immediate containment in USDA. The description adds the 1933 Delaware incorporation, the 1 July 1939 transfer to USDA and the 1 July 1948 reincorporation under the Charter Act (62 Stat. 1070; 15 U.S.C. 714), which is a sourced identity/continuity history rather than a rename."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Department of Agriculture\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition states 'The Commodity Credit Corporation, an agency and instrumentality of the United States within the USDA, is under the supervision of the Secretary of Agriculture. The Corporation does not have any employees, but relies on various Federal agencies, principally those in the USDA, to conduct its operations.' Corroborates containment and supervision, and establishes that CCC has no employees of its own - which is why no leadership seat is proposed for it here."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Does the spine want to represent CCC's 1933-1948 corporate history (Delaware charter, transfer to USDA, reincorporation) as one continuous entity or as a predecessor relationship? The Federal Register description asserts continuity but a reviewed identity decision is required under SPEC 3.1."
+    },
+    {
+      "occurrence_id": "chart-06:line-715:node-FDIC",
+      "source_local_id": "FDIC",
+      "source_label": "FDIC",
+      "parent_subgraph": "FIN",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-deposit-insurance-corporation",
+      "proposed_canonical_name": "Federal Deposit Insurance Corporation",
+      "proposed_aliases": [
+        "FDIC"
+      ],
+      "rationale": "Maps to a real entity; the chart label is the acronym, so the formal statutory name is adopted as canonical. This node is the clearest case for the guidance's 'permit overlapping classifications' instruction: 31 U.S.C. 9101(2)(B) names the FDIC a MIXED-OWNERSHIP Government corporation, the Federal Register registry describes it as 'an independent agency created by the Congress', and the Government Manual lists it under 'Executive Branch: Independent Agencies and Government Corporations'. All three can hold simultaneously; none should be forced into an exclusive enum. Separately from classification: the registry records a five-member Board of Directors including a Chairman, a Vice Chairman, an Appointive Director, the Comptroller of the Currency and the Director of the Bureau of Consumer Financial Protection, with no more than three from one political party - that is the existence of leadership seats and ex officio cross-memberships, not a roster, and no incumbent is proposed.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(2)(B)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Federal Deposit Insurance Corporation\" in the definition of \"mixed-ownership Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap16-sec1811.htm",
+          "locator": "12 U.S.C. 1811(a)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishment: 'There is hereby established a Federal Deposit Insurance Corporation ... which shall insure, as hereinafter provided, the deposits of all banks and savings associations which are entitled to the benefits of insurance under this chapter'. Establishes creation and the insurance function."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=164, name=\"Federal Deposit Insurance Corporation\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 164, short_name FDIC, parent_id null) and the description's statements that it is 'an independent agency created by the Congress', 'was established under the Banking Act of 1933', 'does not operate on funds appropriated by Congress', and that management 'consists of a five-member Board of Directors' including the Comptroller of the Currency and the Director of the Bureau of Consumer Financial Protection. Establishes the registry's classification language, the funding mechanism, and the existence and ex officio composition of board seats; it is undated narrative and is not evidence of current membership."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Federal Deposit Insurance Corporation\", element <Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "Listed as a top-level entity under 'Executive Branch: Independent Agencies and Government Corporations' in the 2025 edition. Establishes the Manual's editorial branch placement only."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency = 'FEDERAL DEPOSIT INSURANCE CORPORATION' in opm-plum-all.csv",
+          "observed_on": "2026-10-05",
+          "establishes": "PLUM carries appointed-position rows under this agency, including a distinct 'FEDERAL DEPOSIT INSURANCE CORPORATION, OFFICE OF THE INSPECTOR GENERAL' organization. Establishes that positions in the 5 U.S.C. 3330f scope exist and that the OIG is reported as a separate organization; dated agency-certified observations only."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Should the two ex officio FDIC board seats (the Comptroller of the Currency and the CFPB Director) be modelled as MEMBER_OF edges from seats that belong to other organizations? That requires seat entities this chart does not supply."
+    },
+    {
+      "occurrence_id": "chart-06:line-716:node-EXIM",
+      "source_local_id": "EXIM",
+      "source_label": "Export-Import Bank of the U.S.",
+      "parent_subgraph": "FIN",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:export-import-bank-of-the-united-states",
+      "proposed_canonical_name": "Export-Import Bank of the United States",
+      "proposed_aliases": [
+        "Ex-Im Bank",
+        "EXIM",
+        "EIB/USEIB"
+      ],
+      "rationale": "Maps to a real entity as drawn; 'of the U.S.' is an abbreviation of the statutory name, so the full formal name is canonical. Overlapping classifications again, both sourced and both kept: 12 U.S.C. 635(a)(1) creates 'a corporation with the name Export-Import Bank of the United States, which shall be an agency of the United States of America', while 31 U.S.C. 9101(3)(C) names it a wholly owned Government corporation. The Federal Register description adds that it 'operates as an independent agency of the U.S. Government under the authority of the Export-Import Bank Act of 1945, as amended (12 U.S.C. 635 et seq.)' and that its Board of Directors consists of a President and Chairman, a First Vice President and Vice Chair and three other Directors, all presidentially appointed with Senate advice and consent - leadership seats and their selection method, recorded separately from corporate classification.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)(C)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Export-Import Bank of the United States\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap6A-subchapI-sec635.htm",
+          "locator": "12 U.S.C. 635(a)(1)",
+          "observed_on": "2026-10-05",
+          "establishes": "'There is created a corporation with the name Export-Import Bank of the United States, which shall be an agency of the United States of America.' Establishes the formal name and the dual corporation/agency character."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=151, name=\"Export-Import Bank\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 151, short_name 'EIB/USEIB', slug 'export-import-bank', parent_id null) and the description's account of the 1945 Act authority and the five-member Board of Directors appointed by the President with the advice and consent of the Senate. Note the registry's `name` field is the short form 'Export-Import Bank', which is why the statutory name is preferred as canonical. Undated narrative; no current board membership follows."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Export-Import Bank of the United States\", element <AgencyName/Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition carries the full formal name 'Export-Import Bank of the United States' as a top-level entity under 'Executive Branch: Independent Agencies and Government Corporations'. Corroborates the formal name and the Manual's branch placement."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency values 'EXPORT-IMPORT BANK' and 'EXPORT-IMPORT BANK OFFICE OF THE INSPECTOR GENERAL' in opm-plum-all.csv",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that appointed positions in the 5 U.S.C. 3330f scope exist for the Bank and that its OIG is reported as a separate agency string. Dated agency-certified observations only."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "The Bank's lending authority has historically been subject to periodic reauthorization. Nothing retrieved establishes the current state of its charter authority or board quorum, so no lifecycle or capacity claim is proposed."
+    },
+    {
+      "occurrence_id": "chart-06:line-717:node-FFB",
+      "source_local_id": "FFB",
+      "source_label": "Federal Financing Bank",
+      "parent_subgraph": "FIN",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-financing-bank",
+      "proposed_canonical_name": "Federal Financing Bank",
+      "proposed_aliases": [
+        "FFB"
+      ],
+      "rationale": "Maps to a real entity exactly as drawn; the chart label is the formal statutory name. 12 U.S.C. 2283 creates 'a body corporate to be known as the Federal Financing Bank, which shall have succession until dissolved by an Act of Congress', provides that 'The Bank shall be subject to the general supervision and direction of the Secretary of the Treasury' and that 'The Bank shall be an instrumentality of the United States Government'. Note what is NOT established: the FFB is absent from both 31 U.S.C. 9101 lists, so it is not a chapter-91 government corporation, and it is absent from all 473 Federal Register agency records and is not a listed Government Manual entity. Its only corroboration in the curated authorities is a single sentence in the Treasury entry. Supervision by the Secretary of the Treasury is a supervision fact; whether it supports a COMPONENT_OF edge to Treasury is a separate question I do not resolve.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap24-sec2283.htm",
+          "locator": "12 U.S.C. 2283",
+          "observed_on": "2026-10-05",
+          "establishes": "Verbatim creation text, Treasury supervision, and instrumentality status, enacted by Pub. L. 93-224, sec. 4, Dec. 29, 1973, 87 Stat. 937. Establishes corporate existence in statute and the supervision relationship; it does not establish current operations."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap24-sec2281.htm",
+          "locator": "12 U.S.C. 2281, Statutory Notes, Short Title",
+          "observed_on": "2026-10-05",
+          "establishes": "'Pub. L. 93-224, sec. 1, Dec. 29, 1973 ... may be cited as the \"Federal Financing Bank Act of 1973\"', with the congressional findings on coordinating federal and federally assisted borrowing. Establishes the governing Act and its stated purpose."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Department of the Treasury\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition states that the Office of Financial Markets 'also oversees the Federal Financing Bank'. Establishes that the Manual places oversight of the FFB in a named Treasury office as of that edition; it does not establish immediate organizational containment and names no FFB leadership seat."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "No record named 'Federal Financing Bank' exists in the Federal Register agency registry (searching 'financing' returns none). Establishes only that the FFB is not a registry-listed publishing agency; per the registry's caveat this is not evidence it does not exist."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Coverage for this entity is thin: one statute plus one sentence of Manual prose, with no registry record, no Manual entity, and no PLUM positions. Any containment or operating-status claim beyond 'created by statute, supervised by the Secretary of the Treasury' is unsupported by what I retrieved.",
+      "open_question": "Does the Federal Financing Bank currently operate, and does Treasury supervision amount to immediate organizational containment (COMPONENT_OF) or only supervision? A Treasury financial report or an FFB statement of operations would settle the first; an organizational chart or a delegation order the second."
+    },
+    {
+      "occurrence_id": "chart-06:line-718:node-ICO",
+      "source_local_id": "ICO",
+      "source_label": "Financing Corporation",
+      "parent_subgraph": "FIN",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:financing-corporation",
+      "proposed_canonical_name": "Financing Corporation",
+      "proposed_aliases": [
+        "FICO"
+      ],
+      "rationale": "Maps to a real, statutorily chartered entity; the chart label is its statutory name and 12 CFR 1201.1 supplies the alias 'FICO'. The chart's local id 'ICO' appears to be a truncation of FICO and is disregarded in favour of the label. Identity is retained; the OPERATING AND DISSOLUTION STATUS is the part I could not settle, and the guidance's five-way distinction is the reason this is not marked historical. What IS established: it is chartered under 12 U.S.C. 1441(a); 31 U.S.C. 9101(2)(H) names it a mixed-ownership Government corporation and 12 U.S.C. 1441(h)(3) says it 'shall be treated, for purposes of sections 9105, 9107, and 9108 of title 31, as a mixed-ownership Government corporation which has capital of the Government'; 12 U.S.C. 1441(b)(6)(A) provides it 'shall have no paid employees'; and 12 U.S.C. 1441(i)(1) provides it 'shall be dissolved, as soon as practicable, after the earlier of - (A) the maturity and full payment of all obligations issued by the Financing Corporation pursuant to this section; or (B) December 31, 2026.' That is a CONDITIONAL statutory dissolution mandate, not a completed dissolution, and the calendar backstop had not passed at my observation date. FHFA's 2018 final rule says the obligations 'began to mature in 2017' and that the last 'will mature in September 2019' - a forward-looking projection made in 2018, not a verified completion - and describes dissolution as 'impending'. Nothing I retrieved records that dissolution actually occurred, and 12 CFR part 1271 subpart D, 'Financing Corporation Operations', is still present in the eCFR at the 2026-10-01 point-in-time, which shows the regulatory framework has not been removed but proves nothing about operations.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1201",
+          "locator": "12 CFR 1201.1, definition \"Financing Corporation or FICO\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Current FHFA regulatory definition: \"Financing Corporation or FICO means the Financing Corporation established and supervised by the Director under section 21 of the Bank Act (12 U.S.C. 1441) and part 1271 of this chapter.\" Establishes the name/alias and the chartering authority; establishes nothing about whether FICO currently operates."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(2)(H)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Financing Corporation\" in the definition of \"mixed-ownership Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title12/html/USCODE-2024-title12-chap11-sec1441.htm",
+          "locator": "12 U.S.C. 1441(a), (b)(1), (b)(6)(A), (c)(6), (h)(3), (i)(1)-(2)",
+          "observed_on": "2026-10-05",
+          "establishes": "Charter by the Director; a three-member directorate drawn from the Federal Home Loan Banks' Office of Finance and two Bank presidents; 'The Financing Corporation shall have no paid employees'; the power 'To have succession until dissolved'; treatment as a mixed-ownership Government corporation with capital of the Government for 31 U.S.C. 9105/9107/9108 purposes; and the conditional dissolution mandate with the 31 December 2026 backstop plus the Director's authority to conclude its affairs. Establishes existence in statute, governance form, and the dissolution CONDITION. It does not establish that dissolution has occurred."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.federalregister.gov/documents/full_text/text/2018/12/07/2018-26449.txt",
+          "locator": "83 FR 63054 (Dec. 7, 2018), FHFA final rule 'Miscellaneous Federal Home Loan Bank Operations and Authorities-Financing Corporation Assessments', effective Jan. 7, 2019; SUMMARY and the Regulatory Flexibility discussion",
+          "observed_on": "2026-10-05",
+          "establishes": "Primary-source statements I read in the full text: 'FICO is a mixed-ownership, tax-exempt government corporation, chartered in 1987 by the former Federal Home Loan Bank Board'; 'The Obligations began to mature in 2017, and the last Obligation will mature in September 2019'; 'By statute, FHFA must dissolve FICO as soon as practicable after it has made the final payments of principal and interest due on its Obligations, the last of which matures in September 2019'; and 'FHFA's interpretation of the facts and legal authorities governing FICO's assessments in view of its impending dissolution remain unchanged.' Establishes the 2018-19 wind-down of FICO's assessment function and that dissolution was then impending. Because the maturity statement is prospective, it does NOT establish that the obligations were in fact fully paid or that dissolution was completed."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.ecfr.gov/api/versioner/v1/full/2026-10-01/title-12.xml?part=1271",
+          "locator": "12 CFR part 1271, subpart D 'Financing Corporation Operations' (sections 1271.30 through 1271.39), eCFR point-in-time 2026-10-01",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that FHFA's FICO operating regulations - definitions, general authority, investment policy, book-entry procedure, Bank and Office of Finance employees, budget and expenses, assessments, reports and review of books - are still codified as of that date. Establishes the persistence of the regulatory framework ONLY; a codified regulation is not evidence that the regulated entity currently operates."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records",
+          "observed_on": "2026-10-05",
+          "establishes": "No 'Financing Corporation' record exists in the Federal Register agency registry; the nearest records are the Resolution Trust Corporation (452) and the Thrift Depositor Protection Oversight Board (488), both historical bodies from the same savings-and-loan resolution era, which are present in the registry. Establishes that the registry does include defunct bodies of this era while not including FICO."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Whether FICO still legally exists is precisely the kind of dated claim the guidance warns about. Three separate facts must not be collapsed: a statutory dissolution CONDITION (12 U.S.C. 1441(i)(1)), a 2018 regulatory wind-down of its assessment function (83 FR 63054), and an actual completed dissolution - for which I found no source. The 31 December 2026 statutory backstop also falls shortly after the grounding date, so any status recorded now will need re-verification.",
+      "open_question": "Were all FICO obligations in fact paid in full, and did FHFA complete FICO's dissolution under 12 U.S.C. 1441(i)? Settling sources would be an FHFA annual report or Federal Register notice announcing the dissolution, a GAO audit under 31 U.S.C. 9105, or removal of 12 CFR part 1271 subpart D. Until then lifecycle_status must be unknown, not 'historical'."
+    },
+    {
+      "occurrence_id": "chart-06:line-719:node-PENSION",
+      "source_local_id": "PENSION",
+      "source_label": "Pension Benefit Guaranty Corporation",
+      "parent_subgraph": "FIN",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:pension-benefit-guaranty-corporation",
+      "proposed_canonical_name": "Pension Benefit Guaranty Corporation",
+      "proposed_aliases": [
+        "PBGC"
+      ],
+      "rationale": "Maps to a real entity exactly as drawn; the chart label is the formal statutory name. Classification and placement are separate, sourced facts: 29 U.S.C. 1302(a) establishes it 'within the Department of Labor' as 'a body corporate', and 31 U.S.C. 9101(3)(J) names it a wholly owned Government corporation. Governance is distinct again and notable: 29 U.S.C. 1302(a) provides that the corporation 'shall be administered by a Director, who shall be appointed by the President, by and with the advice and consent of the Senate, and who shall act in accordance with the policies established by the board', and the Federal Register description records a board consisting of the Secretaries of Labor, Commerce and the Treasury with the Secretary of Labor as Chairman, plus a seven-member Advisory Committee. So PBGC has both an ex officio board drawn from other organizations' seats and a separately confirmed Director - a plural, role-specific leadership arrangement of exactly the kind SPEC 3.3 requires not be collapsed. The 2025 Government Manual leadership table shows an 'ACTING DIRECTOR' row, which is a capacity signal in that edition; no incumbent name is taken from it and no vacancy is inferred.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)(J)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the Pension Benefit Guaranty Corporation\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title29/html/USCODE-2024-title29-chap18-subchapIII-subtitleA-sec1302.htm",
+          "locator": "29 U.S.C. 1302(a)",
+          "observed_on": "2026-10-05",
+          "establishes": "'There is established within the Department of Labor a body corporate to be known as the Pension Benefit Guaranty Corporation. In carrying out its functions under this subchapter, the corporation shall be administered by a Director, who shall be appointed by the President, by and with the advice and consent of the Senate, and who shall act in accordance with the policies established by the board.' Establishes creation, containment within DOL, corporate form, and the Director's selection method."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=405, name=\"Pension Benefit Guaranty Corporation\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 405, short_name PBGC, parent_id null - note the registry does NOT nest it under Labor, unlike the statute's 'within the Department of Labor') and the description's statements that PBGC 'is a self-financing, wholly owned Government corporation subject to the Government Corporation Control Act (31 U.S.C. 9101-9109)', that it 'operates in accordance with policies established by its Board of Directors, which consists of the Secretaries of Labor, Commerce, and the Treasury', that 'The Secretary of Labor is Chairman of the Board', and that a seven-member Advisory Committee advises on investment issues. Establishes the classification and the board's ex officio composition; undated narrative, so no current membership follows."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Pension Benefit Guaranty Corporation\", element <Category/LeaderShipTables>",
+          "observed_on": "2026-10-05",
+          "establishes": "Listed under 'Executive Branch: Independent Agencies and Government Corporations' in the 2025 edition, with a leadership table whose title rows include 'CHAIR (Secretary of Labor)', 'Member (Secretary of the Treasury)', 'Member (Secretary of Commerce)' and 'ACTING DIRECTOR'. Establishes the existence of those seats and the ex officio pattern as of that edition. No incumbent names are read from it and the presence of an 'ACTING' title is not treated as evidence of a vacancy."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency = 'PENSION BENEFIT GUARANTY CORPORATION' in opm-plum-all.csv",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that appointed positions in the 5 U.S.C. 3330f scope exist for PBGC. Dated agency-certified observations only; no occupancy or vacancy inferred."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "The statute places PBGC 'within the Department of Labor' while the Federal Register registry gives it parent_id null, i.e. treats it as a root. Which is the spine's COMPONENT_OF truth, and does 'within' in 29 U.S.C. 1302(a) mean immediate administrative containment?"
+    },
+    {
+      "occurrence_id": "chart-06:line-720:node-DFC",
+      "source_local_id": "DFC",
+      "source_label": "U.S. International Development Finance Corporation",
+      "parent_subgraph": "FIN",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-international-development-finance-corporation",
+      "proposed_canonical_name": "United States International Development Finance Corporation",
+      "proposed_aliases": [
+        "DFC",
+        "U.S. International Development Finance Corporation"
+      ],
+      "rationale": "Maps to a real entity as drawn; the chart label abbreviates 'United States' to 'U.S.', so the full statutory name is canonical. 22 U.S.C. 9612(a) establishes it 'in the executive branch ... which shall be a wholly owned Government corporation for purposes of chapter 91 of title 31 under the foreign policy guidance of the Secretary of State', and 31 U.S.C. 9101(3)(H) names it in that list - a rare case where branch placement, corporate classification and a policy-guidance relationship all come from one sentence of statute, and they are recorded as three facts. Succession history is relevant but handled cautiously: the 31 U.S.C. 9101 amendment notes record that Pub. L. 115-254 replaced 'the Overseas Private Investment Corporation' with 'the United States International Development Finance Corporation' in the wholly owned list, and the Federal Register registry still carries a separate Overseas Private Investment Corporation record (id 397). That is evidence of a statutory substitution, not by itself proof that OPIC was abolished, so no abolition is asserted here.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title22/html/USCODE-2024-title22-chap103-subchapI-sec9612.htm",
+          "locator": "22 U.S.C. 9612(a)-(b)",
+          "observed_on": "2026-10-05",
+          "establishes": "'There is established in the executive branch the United States International Development Finance Corporation ..., which shall be a wholly owned Government corporation for purposes of chapter 91 of title 31 under the foreign policy guidance of the Secretary of State', plus the purpose clause. Establishes the formal name, executive-branch placement, chapter-91 classification and the State Department policy-guidance relationship."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)(H)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"the United States International Development Finance Corporation\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101, Editorial Notes, 2018 amendment note (Pub. L. 115-254, div. F, title VI, sec. 1470(u), Oct. 5, 2018, 132 Stat. 3519)",
+          "observed_on": "2026-10-05",
+          "establishes": "The amendment history records that the Overseas Private Investment Corporation entry in the wholly owned Government corporation list was replaced by the United States International Development Finance Corporation. Establishes a statutory list substitution and thereby a succession signal; it does NOT by itself establish that OPIC was legally abolished or on what date."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=606, name=\"U.S. International Development Finance Corporation\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 606, short_name DFC, slug 'u-s-international-development-finance-corporation', parent_id null) and the description's statement that the BUILD Act was signed on October 5, 2018 and that DFC 'brings together the capabilities of OPIC and USAID's Development Credit Authority'. Establishes the registry identity and the publisher's account of consolidation. Note the registry separately retains an Overseas Private Investment Corporation record (id 397) with no status flag, consistent with its documented inclusion of defunct bodies."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Agency = 'U.S. INTERNATIONAL DEVELOPMENT FINANCE CORPORATION' in opm-plum-all.csv",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that appointed positions in the 5 U.S.C. 3330f scope exist for DFC. Dated agency-certified observations only."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The OPIC-to-DFC relationship is a succession/identity decision that SPEC 3.1 requires be recorded explicitly rather than inferred, and OPIC appears as a live-looking node in other source material (Federal Register id 397, and the 2025 Government Manual still lists 'Overseas Private Investment Corporation' as a current top-level entity). A human must decide whether DFC is a successor to OPIC, a merger of OPIC and USAID's Development Credit Authority, or a new entity, and what OPIC's lifecycle status becomes.",
+      "open_question": "What instrument and date terminated the Overseas Private Investment Corporation, and is DFC its legal successor? The BUILD Act's transition provisions (title VI of Pub. L. 115-254) would settle it; I did not retrieve them. Also unexplained: the 2025 Government Manual still lists OPIC as a current entity, which conflicts with the 2018 amendment."
+    },
+    {
+      "occurrence_id": "chart-06:line-728:node-UNICOR",
+      "source_local_id": "UNICOR",
+      "source_label": "Federal Prison Industries / UNICOR",
+      "parent_subgraph": "OTHER",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-prison-industries",
+      "proposed_canonical_name": "Federal Prison Industries",
+      "proposed_aliases": [
+        "UNICOR",
+        "FPI",
+        "Federal Prison Industries, Incorporated"
+      ],
+      "rationale": "Maps to a real entity; the chart label already carries both the statutory name and the trade name, and both are sourced, so the statutory name is canonical and 'UNICOR' is kept as an alias. Note a genuine naming discrepancy to preserve rather than smooth over: 18 U.S.C. 4121 names it '\"Federal Prison Industries\", a government corporation of the District of Columbia' while 31 U.S.C. 9101(3)(E) lists 'Federal Prison Industries, Incorporated'. Both spellings are recorded as aliases and no silent normalisation is proposed. Containment is reported at two different granularities by two authorities and must NOT be merged into one COMPONENT_OF edge without review: the Federal Register registry gives parent_id 268 = Justice Department, while the 2025 Government Manual places oversight of FPI in the Bureau of Prisons' Industries, Education, and Vocational Training Division, i.e. two levels deeper. Governance is a separate fact again: 18 U.S.C. 4121 provides for 'a board of six directors, appointed by the President to serve at the will of the President without compensation', drawn from industry, labor, agriculture, retailers and consumers, the Secretary of Defense and the Attorney General - appointment without Senate consent and without compensation, which is why SPEC 3.2's warning against assuming nomination-and-consent for every seat applies here.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(3)(E)",
+          "observed_on": "2026-10-05",
+          "establishes": "Statutory enumeration: 31 U.S.C. 9101 names \"Federal Prison Industries, Incorporated\" in the definition of \"wholly owned Government corporation\" for purposes of chapter 91 of title 31 (Government Corporation Control Act). Establishes the chapter-91 classification only; it does NOT establish current operating status, ownership percentages, branch placement, or leadership arrangements. Observed in the govinfo 2023 edition of the US Code."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title18/html/USCODE-2024-title18-partIII-chap307-sec4121.htm",
+          "locator": "18 U.S.C. 4121",
+          "observed_on": "2026-10-05",
+          "establishes": "'\"Federal Prison Industries\", a government corporation of the District of Columbia, shall be administered by a board of six directors, appointed by the President to serve at the will of the President without compensation.' with the six representational categories. Establishes the statutory name, the DC government-corporation form, the board's size, selection method, tenure and the absence of a Senate-consent requirement."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "record id=183, name=\"Federal Prison Industries\" (local snapshot federal-register-agencies.json)",
+          "observed_on": "2026-10-05",
+          "establishes": "Registry identity (id 183, short_name FPI, slug 'federal-prison-industries') with parent_id 268, which resolves within the same snapshot to 'Justice Department'. The description states FPI is 'commonly referred to as FPI, or by its trade name UNICOR' and is 'a wholly-owned government corporation established by the Congress June 23, 1934'. Establishes the aliases, the classification, and the registry's departmental-level containment."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Bureau of Prisons\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition states 'The Industries, Education, and Vocational Training Division oversees Federal Prison Industries, or UNICOR, which is a wholly owned Government corporation that provides employment and training opportunities for inmates confined in Federal correctional facilities.' The containing entity is a SubEntityLevelTwo node whose chain is Department of Justice > Bureaus > Bureau of Prisons. Establishes the alias and the classification, and establishes a containment claim at a much deeper level than the Federal Register registry's - the two are not reconciled here."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "absence check: no 'FEDERAL PRISON INDUSTRIES' or 'UNICOR' value among the 174 Agency or 1,243 Organization strings in opm-plum-all.csv (the related value present is 'FEDERAL BUREAU OF PRISONS')",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes only that FPI has no positions in OPM's 5 U.S.C. 3330f register under that name. Per OPM's own stated limitations the file is acknowledged to be incomplete, so this absence supports no inference about the entity or its seats."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two authorities give conflicting immediate-parent claims (Justice Department vs the Bureau of Prisons' Industries, Education, and Vocational Training Division). COMPONENT_OF requires IMMEDIATE containment within a stated scope, so seeding either without a decision would publish a contested structural claim. The statutory-name discrepancy between title 18 and title 31 also needs an identity decision.",
+      "open_question": "What is Federal Prison Industries' immediate organizational parent - the Department of Justice, the Bureau of Prisons, or a division within the Bureau? A DOJ or BOP organizational order would settle it. And is 'Federal Prison Industries, Incorporated' the same corporation as 'Federal Prison Industries' or a drafting artefact in 31 U.S.C. 9101?"
+    }
+  ],
+  "relations": [
+    {
+      "occurrence_id": "chart-06:line-665:edge",
+      "source_local_id": "US",
+      "target_local_id": "GSE",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "charter / ownership / sponsorship",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:corporation-for-national-and-community-service",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
+          "qualifiers": {
+            "scope": "US federal executive branch",
+            "capacity": "institutional placement",
+            "condition": "editorial placement in the 2025 US Government Manual unless a statute is cited",
+            "authority_ref": "US Government Manual 2025, Category 'Executive Branch: Independent Agencies and Government Corporations'"
+          },
+          "temporal_note": "As of the 2025 Government Manual edition (edition identifier 2025-12-31), or as of the cited statute's current text; not re-verified on any later date.",
+          "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:export-import-bank-of-the-united-states",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
+          "qualifiers": {
+            "scope": "US federal executive branch",
+            "capacity": "institutional placement",
+            "condition": "editorial placement in the 2025 US Government Manual unless a statute is cited",
+            "authority_ref": "US Government Manual 2025, Category 'Executive Branch: Independent Agencies and Government Corporations'"
+          },
+          "temporal_note": "As of the 2025 Government Manual edition (edition identifier 2025-12-31), or as of the cited statute's current text; not re-verified on any later date.",
+          "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-deposit-insurance-corporation",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
+          "qualifiers": {
+            "scope": "US federal executive branch",
+            "capacity": "institutional placement",
+            "condition": "editorial placement in the 2025 US Government Manual unless a statute is cited",
+            "authority_ref": "US Government Manual 2025, Category 'Executive Branch: Independent Agencies and Government Corporations'"
+          },
+          "temporal_note": "As of the 2025 Government Manual edition (edition identifier 2025-12-31), or as of the cited statute's current text; not re-verified on any later date.",
+          "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:pension-benefit-guaranty-corporation",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
+          "qualifiers": {
+            "scope": "US federal executive branch",
+            "capacity": "institutional placement",
+            "condition": "editorial placement in the 2025 US Government Manual unless a statute is cited",
+            "authority_ref": "US Government Manual 2025, Category 'Executive Branch: Independent Agencies and Government Corporations'; 29 U.S.C. 1302(a) places it within the Department of Labor"
+          },
+          "temporal_note": "As of the 2025 Government Manual edition (edition identifier 2025-12-31), or as of the cited statute's current text; not re-verified on any later date.",
+          "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:tennessee-valley-authority",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
+          "qualifiers": {
+            "scope": "US federal executive branch",
+            "capacity": "institutional placement",
+            "condition": "editorial placement in the 2025 US Government Manual unless a statute is cited",
+            "authority_ref": "US Government Manual 2025, Category 'Executive Branch: Independent Agencies and Government Corporations'"
+          },
+          "temporal_note": "As of the 2025 Government Manual edition (edition identifier 2025-12-31), or as of the cited statute's current text; not re-verified on any later date.",
+          "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-international-development-finance-corporation",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:executive-branch",
+          "qualifiers": {
+            "scope": "US federal executive branch",
+            "capacity": "institutional placement",
+            "condition": "editorial placement in the 2025 US Government Manual unless a statute is cited",
+            "authority_ref": "22 U.S.C. 9612(a): 'There is established in the executive branch the United States International Development Finance Corporation'"
+          },
+          "temporal_note": "As of the 2025 Government Manual edition (edition identifier 2025-12-31), or as of the cited statute's current text; not re-verified on any later date.",
+          "direction_note": "Single-direction source arrow (dotted, US -.-> GSE); this assertion re-expresses the branch-placement component only and does not reverse the drawn direction."
+        }
+      ],
+      "rationale": "The label bundles three legally distinct relations - chartering, ownership, and sponsorship - onto one dotted arrow whose subject is a government-level scope and whose object is a display/taxonomy category. It cannot survive as one assertion, so it is split, and each component is handled on its own terms. (1) CHARTER: not expressible with the predicate registry as drawn. Each entity in this chart is chartered by a specific statute - 16 U.S.C. 831 for TVA, 15 U.S.C. 714 for CCC, 12 U.S.C. 1452(a)(1) for Freddie Mac, 12 U.S.C. 1717 for Fannie Mae and Ginnie Mae, 12 U.S.C. 1441(a) for FICO, 12 U.S.C. 2283 for the FFB, 18 U.S.C. 4121 for FPI, 29 U.S.C. 1302(a) for PBGC, 22 U.S.C. 9612(a) for DFC, 42 U.S.C. 12651 for CNCS, 42 U.S.C. 2996b(a) for LSC, 47 U.S.C. 396(b) for CPB, 20 U.S.C. 41 for the Smithsonian, 12 U.S.C. 2279aa-1(a) for Farmer Mac, 12 U.S.C. 1421-1423 for the FHLBanks. Those belong as authority_ref metadata on each entity, not as an edge from a scope; the registry has no CHARTERED_BY predicate and inventing one is out of scope. (2) OWNERSHIP: OWNS is Organization to Organization, and 'the United States' is not an Organization in this model, so no OWNS edge can be seeded from this node. The sourced ownership-type facts are instead the chapter-91 classifications recorded on the individual node rows - wholly owned for CCC, EXIM, FPI, CNCS, GNMA, DFC, PBGC and TVA; mixed-ownership for FDIC, the FHLBanks and FICO. (3) SPONSORSHIP: likewise a classification, applying on the retrieved evidence only to Fannie Mae, Freddie Mac and the Federal Home Loan Bank System. What CAN be asserted from this arrow without inventing anything is branch placement, so the proposed assertions are IN_SCOPE edges for the six members whose executive-branch placement is directly sourced. No IN_SCOPE edge is proposed for Amtrak (49 U.S.C. 24301(a)(3) excludes it from agency and instrumentality status), CPB (47 U.S.C. 396(b): not an agency or establishment), LSC or the Smithsonian (both Quasi-Official in the Manual, and the Smithsonian's statutory establishment names officers of all three branches), or for Fannie Mae, Freddie Mac, the FHLBanks, the Farm Credit System, Farmer Mac, the FFB, FICO, Ginnie Mae, CCC or FPI, whose placement is either inside a department rather than the branch at large, or not established by anything I retrieved. Per the no-transitive-authority rule, nothing here licenses an inference that the federal government commands any of these entities.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title31/html/USCODE-2023-title31-subtitleVI-chap91-sec9101.htm",
+          "locator": "31 U.S.C. 9101(2) and (3)",
+          "observed_on": "2026-10-05",
+          "establishes": "Supplies the enumerated ownership-type classifications that replace the bundled 'ownership' component of this edge, and shows that the classification is conferred by statute rather than by an organizational relation. Covers 11 of the chart's members and excludes the rest."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title2/html/USCODE-2024-title2-chap17A-sec622.htm",
+          "locator": "2 U.S.C. 622(8)",
+          "observed_on": "2026-10-05",
+          "establishes": "Supplies a statutory DEFINITION of \"government-sponsored enterprise\" (federal charter authorized by law; privately owned via capital stock; board majority elected by private owners; financial institution whose borrowings do not carry the full faith and credit of the Federal Government; no sovereign powers; employees not federal employees) for Congressional Budget Act purposes. It is a definition, NOT an enumerated list, so it does not by itself establish that any particular entity is a GSE."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"Federal Housing Finance Agency\", element <ProgramAndActivities>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 Government Manual states FHFA \"oversees vital components of those markets: the housing Government-Sponsored Enterprises of Fannie Mae, Freddie Mac, and the Federal Home Loan Bank System\" and that \"The FHFA also acts as the conservator of Fannie Mae and Freddie Mac.\" This is the authority for the GSE classification of those three, and a DATED (2025 edition) observation of conservatorship - it is not proof of conservatorship status on any later date."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "GOVMAN-2025-12-31.xml, AgencyName=\"(multiple)\", element <Category>",
+          "observed_on": "2026-10-05",
+          "establishes": "The 2025 edition's Category field, a 7-value controlled vocabulary, places Amtrak, CNCS, EXIM, FDIC, PBGC and TVA under 'Executive Branch: Independent Agencies and Government Corporations' and places the Legal Services Corporation and the Smithsonian Institution under 'Quasi-Official Agencies'. This is the basis for the proposed IN_SCOPE assertions and for withholding them where the Manual does not support them. It is the Manual's editorial categorisation as of that edition, not a statutory determination of branch placement."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title22/html/USCODE-2024-title22-chap103-subchapI-sec9612.htm",
+          "locator": "22 U.S.C. 9612(a)",
+          "observed_on": "2026-10-05",
+          "establishes": "Supplies the one statutory executive-branch placement among these members: DFC is 'established in the executive branch'."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title49/html/USCODE-2024-title49-subtitleV-partC-chap243-sec24301.htm",
+          "locator": "49 U.S.C. 24301(a)(3)",
+          "observed_on": "2026-10-05",
+          "establishes": "Basis for withholding an IN_SCOPE assertion for Amtrak: it 'is not a department, agency, or instrumentality of the United States Government'."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title47/html/USCODE-2024-title47-chap5-subchapIII-partIV-subpartd-sec396.htm",
+          "locator": "47 U.S.C. 396(b)",
+          "observed_on": "2026-10-05",
+          "establishes": "Basis for withholding an IN_SCOPE assertion for CPB: the corporation 'will not be an agency or establishment of the United States Government'."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title42/html/USCODE-2024-title42-chap34-subchapX-sec2996b.htm",
+          "locator": "42 U.S.C. 2996b(a)",
+          "observed_on": "2026-10-05",
+          "establishes": "Basis for withholding an IN_SCOPE assertion for LSC: it is 'a private nonmembership nonprofit corporation'."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "This is the only substantive relation in the chart and it is being decomposed heavily: three bundled components, one of which (charter) has no predicate in the registry, one of which (ownership) cannot be expressed as an edge from a scope, and one of which (sponsorship) applies to three of twenty-one members. The six IN_SCOPE assertions rest largely on the Government Manual's editorial Category field rather than on statute, and five members are deliberately excluded from any assertion on the strength of statutes that contradict the chart's framing. All of that needs the owner's acceptance.",
+      "open_question": "Does the spine need a CHARTERED_BY or ESTABLISHED_BY predicate, or is an authority_ref on the entity sufficient to carry 'created by statute X'? And how should federal equity ownership be represented when the owner is the United States rather than an Organization - as a Taxon classification, or by admitting a scope-level owner?"
+    },
+    {
+      "occurrence_id": "chart-06:line-731:edge",
+      "source_local_id": "GSE",
+      "target_local_id": "INFRA",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "Both endpoints are non-institutional: the source is the chart's category hub (dispositioned `split` into Taxon concepts plus a view hub) and the target is a Mermaid `subgraph` container dispositioned `view_only`. In Mermaid an arrow to a subgraph id is a layout/navigation edge drawn to a container, not a statement about any member inside it. There is therefore no subject, no object and no predicate available: it cannot be COMPONENT_OF (neither endpoint is an Organization), cannot be CLASSIFIED_AS (the target is not a Taxon), and must not become a vague catch-all, since the registry has no RELATED_TO. It carries no authority, no ownership and no containment, and the no-transitive-authority rule forbids reading member relations out of it. Recorded as a membership link in the view group view.chart-06.transportation-infrastructure instead.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records for the target display label",
+          "observed_on": "2026-10-05",
+          "establishes": "The target is a chart-author display label with no corresponding entity in the agency registry, corroborating that this edge connects two non-institutional display nodes. Offered as corroboration only; registry absence is weak evidence by itself."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-732:edge",
+      "source_local_id": "GSE",
+      "target_local_id": "CIVIC",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "Both endpoints are non-institutional: the source is the chart's category hub (dispositioned `split` into Taxon concepts plus a view hub) and the target is a Mermaid `subgraph` container dispositioned `view_only`. In Mermaid an arrow to a subgraph id is a layout/navigation edge drawn to a container, not a statement about any member inside it. There is therefore no subject, no object and no predicate available: it cannot be COMPONENT_OF (neither endpoint is an Organization), cannot be CLASSIFIED_AS (the target is not a Taxon), and must not become a vague catch-all, since the registry has no RELATED_TO. It carries no authority, no ownership and no containment, and the no-transitive-authority rule forbids reading member relations out of it. Recorded as a membership link in the view group view.chart-06.media-culture-civic instead.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records for the target display label",
+          "observed_on": "2026-10-05",
+          "establishes": "The target is a chart-author display label with no corresponding entity in the agency registry, corroborating that this edge connects two non-institutional display nodes. Offered as corroboration only; registry absence is weak evidence by itself."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-733:edge",
+      "source_local_id": "GSE",
+      "target_local_id": "HOUSING",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "Both endpoints are non-institutional: the source is the chart's category hub (dispositioned `split` into Taxon concepts plus a view hub) and the target is a Mermaid `subgraph` container dispositioned `view_only`. In Mermaid an arrow to a subgraph id is a layout/navigation edge drawn to a container, not a statement about any member inside it. There is therefore no subject, no object and no predicate available: it cannot be COMPONENT_OF (neither endpoint is an Organization), cannot be CLASSIFIED_AS (the target is not a Taxon), and must not become a vague catch-all, since the registry has no RELATED_TO. It carries no authority, no ownership and no containment, and the no-transitive-authority rule forbids reading member relations out of it. Recorded as a membership link in the view group view.chart-06.housing-mortgage-finance instead.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records for the target display label",
+          "observed_on": "2026-10-05",
+          "establishes": "The target is a chart-author display label with no corresponding entity in the agency registry, corroborating that this edge connects two non-institutional display nodes. Offered as corroboration only; registry absence is weak evidence by itself."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-734:edge",
+      "source_local_id": "GSE",
+      "target_local_id": "FARM",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "Both endpoints are non-institutional: the source is the chart's category hub (dispositioned `split` into Taxon concepts plus a view hub) and the target is a Mermaid `subgraph` container dispositioned `view_only`. In Mermaid an arrow to a subgraph id is a layout/navigation edge drawn to a container, not a statement about any member inside it. There is therefore no subject, no object and no predicate available: it cannot be COMPONENT_OF (neither endpoint is an Organization), cannot be CLASSIFIED_AS (the target is not a Taxon), and must not become a vague catch-all, since the registry has no RELATED_TO. It carries no authority, no ownership and no containment, and the no-transitive-authority rule forbids reading member relations out of it. Recorded as a membership link in the view group view.chart-06.agricultural-farm-credit instead.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records for the target display label",
+          "observed_on": "2026-10-05",
+          "establishes": "The target is a chart-author display label with no corresponding entity in the agency registry, corroborating that this edge connects two non-institutional display nodes. Offered as corroboration only; registry absence is weak evidence by itself."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-735:edge",
+      "source_local_id": "GSE",
+      "target_local_id": "FIN",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "Both endpoints are non-institutional: the source is the chart's category hub (dispositioned `split` into Taxon concepts plus a view hub) and the target is a Mermaid `subgraph` container dispositioned `view_only`. In Mermaid an arrow to a subgraph id is a layout/navigation edge drawn to a container, not a statement about any member inside it. There is therefore no subject, no object and no predicate available: it cannot be COMPONENT_OF (neither endpoint is an Organization), cannot be CLASSIFIED_AS (the target is not a Taxon), and must not become a vague catch-all, since the registry has no RELATED_TO. It carries no authority, no ownership and no containment, and the no-transitive-authority rule forbids reading member relations out of it. Recorded as a membership link in the view group view.chart-06.financial-development instead.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records for the target display label",
+          "observed_on": "2026-10-05",
+          "establishes": "The target is a chart-author display label with no corresponding entity in the agency registry, corroborating that this edge connects two non-institutional display nodes. Offered as corroboration only; registry absence is weak evidence by itself."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-06:line-736:edge",
+      "source_local_id": "GSE",
+      "target_local_id": "OTHER",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "view_only",
+      "proposed_assertions": [],
+      "rationale": "Both endpoints are non-institutional: the source is the chart's category hub (dispositioned `split` into Taxon concepts plus a view hub) and the target is a Mermaid `subgraph` container dispositioned `view_only`. In Mermaid an arrow to a subgraph id is a layout/navigation edge drawn to a container, not a statement about any member inside it. There is therefore no subject, no object and no predicate available: it cannot be COMPONENT_OF (neither endpoint is an Organization), cannot be CLASSIFIED_AS (the target is not a Taxon), and must not become a vague catch-all, since the registry has no RELATED_TO. It carries no authority, no ownership and no containment, and the no-transitive-authority rule forbids reading member relations out of it. Recorded as a membership link in the view group view.chart-06.other instead.",
+      "evidence": [
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "absence check across all 473 records for the target display label",
+          "observed_on": "2026-10-05",
+          "establishes": "The target is a chart-author display label with no corresponding entity in the agency registry, corroborating that this edge connects two non-institutional display nodes. Offered as corroboration only; registry absence is weak evidence by itself."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    }
+  ],
+  "proposed_view_groups": [
+    {
+      "view_id": "view.chart-06.transportation-infrastructure",
+      "label": "Transportation / Infrastructure",
+      "members": [
+        "AMTRAK",
+        "TVA"
+      ],
+      "note": "display grouping only - carries no institutional authority"
+    },
+    {
+      "view_id": "view.chart-06.media-culture-civic",
+      "label": "Media / Culture / Civic",
+      "members": [
+        "CPB",
+        "SMITHSONIAN",
+        "CNCS",
+        "LEGAL"
+      ],
+      "note": "display grouping only - carries no institutional authority"
+    },
+    {
+      "view_id": "view.chart-06.housing-mortgage-finance",
+      "label": "Housing / Mortgage Finance",
+      "members": [
+        "FANNIE",
+        "FREDDIE",
+        "GINNIE",
+        "FHLB",
+        "FHLM"
+      ],
+      "note": "display grouping only - carries no institutional authority"
+    },
+    {
+      "view_id": "view.chart-06.agricultural-farm-credit",
+      "label": "Agricultural / Farm Credit",
+      "members": [
+        "FAMC",
+        "FARMER_MAC",
+        "CCC"
+      ],
+      "note": "display grouping only - carries no institutional authority"
+    },
+    {
+      "view_id": "view.chart-06.financial-development",
+      "label": "Financial / Development",
+      "members": [
+        "FDIC",
+        "EXIM",
+        "FFB",
+        "ICO",
+        "PENSION",
+        "DFC"
+      ],
+      "note": "display grouping only - carries no institutional authority"
+    },
+    {
+      "view_id": "view.chart-06.other",
+      "label": "Other",
+      "members": [
+        "UNICOR"
+      ],
+      "note": "display grouping only - carries no institutional authority"
+    },
+    {
+      "view_id": "view.chart-06.government-related-entities",
+      "label": "Government-Owned / Sponsored Enterprises",
+      "members": [
+        "INFRA",
+        "CIVIC",
+        "HOUSING",
+        "FARM",
+        "FIN",
+        "OTHER"
+      ],
+      "note": "display grouping only - carries no institutional authority; this is the view-hub half of the GSE node, whose taxonomy half is dispositioned `split` into separate Taxon concepts"
+    }
+  ],
+  "cross_chart_candidates": [
+    {
+      "source_local_id": "US",
+      "likely_same_as": "chart-00 `US` ('U.S. Federal Government') and chart-05 `US` ('U.S. Federal Government')",
+      "confidence": "high",
+      "basis": "Verified directly in source-nodes.csv: chart-00 and chart-05 each contain a node whose local id is literally `US` and whose label is 'U.S. Federal Government' (chart-00's label carries a leading flag emoji). Beyond the label, all three occupy the identical structural position - the unparented root from which the diagram's top-level edges originate. This is a shared chart-root concept, not two institutions; it should resolve to one InstitutionalScope (or one view root) rather than three entities."
+    },
+    {
+      "source_local_id": "FAMC",
+      "likely_same_as": "chart-05 `FCA` ('Farm Credit Administration') - EXPLICIT NON-MERGE",
+      "confidence": "low",
+      "basis": "Recorded so a later pass does not merge these on topical proximity. They are different entities: 12 U.S.C. 2002(a) provides that Farm Credit System institutions 'shall be chartered by and subject to regulation by the Farm Credit Administration', i.e. the FCA is the System's external regulator, and the Federal Register registry carries the FCA as entity id 154 while carrying no entity for the Farm Credit System at all. The correct cross-chart link is a REGULATES assertion from chart-05's FCA to this aggregate (or to its component institutions), not an identity merge."
+    },
+    {
+      "source_local_id": "FANNIE",
+      "likely_same_as": "chart-05 `FHFA` ('Federal Housing Finance Agency') - EXPLICIT NON-MERGE, regulatory link",
+      "confidence": "low",
+      "basis": "Not an identity candidate; logged because the two charts hold the two ends of a sourced REGULATES relation that neither chart draws. 12 U.S.C. 4502(10) and (20) define 'enterprise' and 'regulated entity' to include the Federal National Mortgage Association and the Federal Home Loan Mortgage Corporation and their affiliates, and (20)(C) includes any Federal Home Loan Bank. The same applies to the FREDDIE, FHLM and FHLB occurrences."
+    },
+    {
+      "source_local_id": "GINNIE",
+      "likely_same_as": "the pre-1968 'Federal National Mortgage Association' that is also the predecessor of the FANNIE occurrence - shared PREDECESSOR, not an alias",
+      "confidence": "medium",
+      "basis": "12 U.S.C. 1717(a)(2) provides that on 1 September 1968 the single existing Federal National Mortgage Association 'cease[d] to exist in that form' and was 'partitioned into two separate and distinct bodies corporate, each of which shall have continuity and corporate succession as a separated portion of the previously existing body corporate' - the Government National Mortgage Association and the Federal National Mortgage Association. So Ginnie Mae and Fannie Mae share one statutory predecessor while being distinct entities today. Confidence is medium only because whether the spine mints the pre-1968 entity at all is an open modelling question; the statutory text itself is unambiguous."
+    },
+    {
+      "source_local_id": "DFC",
+      "likely_same_as": "'Overseas Private Investment Corporation' (Federal Register registry id 397; still listed as a current top-level entity in the 2025 US Government Manual) - SUCCESSION candidate, not an alias",
+      "confidence": "medium",
+      "basis": "The 31 U.S.C. 9101 amendment notes record that Pub. L. 115-254 (Oct. 5, 2018) replaced 'the Overseas Private Investment Corporation' with 'the United States International Development Finance Corporation' in the wholly owned Government corporation list, and the Federal Register description for DFC says it 'brings together the capabilities of OPIC and USAID's Development Credit Authority'. That is a statutory substitution plus a publisher's consolidation statement - evidence of succession, not of identity, and SPEC 3.1 forbids treating abolition-and-successor as a rename. Flagged because the 2025 Government Manual still lists OPIC as current, which conflicts."
+    },
+    {
+      "source_local_id": "FIN",
+      "likely_same_as": "chart-05 `FIN` ('Finance / Economic System') - EXPLICIT NON-MERGE",
+      "confidence": "low",
+      "basis": "Verified in source-nodes.csv: chart-05 uses the local id `FIN` for a subgraph labelled 'Finance / Economic System' while chart-06 uses `FIN` for one labelled 'Financial / Development'. Different labels, different member sets, different charts. INPUT_REVIEW flags this reuse explicitly. Both must stay namespaced as view.chart-05.* and view.chart-06.* and must never collapse into one group or one institution."
+    },
+    {
+      "source_local_id": "OTHER",
+      "likely_same_as": "chart-05 `OTHER` ('Other Independent Bodies') - EXPLICIT NON-MERGE",
+      "confidence": "low",
+      "basis": "Same pattern as `FIN`, verified in source-nodes.csv: chart-05's `OTHER` is labelled 'Other Independent Bodies' and chart-06's is labelled 'Other'. Chart-local display ids with no shared concept; keep namespaced."
+    }
+  ]
+}

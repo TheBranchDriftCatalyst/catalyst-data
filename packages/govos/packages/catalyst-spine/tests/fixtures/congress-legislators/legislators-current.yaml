@@ -1,0 +1,1833 @@
+- id:
+    bioguide: C001056
+    thomas: 01692
+    lis: S287
+    govtrack: 300027
+    opensecrets: N00024852
+    votesmart: 15375
+    fec:
+    - S2TX00106
+    cspan: 93131
+    wikipedia: John Cornyn
+    ballotpedia: John Cornyn
+    maplight: 553
+    icpsr: 40305
+    wikidata: Q719568
+    google_entity_id: kg:/m/01xcqs
+    pictorial: 13403
+  name:
+    first: John
+    last: Cornyn
+    official_full: John Cornyn
+  bio:
+    birthday: '1952-02-02'
+    gender: M
+  leadership_roles:
+  - title: Senate Minority Whip
+    chamber: senate
+    start: '2013-01-03'
+    end: '2015-01-03'
+  - title: Senate Majority Whip
+    chamber: senate
+    start: '2015-01-03'
+    end: '2017-01-03'
+  - title: Senate Majority Whip
+    chamber: senate
+    start: '2017-01-03'
+    end: '2019-01-03'
+  terms:
+  - type: sen
+    start: '2002-11-30'
+    end: '2003-01-03'
+    state: TX
+    class: 2
+    party: Republican
+  - type: sen
+    start: '2003-01-07'
+    end: '2009-01-03'
+    state: TX
+    class: 2
+    party: Republican
+    url: http://cornyn.senate.gov/
+  - type: sen
+    start: '2009-01-06'
+    end: '2015-01-03'
+    state: TX
+    class: 2
+    party: Republican
+    url: http://www.cornyn.senate.gov
+    address: 517 Hart Senate Office Building Washington DC 20510
+    phone: 202-224-2934
+    fax: 202-228-2856
+    contact_form: http://www.cornyn.senate.gov/public/index.cfm?p=ContactForm
+    office: 517 Hart Senate Office Building
+    state_rank: senior
+    rss_url: http://www.cornyn.senate.gov/public/?a=rss.feed
+  - type: sen
+    start: '2015-01-06'
+    end: '2021-01-03'
+    state: TX
+    class: 2
+    party: Republican
+    url: https://www.cornyn.senate.gov
+    address: 517 Hart Senate Office Building Washington DC 20510
+    phone: 202-224-2934
+    fax: 202-228-2856
+    contact_form: https://www.cornyn.senate.gov/contact
+    office: 517 Hart Senate Office Building
+    state_rank: senior
+    rss_url: http://www.cornyn.senate.gov/public/?a=rss.feed
+  - type: sen
+    start: '2021-01-03'
+    end: '2027-01-03'
+    state: TX
+    class: 2
+    state_rank: senior
+    party: Republican
+    url: https://www.cornyn.senate.gov
+    rss_url: http://www.cornyn.senate.gov/public/?a=rss.feed
+    contact_form: https://www.cornyn.senate.gov/contact
+    address: 517 Hart Senate Office Building Washington DC 20510
+    office: 517 Hart Senate Office Building
+    phone: 202-224-2934
+- id:
+    bioguide: B001236
+    thomas: 01687
+    lis: S343
+    govtrack: 400040
+    opensecrets: N00013873
+    votesmart: 27958
+    fec:
+    - H2AR03176
+    - S0AR00150
+    cspan: 92069
+    wikipedia: John Boozman
+    house_history: 10372
+    ballotpedia: John Boozman
+    maplight: 159
+    icpsr: 20101
+    wikidata: Q1344707
+    google_entity_id: kg:/m/024s3v
+    pictorial: 13420
+  name:
+    first: John
+    last: Boozman
+    official_full: John Boozman
+  bio:
+    birthday: '1950-12-10'
+    gender: M
+  terms:
+  - type: rep
+    start: '2001-11-29'
+    end: '2003-01-03'
+    state: AR
+    district: 3
+    party: Republican
+  - type: rep
+    start: '2003-01-07'
+    end: '2005-01-03'
+    state: AR
+    district: 3
+    party: Republican
+    url: http://www.house.gov/boozman
+  - type: rep
+    start: '2005-01-04'
+    end: '2007-01-03'
+    state: AR
+    district: 3
+    party: Republican
+    url: http://www.house.gov/boozman
+  - type: rep
+    start: '2007-01-04'
+    end: '2009-01-03'
+    state: AR
+    district: 3
+    party: Republican
+    url: http://www.house.gov/boozman
+  - type: rep
+    start: '2009-01-06'
+    end: '2011-01-03'
+    state: AR
+    district: 3
+    party: Republican
+    url: http://www.boozman.house.gov/
+  - type: sen
+    start: '2011-01-05'
+    end: '2017-01-03'
+    state: AR
+    class: 3
+    party: Republican
+    url: http://www.boozman.senate.gov
+    address: 141 Hart Senate Office Building Washington DC 20510
+    phone: 202-224-4843
+    contact_form: http://www.boozman.senate.gov/public/index.cfm/e-mail-me
+    office: 141 Hart Senate Office Building
+    state_rank: senior
+    rss_url: http://www.boozman.senate.gov/public/index.cfm/rss/feed
+    fax: 202-228-1371
+  - type: sen
+    start: '2017-01-03'
+    end: '2023-01-03'
+    state: AR
+    class: 3
+    state_rank: senior
+    party: Republican
+    url: https://www.boozman.senate.gov/public
+    rss_url: http://www.boozman.senate.gov/public/index.cfm/rss/feed
+    address: 141 Hart Senate Office Building Washington DC 20510
+    office: 141 Hart Senate Office Building
+    phone: 202-224-4843
+    contact_form: https://www.boozman.senate.gov/public/index.cfm/contact
+    fax: 202-228-1371
+  - type: sen
+    start: '2023-01-03'
+    end: '2029-01-03'
+    state: AR
+    class: 3
+    state_rank: senior
+    party: Republican
+    url: https://www.boozman.senate.gov/public
+    rss_url: http://www.boozman.senate.gov/public/index.cfm/rss/feed
+    contact_form: https://www.boozman.senate.gov/public/index.cfm/contact
+    address: 555 Dirksen Senate Office Building Washington DC 20510
+    office: 555 Dirksen Senate Office Building
+    phone: 202-224-4843
+- id:
+    bioguide: B001260
+    thomas: 01840
+    govtrack: 412196
+    opensecrets: N00027626
+    votesmart: 66247
+    fec:
+    - H6FL13148
+    cspan: 1021626
+    wikipedia: Vern Buchanan
+    house_history: 10419
+    ballotpedia: Vern Buchanan
+    maplight: 683
+    icpsr: 20709
+    wikidata: Q2517229
+    google_entity_id: kg:/m/0gtjsp
+    pictorial: 12997
+  name:
+    first: Vern
+    last: Buchanan
+    official_full: Vern Buchanan
+  bio:
+    gender: M
+    birthday: '1951-05-08'
+  terms:
+  - type: rep
+    start: '2007-01-04'
+    end: '2009-01-03'
+    state: FL
+    district: 13
+    party: Republican
+    url: http://buchanan.house.gov
+  - type: rep
+    start: '2009-01-06'
+    end: '2011-01-03'
+    state: FL
+    district: 13
+    party: Republican
+    url: http://buchanan.house.gov
+  - type: rep
+    start: '2011-01-05'
+    end: '2013-01-03'
+    state: FL
+    district: 13
+    party: Republican
+    url: http://buchanan.house.gov
+    address: 221 Cannon HOB; Washington DC 20515-0913
+    phone: 202-225-5015
+    fax: 202-226-0828
+    contact_form: http://buchanan.house.gov/contact.shtml
+    office: 221 Cannon House Office Building
+  - type: rep
+    start: '2013-01-03'
+    end: '2015-01-03'
+    state: FL
+    party: Republican
+    district: 16
+    url: http://buchanan.house.gov
+    address: 2104 Rayburn HOB; Washington DC 20515-0916
+    phone: 202-225-5015
+    fax: 202-226-0828
+    contact_form: https://buchanan.house.gov/email-me
+    office: 2104 Rayburn House Office Building
+    rss_url: http://buchanan.house.gov/index.php?option=com_bca-rss-syndicator&amp;feed_id=2
+  - type: rep
+    start: '2015-01-06'
+    end: '2017-01-03'
+    state: FL
+    party: Republican
+    district: 16
+    url: https://buchanan.house.gov
+    address: 2104 Rayburn HOB; Washington DC 20515-0916
+    phone: 202-225-5015
+    fax: 202-226-0828
+    contact_form: https://buchanan.house.gov/email-me
+    office: 2104 Rayburn House Office Building
+    rss_url: http://buchanan.house.gov/index.php?option=com_bca-rss-syndicator&amp;feed_id=2
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: FL
+    district: 16
+    party: Republican
+    phone: 202-225-5015
+    url: https://buchanan.house.gov
+    rss_url: http://buchanan.house.gov/index.php?option=com_bca-rss-syndicator&amp;feed_id=2
+    address: 2104 Rayburn House Office Building; Washington DC 20515-0916
+    office: 2104 Rayburn House Office Building
+    fax: 202-226-0828
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: FL
+    district: 16
+    party: Republican
+    phone: 202-225-5015
+    address: 2427 Rayburn House Office Building Washington DC 20515-0916
+    office: 2427 Rayburn House Office Building
+    url: https://buchanan.house.gov
+    rss_url: http://buchanan.house.gov/index.php?option=com_bca-rss-syndicator&amp;feed_id=2
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: FL
+    district: 16
+    party: Republican
+    url: https://buchanan.house.gov
+    rss_url: http://buchanan.house.gov/index.php?option=com_bca-rss-syndicator&amp;feed_id=2
+    address: 2110 Rayburn House Office Building Washington DC 20515-0916
+    office: 2110 Rayburn House Office Building
+    phone: 202-225-5015
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: FL
+    district: 16
+    party: Republican
+    url: https://buchanan.house.gov
+    rss_url: http://buchanan.house.gov/index.php?option=com_bca-rss-syndicator&amp;feed_id=2
+    address: 2110 Rayburn House Office Building Washington DC 20515-0916
+    office: 2110 Rayburn House Office Building
+    phone: 202-225-5015
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: FL
+    district: 16
+    party: Republican
+    url: https://buchanan.house.gov
+    rss_url: http://buchanan.house.gov/index.php?option=com_bca-rss-syndicator&amp;feed_id=2
+    address: 2409 Rayburn House Office Building Washington DC 20515-0916
+    office: 2409 Rayburn House Office Building
+    phone: 202-225-5015
+- id:
+    bioguide: C001059
+    thomas: '01774'
+    govtrack: 400618
+    opensecrets: N00026341
+    votesmart: 3577
+    fec:
+    - H4CA20082
+    cspan: 19599
+    house_history: 11782
+    wikipedia: Jim Costa
+    maplight: 626
+    icpsr: 20501
+    wikidata: Q675869
+    google_entity_id: kg:/m/04chm2
+    ballotpedia: Jim Costa
+    pictorial: 12935
+  name:
+    first: Jim
+    last: Costa
+    official_full: Jim Costa
+  bio:
+    birthday: '1952-04-13'
+    gender: M
+  terms:
+  - type: rep
+    start: '2005-01-04'
+    end: '2007-01-03'
+    state: CA
+    district: 20
+    party: Democrat
+  - type: rep
+    start: '2007-01-04'
+    end: '2009-01-03'
+    state: CA
+    district: 20
+    party: Democrat
+    url: http://www.house.gov/costa
+  - type: rep
+    start: '2009-01-06'
+    end: '2011-01-03'
+    state: CA
+    district: 20
+    party: Democrat
+    url: http://www.house.gov/costa
+  - type: rep
+    start: '2011-01-05'
+    end: '2013-01-03'
+    state: CA
+    district: 20
+    party: Democrat
+    url: http://www.house.gov/costa
+    address: 1314 Longworth HOB; Washington DC 20515-0520
+    phone: 202-225-3341
+    fax: 202-225-9308
+    contact_form: http://www.house.gov/formcosta/issue.htm
+    office: 1314 Longworth House Office Building
+  - type: rep
+    start: '2013-01-03'
+    end: '2015-01-03'
+    state: CA
+    party: Democrat
+    district: 16
+    url: http://costa.house.gov
+    address: 1314 Longworth HOB; Washington DC 20515-0516
+    phone: 202-225-3341
+    fax: 202-225-9308
+    contact_form: http://www.house.gov/formcosta/issue.htm
+    office: 1314 Longworth House Office Building
+    rss_url: http://costa.house.gov/index.php?format=feed&amp;type=rss
+  - type: rep
+    start: '2015-01-06'
+    end: '2017-01-03'
+    state: CA
+    party: Democrat
+    district: 16
+    url: https://costa.house.gov
+    address: 1314 Longworth HOB; Washington DC 20515-0516
+    phone: 202-225-3341
+    fax: 202-225-9308
+    contact_form: http://www.house.gov/formcosta/issue.htm
+    office: 1314 Longworth House Office Building
+    rss_url: http://costa.house.gov/index.php?format=feed&amp;type=rss
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: CA
+    district: 16
+    party: Democrat
+    phone: 202-225-3341
+    url: https://costa.house.gov
+    rss_url: http://costa.house.gov/index.php?format=feed&amp;type=rss
+    address: 2081 Rayburn House Office Building; Washington DC 20515-0516
+    office: 2081 Rayburn House Office Building
+    fax: 202-225-9308
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: CA
+    district: 16
+    party: Democrat
+    phone: 202-225-3341
+    address: 2081 Rayburn House Office Building Washington DC 20515-0516
+    office: 2081 Rayburn House Office Building
+    url: https://costa.house.gov
+    rss_url: http://costa.house.gov/index.php?format=feed&amp;type=rss
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: CA
+    district: 16
+    party: Democrat
+    url: https://costa.house.gov
+    rss_url: http://costa.house.gov/index.php?format=feed&amp;type=rss
+    address: 2081 Rayburn House Office Building Washington DC 20515-0516
+    office: 2081 Rayburn House Office Building
+    phone: 202-225-3341
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: CA
+    district: 21
+    party: Democrat
+    url: https://costa.house.gov
+    rss_url: http://costa.house.gov/index.php?format=feed&amp;type=rss
+    address: 2081 Rayburn House Office Building Washington DC 20515-0521
+    office: 2081 Rayburn House Office Building
+    phone: 202-225-3341
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: CA
+    district: 21
+    party: Democrat
+    url: https://costa.house.gov
+    rss_url: http://costa.house.gov/index.php?format=feed&amp;type=rss
+    address: 2081 Rayburn House Office Building Washington DC 20515-0521
+    office: 2081 Rayburn House Office Building
+    phone: 202-225-3341
+- id:
+    bioguide: C000880
+    thomas: '00250'
+    lis: S266
+    govtrack: 300030
+    opensecrets: N00006267
+    votesmart: 26830
+    fec:
+    - S8ID00027
+    - H2ID02034
+    cspan: 26440
+    wikipedia: Mike Crapo
+    house_history: 11556
+    ballotpedia: Mike Crapo
+    maplight: 556
+    icpsr: 29345
+    wikidata: Q734319
+    google_entity_id: kg:/m/021pgp
+    pictorial: 13406
+  name:
+    first: Michael
+    middle: D.
+    nickname: Mike
+    last: Crapo
+    official_full: Mike Crapo
+  bio:
+    birthday: '1951-05-20'
+    gender: M
+  terms:
+  - type: rep
+    start: '1993-01-05'
+    end: '1995-01-03'
+    state: ID
+    district: 2
+    party: Republican
+  - type: rep
+    start: '1995-01-04'
+    end: '1997-01-03'
+    state: ID
+    district: 2
+    party: Republican
+  - type: rep
+    start: '1997-01-07'
+    end: '1999-01-03'
+    state: ID
+    district: 2
+    party: Republican
+  - type: sen
+    start: '1999-01-06'
+    end: '2005-01-03'
+    state: ID
+    class: 3
+    party: Republican
+    url: http://crapo.senate.gov/
+  - type: sen
+    start: '2005-01-04'
+    end: '2011-01-03'
+    state: ID
+    class: 3
+    party: Republican
+    url: http://crapo.senate.gov
+  - type: sen
+    start: '2011-01-05'
+    end: '2017-01-03'
+    state: ID
+    class: 3
+    party: Republican
+    url: http://www.crapo.senate.gov
+    address: 239 Dirksen Senate Office Building Washington DC 20510
+    phone: 202-224-6142
+    fax: 202-228-1375
+    contact_form: http://www.crapo.senate.gov/contact/email.cfm
+    office: 239 Dirksen Senate Office Building
+    state_rank: senior
+  - type: sen
+    start: '2017-01-03'
+    end: '2023-01-03'
+    state: ID
+    class: 3
+    state_rank: senior
+    party: Republican
+    url: https://www.crapo.senate.gov
+    address: 239 Dirksen Senate Office Building Washington DC 20510
+    office: 239 Dirksen Senate Office Building
+    phone: 202-224-6142
+    contact_form: https://www.crapo.senate.gov/contact
+    fax: 202-228-1375
+  - type: sen
+    start: '2023-01-03'
+    end: '2029-01-03'
+    state: ID
+    class: 3
+    state_rank: senior
+    party: Republican
+    url: https://www.crapo.senate.gov
+    contact_form: https://www.crapo.senate.gov/contact
+    address: 239 Dirksen Senate Office Building Washington DC 20510
+    office: 239 Dirksen Senate Office Building
+    phone: 202-224-6142
+- id:
+    bioguide: G000386
+    thomas: '00457'
+    lis: S153
+    govtrack: 300048
+    opensecrets: N00001758
+    votesmart: 53293
+    icpsr: 14226
+    fec:
+    - S0IA00028
+    cspan: 1167
+    wikipedia: Chuck Grassley
+    house_history: 14050
+    ballotpedia: Chuck Grassley
+    maplight: 570
+    wikidata: Q529294
+    google_entity_id: kg:/m/020ymy
+    pictorial: 13441
+  name:
+    first: Charles
+    middle: E.
+    last: Grassley
+    nickname: Chuck
+    official_full: Chuck Grassley
+  leadership_roles:
+  - title: President Pro Tempore of the Senate
+    chamber: senate
+    start: '2019-01-03'
+    end: '2021-01-03'
+  - title: President Pro Tempore of the Senate
+    chamber: senate
+    start: '2021-01-03'
+    end: '2021-01-20'
+  - title: President Pro Tempore of the Senate
+    chamber: senate
+    start: '2025-01-03'
+  bio:
+    birthday: '1933-09-17'
+    gender: M
+  terms:
+  - type: rep
+    start: '1975-01-14'
+    end: '1977-01-03'
+    state: IA
+    district: 3
+    party: Republican
+  - type: rep
+    start: '1977-01-04'
+    end: '1979-01-03'
+    state: IA
+    district: 3
+    party: Republican
+  - type: rep
+    start: '1979-01-15'
+    end: '1981-01-03'
+    state: IA
+    district: 3
+    party: Republican
+  - type: sen
+    start: '1981-01-05'
+    end: '1987-01-03'
+    state: IA
+    class: 3
+    party: Republican
+  - type: sen
+    start: '1987-01-06'
+    end: '1993-01-03'
+    state: IA
+    class: 3
+    party: Republican
+  - type: sen
+    start: '1993-01-05'
+    end: '1999-01-03'
+    state: IA
+    class: 3
+    party: Republican
+  - type: sen
+    start: '1999-01-06'
+    end: '2005-01-03'
+    state: IA
+    class: 3
+    party: Republican
+    url: http://grassley.senate.gov/
+  - type: sen
+    start: '2005-01-04'
+    end: '2011-01-03'
+    state: IA
+    class: 3
+    party: Republican
+    url: http://grassley.senate.gov
+  - type: sen
+    start: '2011-01-05'
+    end: '2017-01-03'
+    state: IA
+    class: 3
+    party: Republican
+    url: http://www.grassley.senate.gov
+    address: 135 Hart Senate Office Building Washington DC 20510
+    phone: 202-224-3744
+    fax: 202-224-6020
+    contact_form: http://www.grassley.senate.gov/constituents/questions-and-comments
+    office: 135 Hart Senate Office Building
+    state_rank: senior
+    rss_url: http://grassley.senate.gov/customcf/rss_feed.cfm
+  - type: sen
+    start: '2017-01-03'
+    end: '2023-01-03'
+    state: IA
+    class: 3
+    state_rank: senior
+    party: Republican
+    url: https://www.grassley.senate.gov
+    rss_url: http://grassley.senate.gov/customcf/rss_feed.cfm
+    address: 135 Hart Senate Office Building Washington DC 20510
+    office: 135 Hart Senate Office Building
+    phone: 202-224-3744
+    contact_form: https://www.grassley.senate.gov/contact
+    fax: 202-224-6020
+  - type: sen
+    start: '2023-01-03'
+    end: '2029-01-03'
+    state: IA
+    class: 3
+    state_rank: senior
+    party: Republican
+    url: https://www.grassley.senate.gov
+    rss_url: http://grassley.senate.gov/customcf/rss_feed.cfm
+    contact_form: https://www.grassley.senate.gov/contact
+    address: 135 Hart Senate Office Building Washington DC 20510
+    office: 135 Hart Senate Office Building
+    phone: 202-224-3744
+- id:
+    bioguide: H001061
+    thomas: 02079
+    lis: S344
+    govtrack: 412494
+    opensecrets: N00031688
+    votesmart: 41788
+    fec:
+    - S0ND00093
+    cspan: 85233
+    wikipedia: John Hoeven
+    ballotpedia: John Hoeven
+    maplight: 1499
+    icpsr: 41107
+    wikidata: Q374762
+    google_entity_id: kg:/m/01qb45
+    pictorial: 13422
+  name:
+    first: John
+    last: Hoeven
+    official_full: John Hoeven
+  bio:
+    birthday: '1957-03-13'
+    gender: M
+  terms:
+  - type: sen
+    start: '2011-01-05'
+    end: '2017-01-03'
+    state: ND
+    class: 3
+    party: Republican
+    url: https://www.hoeven.senate.gov
+    address: 338 Russell Senate Office Building Washington DC 20510
+    phone: 202-224-2551
+    contact_form: http://www.hoeven.senate.gov/public/index.cfm/email-the-senator
+    office: 338 Russell Senate Office Building
+    state_rank: senior
+    rss_url: http://www.hoeven.senate.gov/public/index.cfm/rss/feed
+    fax: 202-224-7999
+  - type: sen
+    start: '2017-01-03'
+    end: '2023-01-03'
+    state: ND
+    class: 3
+    state_rank: senior
+    party: Republican
+    url: https://www.hoeven.senate.gov
+    rss_url: http://www.hoeven.senate.gov/public/index.cfm/rss/feed
+    address: 338 Russell Senate Office Building Washington DC 20510
+    office: 338 Russell Senate Office Building
+    phone: 202-224-2551
+    contact_form: https://www.hoeven.senate.gov/public/index.cfm/email-the-senator
+    fax: 202-224-7999
+  - type: sen
+    start: '2023-01-03'
+    end: '2029-01-03'
+    state: ND
+    class: 3
+    state_rank: senior
+    party: Republican
+    url: https://www.hoeven.senate.gov
+    rss_url: http://www.hoeven.senate.gov/public/index.cfm/rss/feed
+    contact_form: https://www.hoeven.senate.gov/contact/contact-the-senator
+    address: 338 Russell Senate Office Building Washington DC 20510
+    office: 338 Russell Senate Office Building
+    phone: 202-224-2551
+- id:
+    bioguide: L000491
+    thomas: '00711'
+    govtrack: 400247
+    opensecrets: N00005559
+    votesmart: 27032
+    fec:
+    - H4OK06056
+    cspan: 35692
+    wikipedia: Frank Lucas (Oklahoma politician)
+    house_history: 17205
+    ballotpedia: Frank D. Lucas
+    maplight: 347
+    icpsr: 29393
+    wikidata: Q246049
+    google_entity_id: kg:/m/033tnk
+    pictorial: 13212
+  name:
+    first: Frank
+    middle: D.
+    last: Lucas
+    official_full: Frank D. Lucas
+  bio:
+    birthday: '1960-01-06'
+    gender: M
+  terms:
+  - type: rep
+    start: '1993-05-10'
+    end: '1995-01-03'
+    state: OK
+    district: 6
+    party: Republican
+  - type: rep
+    start: '1995-01-04'
+    end: '1997-01-03'
+    state: OK
+    district: 6
+    party: Republican
+  - type: rep
+    start: '1997-01-07'
+    end: '1999-01-03'
+    state: OK
+    district: 6
+    party: Republican
+  - type: rep
+    start: '1999-01-06'
+    end: '2001-01-03'
+    state: OK
+    district: 6
+    party: Republican
+  - type: rep
+    start: '2001-01-03'
+    end: '2003-01-03'
+    state: OK
+    district: 6
+    party: Republican
+  - type: rep
+    start: '2003-01-07'
+    end: '2005-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    url: http://www.house.gov/lucas
+  - type: rep
+    start: '2005-01-04'
+    end: '2007-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    url: http://www.house.gov/lucas
+  - type: rep
+    start: '2007-01-04'
+    end: '2009-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    url: http://www.house.gov/lucas
+  - type: rep
+    start: '2009-01-06'
+    end: '2011-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    url: http://www.house.gov/lucas
+  - type: rep
+    start: '2011-01-05'
+    end: '2013-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    url: http://www.house.gov/lucas
+    address: 2311 Rayburn HOB; Washington DC 20515-3603
+    phone: 202-225-5565
+    fax: 202-225-8698
+    contact_form: http://www.house.gov/lucas/zipauth.htm
+    office: 2311 Rayburn House Office Building
+  - type: rep
+    start: '2013-01-03'
+    end: '2015-01-03'
+    state: OK
+    party: Republican
+    district: 3
+    url: http://lucas.house.gov
+    address: 2311 Rayburn HOB; Washington DC 20515-3603
+    phone: 202-225-5565
+    fax: 202-225-8698
+    contact_form: https://lucas.house.gov/contact-me/email-me
+    office: 2311 Rayburn House Office Building
+    rss_url: http://lucas.house.gov/rss.xml
+  - type: rep
+    start: '2015-01-06'
+    end: '2017-01-03'
+    state: OK
+    party: Republican
+    district: 3
+    url: http://lucas.house.gov
+    address: 2405 Rayburn HOB; Washington DC 20515-3603
+    phone: 202-225-5565
+    fax: 202-225-8698
+    contact_form: https://lucas.house.gov/contact-me/email-me
+    office: 2405 Rayburn House Office Building
+    rss_url: http://lucas.house.gov/rss.xml
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    phone: 202-225-5565
+    url: https://lucas.house.gov
+    rss_url: http://lucas.house.gov/rss.xml
+    address: 2405 Rayburn House Office Building; Washington DC 20515-3603
+    office: 2405 Rayburn House Office Building
+    fax: 202-225-8698
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    phone: 202-225-5565
+    address: 2405 Rayburn House Office Building Washington DC 20515-3603
+    office: 2405 Rayburn House Office Building
+    url: https://lucas.house.gov
+    rss_url: http://lucas.house.gov/rss.xml
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    url: https://lucas.house.gov
+    rss_url: http://lucas.house.gov/rss.xml
+    address: 2405 Rayburn House Office Building Washington DC 20515-3603
+    office: 2405 Rayburn House Office Building
+    phone: 202-225-5565
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    url: https://lucas.house.gov
+    rss_url: http://lucas.house.gov/rss.xml
+    address: 2405 Rayburn House Office Building Washington DC 20515-3603
+    office: 2405 Rayburn House Office Building
+    phone: 202-225-5565
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: OK
+    district: 3
+    party: Republican
+    url: https://lucas.house.gov
+    rss_url: http://lucas.house.gov/rss.xml
+    address: 2405 Rayburn House Office Building Washington DC 20515-3603
+    office: 2405 Rayburn House Office Building
+    phone: 202-225-5565
+- id:
+    bioguide: M000312
+    thomas: '01504'
+    govtrack: 400263
+    opensecrets: N00000179
+    votesmart: 552
+    fec:
+    - H4MA03022
+    cspan: 45976
+    wikipedia: Jim McGovern (American politician)
+    house_history: 17711
+    maplight: 360
+    icpsr: 29729
+    wikidata: Q1337459
+    google_entity_id: kg:/m/028vn7
+    ballotpedia: Jim McGovern (Massachusetts)
+    pictorial: 13076
+  name:
+    first: James
+    middle: P.
+    last: McGovern
+    nickname: Jim
+    official_full: James P. McGovern
+  bio:
+    birthday: '1959-11-20'
+    gender: M
+  terms:
+  - type: rep
+    start: '1997-01-07'
+    end: '1999-01-03'
+    state: MA
+    district: 3
+    party: Democrat
+  - type: rep
+    start: '1999-01-06'
+    end: '2001-01-03'
+    state: MA
+    district: 3
+    party: Democrat
+  - type: rep
+    start: '2001-01-03'
+    end: '2003-01-03'
+    state: MA
+    district: 3
+    party: Democrat
+  - type: rep
+    start: '2003-01-07'
+    end: '2005-01-03'
+    state: MA
+    district: 3
+    party: Democrat
+    url: http://www.house.gov/mcgovern
+  - type: rep
+    start: '2005-01-04'
+    end: '2007-01-03'
+    state: MA
+    district: 3
+    party: Democrat
+    url: http://www.house.gov/mcgovern
+  - type: rep
+    start: '2007-01-04'
+    end: '2009-01-03'
+    state: MA
+    district: 3
+    party: Democrat
+    url: http://www.house.gov/mcgovern
+  - type: rep
+    start: '2009-01-06'
+    end: '2011-01-03'
+    state: MA
+    district: 3
+    party: Democrat
+    url: http://www.house.gov/mcgovern
+  - type: rep
+    start: '2011-01-05'
+    end: '2013-01-03'
+    state: MA
+    district: 3
+    party: Democrat
+    url: http://www.house.gov/mcgovern
+    address: 438 Cannon HOB; Washington DC 20515-2103
+    phone: 202-225-6101
+    fax: 202-225-5759
+    contact_form: http://www.house.gov/writerep
+    office: 438 Cannon House Office Building
+  - type: rep
+    start: '2013-01-03'
+    end: '2015-01-03'
+    state: MA
+    party: Democrat
+    district: 2
+    url: http://mcgovern.house.gov
+    address: 438 Cannon HOB; Washington DC 20515-2102
+    phone: 202-225-6101
+    fax: 202-225-5759
+    contact_form: https://mcgovern.house.gov/contact/email-me
+    office: 438 Cannon House Office Building
+    rss_url: http://mcgovern.house.gov/common/rss/?rss=15
+  - type: rep
+    start: '2015-01-06'
+    end: '2017-01-03'
+    state: MA
+    party: Democrat
+    district: 2
+    url: http://mcgovern.house.gov
+    address: 438 Cannon HOB; Washington DC 20515-2102
+    phone: 202-225-6101
+    fax: 202-225-5759
+    contact_form: https://mcgovern.house.gov/contact/email-me
+    office: 438 Cannon House Office Building
+    rss_url: http://mcgovern.house.gov/common/rss/?rss=15
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: MA
+    district: 2
+    party: Democrat
+    phone: 202-225-6101
+    url: https://mcgovern.house.gov
+    rss_url: http://mcgovern.house.gov/common/rss/?rss=15
+    address: 438 Cannon House Office Building; Washington DC 20515-2102
+    office: 438 Cannon House Office Building
+    fax: 202-225-5759
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: MA
+    district: 2
+    party: Democrat
+    phone: 202-225-6101
+    address: 408 Cannon House Office Building Washington DC 20515-2102
+    office: 408 Cannon House Office Building
+    url: https://mcgovern.house.gov
+    rss_url: http://mcgovern.house.gov/common/rss/?rss=15
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: MA
+    district: 2
+    party: Democrat
+    url: https://mcgovern.house.gov
+    rss_url: http://mcgovern.house.gov/common/rss/?rss=15
+    address: 370 Cannon House Office Building Washington DC 20515-2102
+    office: 370 Cannon House Office Building
+    phone: 202-225-6101
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: MA
+    district: 2
+    party: Democrat
+    url: https://mcgovern.house.gov
+    rss_url: http://mcgovern.house.gov/common/rss/?rss=15
+    address: 370 Cannon House Office Building Washington DC 20515-2102
+    office: 370 Cannon House Office Building
+    phone: 202-225-6101
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: MA
+    district: 2
+    party: Democrat
+    url: https://mcgovern.house.gov
+    rss_url: http://mcgovern.house.gov/common/rss/?rss=15
+    address: 370 Cannon House Office Building Washington DC 20515-2102
+    office: 370 Cannon House Office Building
+    phone: 202-225-6101
+- id:
+    bioguide: S001189
+    thomas: 02009
+    govtrack: 412417
+    opensecrets: N00032457
+    votesmart: 11812
+    fec:
+    - H0GA08099
+    cspan: 623344
+    wikipedia: Austin Scott
+    ballotpedia: Austin Scott
+    maplight: 1429
+    icpsr: 21123
+    house_history: 22631
+    wikidata: Q781167
+    google_entity_id: kg:/m/076zn3y
+    pictorial: 13017
+  name:
+    first: Austin
+    last: Scott
+    official_full: Austin Scott
+  bio:
+    birthday: '1969-12-10'
+    gender: M
+  terms:
+  - type: rep
+    start: '2011-01-05'
+    end: '2013-01-03'
+    state: GA
+    district: 8
+    party: Republican
+    url: http://austinscott.house.gov/
+    address: 516 Cannon HOB; Washington DC 20515-1003
+    phone: 202-225-6531
+    fax: 202-225-3013
+    office: 516 Cannon House Office Building
+  - type: rep
+    start: '2013-01-03'
+    end: '2015-01-03'
+    state: GA
+    party: Republican
+    district: 8
+    url: http://austinscott.house.gov
+    address: 516 Cannon HOB; Washington DC 20515-1008
+    phone: 202-225-6531
+    fax: 202-225-3013
+    office: 516 Cannon House Office Building
+    contact_form: https://austinscott.house.gov/email-me/
+    rss_url: http://austinscott.house.gov/index.php?format=feed&amp;type=rss
+  - type: rep
+    start: '2015-01-06'
+    end: '2017-01-03'
+    state: GA
+    party: Republican
+    district: 8
+    url: http://austinscott.house.gov
+    address: 2417 Rayburn HOB; Washington DC 20515-1008
+    phone: 202-225-6531
+    fax: 202-225-3013
+    office: 2417 Rayburn House Office Building
+    contact_form: https://austinscott.house.gov/email-me/
+    rss_url: http://austinscott.house.gov/index.php?format=feed&amp;type=rss
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: GA
+    district: 8
+    party: Republican
+    phone: 202-225-6531
+    url: https://austinscott.house.gov
+    rss_url: http://austinscott.house.gov/index.php?format=feed&amp;type=rss
+    address: 2417 Rayburn House Office Building; Washington DC 20515-1008
+    office: 2417 Rayburn House Office Building
+    fax: 202-225-3013
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: GA
+    district: 8
+    party: Republican
+    phone: 202-225-6531
+    address: 2417 Rayburn House Office Building Washington DC 20515-1008
+    office: 2417 Rayburn House Office Building
+    url: https://austinscott.house.gov
+    rss_url: http://austinscott.house.gov/index.php?format=feed&amp;type=rss
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: GA
+    district: 8
+    party: Republican
+    url: https://austinscott.house.gov
+    rss_url: http://austinscott.house.gov/index.php?format=feed&amp;type=rss
+    address: 2417 Rayburn House Office Building Washington DC 20515-1008
+    office: 2417 Rayburn House Office Building
+    phone: 202-225-6531
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: GA
+    district: 8
+    party: Republican
+    url: https://austinscott.house.gov
+    rss_url: http://austinscott.house.gov/index.php?format=feed&amp;type=rss
+    address: 2185 Rayburn House Office Building Washington DC 20515-1008
+    office: 2185 Rayburn House Office Building
+    phone: 202-225-6531
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: GA
+    district: 8
+    party: Republican
+    url: https://austinscott.house.gov
+    rss_url: http://austinscott.house.gov/index.php?format=feed&amp;type=rss
+    address: 2185 Rayburn House Office Building Washington DC 20515-1008
+    office: 2185 Rayburn House Office Building
+    phone: 202-225-6531
+- id:
+    bioguide: S001172
+    thomas: 01860
+    govtrack: 412217
+    opensecrets: N00027623
+    votesmart: 21284
+    fec:
+    - H6NE03115
+    cspan: 1022845
+    wikipedia: Adrian Smith (politician)
+    ballotpedia: Adrian Smith
+    maplight: 702
+    icpsr: 20729
+    house_history: 22600
+    wikidata: Q373443
+    google_entity_id: kg:/m/0c505n
+    pictorial: 13147
+  name:
+    first: Adrian
+    last: Smith
+    official_full: Adrian Smith
+  bio:
+    birthday: '1970-12-19'
+    gender: M
+  terms:
+  - type: rep
+    start: '2007-01-04'
+    end: '2009-01-03'
+    state: NE
+    district: 3
+    party: Republican
+    url: http://adriansmith.house.gov
+  - type: rep
+    start: '2009-01-06'
+    end: '2011-01-03'
+    state: NE
+    district: 3
+    party: Republican
+    url: http://adriansmith.house.gov
+  - type: rep
+    start: '2011-01-05'
+    end: '2013-01-03'
+    state: NE
+    district: 3
+    party: Republican
+    url: http://adriansmith.house.gov
+    address: 503 Cannon HOB; Washington DC 20515-2703
+    phone: 202-225-6435
+    fax: 202-225-0207
+    contact_form: http://www.house.gov/formadriansmith/issues_subscribe.htm
+    office: 503 Cannon House Office Building
+  - type: rep
+    start: '2013-01-03'
+    end: '2015-01-03'
+    state: NE
+    party: Republican
+    district: 3
+    url: http://adriansmith.house.gov
+    address: 2241 Rayburn HOB; Washington DC 20515-2703
+    phone: 202-225-6435
+    fax: 202-225-0207
+    contact_form: https://adriansmith.house.gov/contact-me/email-me
+    office: 2241 Rayburn House Office Building
+    rss_url: http://adriansmith.house.gov/rss.xml
+  - type: rep
+    start: '2015-01-06'
+    end: '2017-01-03'
+    state: NE
+    party: Republican
+    district: 3
+    url: http://adriansmith.house.gov
+    address: 2241 Rayburn HOB; Washington DC 20515-2703
+    phone: 202-225-6435
+    fax: 202-225-0207
+    contact_form: https://adriansmith.house.gov/contact-me/email-me
+    office: 2241 Rayburn House Office Building
+    rss_url: http://adriansmith.house.gov/rss.xml
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: NE
+    district: 3
+    party: Republican
+    phone: 202-225-6435
+    url: https://adriansmith.house.gov
+    rss_url: http://adriansmith.house.gov/rss.xml
+    address: 320 Cannon House Office Building; Washington DC 20515-2703
+    office: 320 Cannon House Office Building
+    fax: 202-225-0207
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: NE
+    district: 3
+    party: Republican
+    phone: 202-225-6435
+    address: 502 Cannon House Office Building Washington DC 20515-2703
+    office: 502 Cannon House Office Building
+    url: https://adriansmith.house.gov
+    rss_url: http://adriansmith.house.gov/rss.xml
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: NE
+    district: 3
+    party: Republican
+    url: https://adriansmith.house.gov
+    rss_url: http://adriansmith.house.gov/rss.xml
+    address: 502 Cannon House Office Building Washington DC 20515-2703
+    office: 502 Cannon House Office Building
+    phone: 202-225-6435
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: NE
+    district: 3
+    party: Republican
+    url: https://adriansmith.house.gov
+    rss_url: http://adriansmith.house.gov/rss.xml
+    address: 502 Cannon House Office Building Washington DC 20515-2703
+    office: 502 Cannon House Office Building
+    phone: 202-225-6435
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: NE
+    district: 3
+    party: Republican
+    url: https://adriansmith.house.gov
+    rss_url: http://adriansmith.house.gov/rss.xml
+    address: 502 Cannon House Office Building Washington DC 20515-2703
+    office: 502 Cannon House Office Building
+    phone: 202-225-6435
+- id:
+    bioguide: T000467
+    thomas: 01952
+    govtrack: 412317
+    opensecrets: N00029736
+    votesmart: 24046
+    fec:
+    - H8PA05071
+    cspan: 1031359
+    wikipedia: Glenn Thompson (politician)
+    maplight: 799
+    icpsr: 20946
+    house_history: 23213
+    wikidata: Q1531120
+    google_entity_id: kg:/m/0409b0_
+    ballotpedia: Glenn Thompson (Pennsylvania)
+    pictorial: 13235
+  name:
+    first: Glenn
+    last: Thompson
+    official_full: Glenn Thompson
+  bio:
+    birthday: '1959-07-27'
+    gender: M
+  terms:
+  - type: rep
+    start: '2009-01-06'
+    end: '2011-01-03'
+    state: PA
+    district: 5
+    party: Republican
+    url: http://thompson.house.gov
+  - type: rep
+    start: '2011-01-05'
+    end: '2013-01-03'
+    state: PA
+    district: 5
+    party: Republican
+    url: http://thompson.house.gov
+    address: 124 Cannon HOB; Washington DC 20515-3805
+    phone: 202-225-5121
+    fax: 202-225-5796
+    contact_form: https://forms.house.gov/thompson/contact-form.shtml
+    office: 124 Cannon House Office Building
+  - type: rep
+    start: '2013-01-03'
+    end: '2015-01-03'
+    state: PA
+    party: Republican
+    district: 5
+    url: http://thompson.house.gov
+    address: 124 Cannon HOB; Washington DC 20515-3805
+    phone: 202-225-5121
+    fax: 202-225-5796
+    contact_form: https://thompson.house.gov/contact-me/email-me
+    office: 124 Cannon House Office Building
+    rss_url: http://thompson.house.gov/rss.xml
+  - type: rep
+    start: '2015-01-06'
+    end: '2017-01-03'
+    state: PA
+    party: Republican
+    district: 5
+    url: http://thompson.house.gov
+    address: 124 Cannon HOB; Washington DC 20515-3805
+    phone: 202-225-5121
+    fax: 202-225-5796
+    contact_form: https://thompson.house.gov/contact-me/email-me
+    office: 124 Cannon House Office Building
+    rss_url: http://thompson.house.gov/rss.xml
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: PA
+    district: 5
+    party: Republican
+    phone: 202-225-5121
+    url: https://thompson.house.gov
+    rss_url: http://thompson.house.gov/rss.xml
+    address: 124 Cannon House Office Building; Washington DC 20515-3805
+    office: 124 Cannon House Office Building
+    fax: 202-225-5796
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: PA
+    district: 15
+    party: Republican
+    phone: 202-225-5121
+    address: 400 Cannon House Office Building Washington DC 20515-3815
+    office: 400 Cannon House Office Building
+    url: https://thompson.house.gov
+    rss_url: http://thompson.house.gov/rss.xml
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: PA
+    district: 15
+    party: Republican
+    url: https://thompson.house.gov
+    rss_url: http://thompson.house.gov/rss.xml
+    address: 400 Cannon House Office Building Washington DC 20515-3815
+    office: 400 Cannon House Office Building
+    phone: 202-225-5121
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: PA
+    district: 15
+    party: Republican
+    url: https://thompson.house.gov
+    rss_url: http://thompson.house.gov/rss.xml
+    address: 400 Cannon House Office Building Washington DC 20515-3815
+    office: 400 Cannon House Office Building
+    phone: 202-225-5121
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: PA
+    district: 15
+    party: Republican
+    url: https://thompson.house.gov
+    rss_url: http://thompson.house.gov/rss.xml
+    address: 400 Cannon House Office Building Washington DC 20515-3815
+    office: 400 Cannon House Office Building
+    phone: 202-225-5121
+- id:
+    bioguide: S001195
+    thomas: 02191
+    govtrack: 412596
+    wikipedia: Jason Smith (American politician)
+    votesmart: 59318
+    maplight: 2047
+    opensecrets: N00035282
+    fec:
+    - H4MO08162
+    ballotpedia: Jason Smith (Missouri representative)
+    cspan: 71083
+    icpsr: 21373
+    wikidata: Q6163589
+    google_entity_id: kg:/m/0g9yj_2
+    pictorial: 13122
+  name:
+    first: Jason
+    middle: T.
+    last: Smith
+    official_full: Jason Smith
+  bio:
+    birthday: '1980-06-16'
+    gender: M
+  terms:
+  - type: rep
+    start: '2013-06-04'
+    end: '2015-01-03'
+    state: MO
+    district: 8
+    party: Republican
+    office: 2230 Rayburn House Office Building
+    phone: 202-225-4404
+    url: http://jasonsmith.house.gov
+    contact_form: https://jasonsmith.house.gov/contact/email-me
+    address: 2230 Rayburn HOB; Washington DC 20515-2508
+    rss_url: http://jasonsmith.house.gov/rss.xml
+    fax: 202-226-0326
+  - type: rep
+    start: '2015-01-06'
+    end: '2017-01-03'
+    state: MO
+    district: 8
+    party: Republican
+    office: 1118 Longworth House Office Building
+    phone: 202-225-4404
+    url: http://jasonsmith.house.gov
+    contact_form: https://jasonsmith.house.gov/contact/email-me
+    address: 1118 Longworth HOB; Washington DC 20515-2508
+    rss_url: http://jasonsmith.house.gov/rss.xml
+    fax: 202-226-0326
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: MO
+    district: 8
+    party: Republican
+    phone: 202-225-4404
+    url: https://jasonsmith.house.gov
+    rss_url: http://jasonsmith.house.gov/rss.xml
+    address: 1118 Longworth House Office Building; Washington DC 20515-2508
+    office: 1118 Longworth House Office Building
+    fax: 202-226-0326
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: MO
+    district: 8
+    party: Republican
+    phone: 202-225-4404
+    address: 2418 Rayburn House Office Building Washington DC 20515-2508
+    office: 2418 Rayburn House Office Building
+    url: https://jasonsmith.house.gov
+    rss_url: http://jasonsmith.house.gov/rss.xml
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: MO
+    district: 8
+    party: Republican
+    url: https://jasonsmith.house.gov
+    rss_url: http://jasonsmith.house.gov/rss.xml
+    address: 2418 Rayburn House Office Building Washington DC 20515-2508
+    office: 2418 Rayburn House Office Building
+    phone: 202-225-4404
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: MO
+    district: 8
+    party: Republican
+    url: https://jasonsmith.house.gov
+    rss_url: http://jasonsmith.house.gov/rss.xml
+    address: 1011 Longworth House Office Building Washington DC 20515-2508
+    office: 1011 Longworth House Office Building
+    phone: 202-225-4404
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: MO
+    district: 8
+    party: Republican
+    url: https://jasonsmith.house.gov
+    rss_url: http://jasonsmith.house.gov/rss.xml
+    address: 1011 Longworth House Office Building Washington DC 20515-2508
+    office: 1011 Longworth House Office Building
+    phone: 202-225-4404
+- id:
+    bioguide: E000295
+    thomas: 02283
+    fec:
+    - S4IA00129
+    govtrack: 412667
+    opensecrets: N00035483
+    lis: S376
+    house_history: 15032414877
+    maplight: 2123
+    wikidata: Q13475242
+    wikipedia: Joni Ernst
+    google_entity_id: kg:/m/0gg4wkg
+    votesmart: 128583
+    cspan: 75342
+    icpsr: 41502
+    ballotpedia: Joni Ernst
+    pictorial: 13437
+  name:
+    first: Joni
+    last: Ernst
+    official_full: Joni Ernst
+  bio:
+    gender: F
+    birthday: '1970-07-01'
+  leadership_roles:
+  - title: Senate Republican Conference Vice Chair
+    chamber: senate
+    start: '2019-01-03'
+    end: '2021-01-03'
+  - title: Senate Republican Conference Vice Chair
+    chamber: senate
+    start: '2021-01-03'
+    end: '2023-01-03'
+  - title: Senate Republican Policy Committee Chair
+    chamber: senate
+    start: '2023-01-03'
+    end: '2025-01-03'
+  terms:
+  - type: sen
+    start: '2015-01-06'
+    end: '2021-01-03'
+    state: IA
+    class: 2
+    state_rank: junior
+    party: Republican
+    url: https://www.ernst.senate.gov/public
+    address: 730 Hart Senate Office Building Washington DC 20510
+    office: 730 Hart Senate Office Building
+    phone: 202-224-3254
+    contact_form: https://www.ernst.senate.gov/public/index.cfm/contact
+  - type: sen
+    start: '2021-01-03'
+    end: '2027-01-03'
+    state: IA
+    class: 2
+    state_rank: junior
+    party: Republican
+    url: https://www.ernst.senate.gov
+    contact_form: https://www.ernst.senate.gov/public/index.cfm/contact
+    address: 260 Russell Senate Office Building Washington DC 20510
+    office: 260 Russell Senate Office Building
+    phone: 202-224-3254
+- id:
+    bioguide: M001198
+    lis: S411
+    govtrack: 412704
+    wikipedia: Roger Marshall
+    wikidata: Q27923290
+    votesmart: 172080
+    fec:
+    - H6KS01179
+    - S0KS00315
+    opensecrets: N00037034
+    maplight: 2216
+    google_entity_id: kg:/g/11c4btdtm1
+    cspan: 103425
+    icpsr: 21734
+    ballotpedia: Roger Marshall
+  name:
+    first: Roger
+    last: Marshall
+    official_full: Roger Marshall
+  bio:
+    gender: M
+    birthday: '1960-08-09'
+  terms:
+  - type: rep
+    start: '2017-01-03'
+    end: '2019-01-03'
+    state: KS
+    district: 1
+    party: Republican
+    phone: 202-225-2715
+    address: 312 Cannon House Office Building; Washington DC 20515-1601
+    office: 312 Cannon House Office Building
+    url: https://marshall.house.gov
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: KS
+    district: 1
+    party: Republican
+    phone: 202-225-2715
+    address: 312 Cannon House Office Building Washington DC 20515-1601
+    office: 312 Cannon House Office Building
+    url: https://marshall.house.gov
+  - type: sen
+    start: '2021-01-03'
+    end: '2027-01-03'
+    state: KS
+    class: 2
+    state_rank: junior
+    party: Republican
+    url: https://www.marshall.senate.gov
+    contact_form: https://www.marshall.senate.gov/contact/
+    address: 479A Russell Senate Office Building Washington DC 20510
+    office: 479a Russell Senate Office Building
+    phone: 202-224-4774
+- id:
+    bioguide: H001079
+    lis: S395
+    govtrack: 412743
+    votesmart: 20784
+    fec:
+    - S8MS00261
+    cspan: 113208
+    wikipedia: Cindy Hyde-Smith
+    ballotpedia: Cindy Hyde-Smith
+    wikidata: Q5120540
+    icpsr: 41707
+    google_entity_id: kg:/m/03wc2px
+    opensecrets: N00043298
+    pictorial: 13424
+  name:
+    first: Cindy
+    last: Hyde-Smith
+    official_full: Cindy Hyde-Smith
+  bio:
+    gender: F
+    birthday: '1959-05-10'
+  terms:
+  - type: sen
+    start: '2018-04-09'
+    end: '2018-11-27'
+    how: appointment
+    end-type: special-election
+    state: MS
+    class: 2
+    party: Republican
+    state_rank: junior
+    url: https://www.hydesmith.senate.gov
+    contact_form: https://www.hydesmith.senate.gov/content/contact-senator
+    address: G12 Dirksen Senate Office Building Washington DC 20510
+    office: G12 Dirksen Senate Office Building
+    phone: 202-224-5054
+  - type: sen
+    start: '2018-11-28'
+    end: '2021-01-03'
+    state: MS
+    class: 2
+    party: Republican
+    state_rank: junior
+    url: https://www.hydesmith.senate.gov
+    contact_form: https://www.hydesmith.senate.gov/content/contact-senator
+    address: 702 Hart Senate Office Building Washington DC 20510
+    office: 702 Hart Senate Office Building
+    phone: 202-224-5054
+  - type: sen
+    start: '2021-01-03'
+    end: '2027-01-03'
+    state: MS
+    class: 2
+    state_rank: junior
+    party: Republican
+    url: https://www.hydesmith.senate.gov
+    contact_form: https://www.hydesmith.senate.gov/contact-senator
+    address: 528 Hart Senate Office Building Washington DC 20510
+    office: 528 Hart Senate Office Building
+    phone: 202-224-5054
+- id:
+    bioguide: C001119
+    fec:
+    - H6MN02131
+    - S6MN00499
+    govtrack: 412789
+    opensecrets: N00037039
+    wikipedia: Angie Craig
+    wikidata: Q58324174
+    votesmart: 166261
+    ballotpedia: Angie Craig
+    icpsr: 21910
+    google_entity_id: kg:/g/11fjb43ny7
+    pictorial: 13108
+  name:
+    first: Angie
+    last: Craig
+    official_full: Angie Craig
+  bio:
+    gender: F
+    birthday: '1972-02-14'
+  terms:
+  - type: rep
+    start: '2019-01-03'
+    end: '2021-01-03'
+    state: MN
+    district: 2
+    party: Democrat
+    phone: 202-225-2271
+    address: 1523 Longworth House Office Building Washington DC 20515-2302
+    office: 1523 Longworth House Office Building
+    url: https://craig.house.gov
+  - type: rep
+    start: '2021-01-03'
+    end: '2023-01-03'
+    state: MN
+    district: 2
+    party: Democrat
+    url: https://craig.house.gov
+    address: 2442 Rayburn House Office Building Washington DC 20515-2302
+    office: 2442 Rayburn House Office Building
+    phone: 202-225-2271
+  - type: rep
+    start: '2023-01-03'
+    end: '2025-01-03'
+    state: MN
+    district: 2
+    party: Democrat
+    url: https://craig.house.gov
+    address: 2442 Rayburn House Office Building Washington DC 20515-2302
+    office: 2442 Rayburn House Office Building
+    phone: 202-225-2271
+  - type: rep
+    start: '2025-01-03'
+    end: '2027-01-03'
+    state: MN
+    district: 2
+    party: Democrat
+    url: https://craig.house.gov
+    address: 2052 Rayburn House Office Building Washington DC 20515-2302
+    office: 2052 Rayburn House Office Building
+    phone: 202-225-2271

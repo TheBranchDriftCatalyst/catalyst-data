@@ -1,0 +1,1 @@
+"""Catalog interfaces and implementations."""

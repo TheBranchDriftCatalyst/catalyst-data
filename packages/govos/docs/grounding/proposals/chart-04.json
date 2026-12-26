@@ -1,0 +1,1353 @@
+{
+  "chart_id": "chart-04",
+  "grounded_at": "2026-10-05T21:07:36Z",
+  "authorities_snapshot": "2026-10-05T20:48:57Z",
+  "nodes": [
+    {
+      "occurrence_id": "chart-04:line-481:node-JUD",
+      "source_local_id": "JUD",
+      "source_label": "Judicial Branch<br/>Article III",
+      "parent_subgraph": "",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "InstitutionalScope",
+      "proposed_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+      "proposed_canonical_name": "Judicial Branch of the Government of the United States",
+      "proposed_aliases": [
+        "Judicial Branch",
+        "Federal Judiciary",
+        "the Judiciary"
+      ],
+      "rationale": "Two corrections. (1) TYPE: a branch is an InstitutionalScope per SPEC 3.2, not an Organization; it has no chief executive and nothing COMPONENT_OFs it, so the three outgoing arrows drawn from this node are all mistyped (see relations 488 and 510). (2) LABEL: the qualifier 'Article III' is false as a characterization of the scope as a whole. The chart places nine further bodies inside this same branch, and the retrieved statutes establish that at least four of them are Article I courts (Tax Court, Court of Federal Claims, Court of Appeals for the Armed Forces, Court of Appeals for Veterans Claims) and that the Guam / Northern Mariana Islands / Virgin Islands territorial courts rest on the Article IV territorial power. 'Article III' is a legal-type classification that applies to particular courts, not a property of the branch, and must be modelled as a Taxon classification (CLASSIFIED_AS) rather than baked into the scope label.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1, first sentence",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\" Establishes that Congress holds the constitutive power over inferior federal courts. Does NOT establish that every federal adjudicative body is an Article III court, and does not name any particular lower court."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" (Lower Courts) > ProgramAndActivities, quoting Article III section 1 and the Supreme Court's holding that constitutional courts \"share in the exercise of the judicial power defined in that section, can be invested with no other jurisdiction, and have judges who hold office during good behavior\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Government Manual's own statement of what an Article III court is. Establishes that this is the test by which particular courts are classified. Does NOT establish that all bodies the Manual files under the 'Judicial Branch' category are Article III courts."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Category element values across the 105 top-level Entity records; \"Judicial Branch\" appears on exactly 6 of them (EntityId 80 The Supreme Court of the United States, 81 Lower Courts, 88 Special Courts, 93 Administrative Office of the United States Courts, 94 Federal Judicial Center, 95 United States Sentencing Commission)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Office of the Federal Register, as publisher of the Government Manual, editorially places these six top-level entities in the Judicial Branch. Establishes the existence of the branch as an organising scope. Does NOT establish a legal type for any individual court, and the Category field is an editorial classification, not a statutory determination."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The owner must decide whether to carry 'Article III' forward as a Taxon (urn:catalyst:gov-os:taxon:us-federal:article-iii-court) applied per court via CLASSIFIED_AS, which is what the evidence supports, or to drop it entirely. The owner must also reconcile this scope with chart-00 line-16, chart-01 line-111 and chart-02 line-260, which name the same thing three different ways.",
+      "open_question": "Whether the spine's judicial-branch scope is defined by Article III vesting, by the Government Manual's editorial category, or by a third test. The three produce different memberships: the Tax Court is statutorily 'not an agency of, and shall be independent of, the executive branch' (26 U.S.C. 7441) yet is not an Article III court either, and the Manual nonetheless files it under Judicial Branch."
+    },
+    {
+      "occurrence_id": "chart-04:line-483:node-SCOTUS",
+      "source_local_id": "SCOTUS",
+      "source_label": "Supreme Court<br/>of the United States",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
+      "proposed_canonical_name": "Supreme Court of the United States",
+      "proposed_aliases": [
+        "The Supreme Court of the United States",
+        "Supreme Court",
+        "SCOTUS"
+      ],
+      "rationale": "A single, unambiguous Article III organization, drawn essentially as it exists. It is the only node in this chart that denotes exactly one court. Retained as an Organization with the scope assertion moved onto relation 488. Note that it does not appear in the Federal Register agency registry at all, which is expected: that registry's scope is bodies that publish in the Federal Register, so its silence is not evidence either way.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"80\" > AgencyName = \"The Supreme Court of the United States\"; MissionStatement quotes Article III section 1; ProgramAndActivities cites the Judiciary Act of September 24, 1789 (1 Stat. 73), organisation on February 2, 1790, and 28 U.S.C. 1 for its composition",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the formal name, the establishing authority (Article III plus the Judiciary Act of 1789), and that the Court comprises the Chief Justice of the United States plus a number of Associate Justices fixed by Congress at eight. Does NOT establish any current occupant; the Manual's leadership table reflects the 2025 edition at best."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1, first sentence",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\" Establishes that Congress holds the constitutive power over inferior federal courts. Does NOT establish that every federal adjudicative body is an Article III court, and does not name any particular lower court."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "No record in the 473-agency array has name or short_name matching \"Supreme Court\"; verified by scanning every name field",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Supreme Court is absent from the Federal Register agency registry. Per that registry's own stated scope (bodies that publish in the Federal Register) absence is NOT evidence of non-existence; this is recorded only so a later reviewer does not read the gap as a conflict."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether the nine court officers the Manual names (Clerk, Court Counsel, Marshal, Reporter of Decisions, and so on) should be seeded as Seats. They are durable offices and would qualify, but no chart-04 occurrence asks for them."
+    },
+    {
+      "occurrence_id": "chart-04:line-485:node-CIRCUIT",
+      "source_local_id": "CIRCUIT",
+      "source_label": "U.S. Courts of Appeals",
+      "parent_subgraph": "",
+      "proposed_disposition": "split",
+      "proposed_entity_type": "Taxon",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:united-states-court-of-appeals",
+      "proposed_canonical_name": "United States court of appeals (class of courts)",
+      "proposed_aliases": [
+        "U.S. Courts of Appeals",
+        "circuit courts of appeals",
+        "federal appellate courts"
+      ],
+      "rationale": "This single box denotes a CLASS of thirteen separate courts, not one organization, so it cannot be retained as an Organization without fabricating an institution that has no judges, no seat of its own and no docket. GOVMAN states the United States is divided into twelve judicial circuits each having a court of appeals, and separately that 'There is also a Court of Appeals for the Federal Circuit, which has nationwide jurisdiction defined by subject matter' - and GOVMAN models that court as its own distinct entity (EntityId 83), not as a member of EntityId 82. The split is therefore: (a) a Taxon for the class; (b) twelve regional courts of appeals as individual Organizations, to be enumerated from 28 U.S.C. 41; and (c) the United States Court of Appeals for the Federal Circuit as a distinct Organization that MUST be added, because three courts in this chart's own SPECIAL group (Court of International Trade, Court of Federal Claims, Court of Appeals for Veterans Claims) appeal to the Federal Circuit specifically and to no other court of appeals. Treating all thirteen as one node makes those appellate routes unrepresentable.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"82\" (United States Courts of Appeals) > ProgramAndActivities: \"The United States is divided geographically into 12 judicial circuits, including the District of Columbia. Each circuit has a court of appeals (28 U.S.C. 41, 1294).\" ... \"There is also a Court of Appeals for the Federal Circuit, which has nationwide jurisdiction defined by subject matter.\" ... \"At present each court of appeals has from 6 to 28 permanent circuit judgeships (179 in all)\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that there are twelve geographic circuits each with its own court of appeals, plus a thirteenth court of appeals for the Federal Circuit, and that they are 'intermediate appellate courts created by act of March 3, 1891'. Establishes that circuit judges hold office during good behaviour under Article III section 1. Does NOT enumerate the twelve courts by name, and does NOT support treating the thirteen as a single organization."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"83\" (United States Court of Appeals for the Federal Circuit) - a sibling of EntityId 82, not nested inside it",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Government Manual models the Federal Circuit as an entity distinct from 'United States Courts of Appeals'. Establishes it 'was established under Article III of the Constitution pursuant to the Federal Courts Improvement Act of 1982 (28 U.S.C. 41, 44, 48), as successor to the former United States Court of Customs and Patent Appeals and the United States Court of Claims' and consists of 12 circuit judges. Does NOT state how many courts of appeals exist in total."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1, first sentence",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\" Establishes that Congress holds the constitutive power over inferior federal courts. Does NOT establish that every federal adjudicative body is an Article III court, and does not name any particular lower court."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "This proposal retypes a source node from an implied Organization to a Taxon and asks the owner to accept an added Organization (the Federal Circuit) that has no chart-04 occurrence. The alternative - mirroring GOVMAN and keeping one aggregate Organization named 'United States Courts of Appeals' - is citable but conflates thirteen courts and breaks per-court appellate routing. The owner must pick one.",
+      "open_question": "Enumerating the twelve regional courts of appeals requires a source that lists them; 28 U.S.C. 41 was not retrieved (uscode.house.gov returned a maintenance page at observation time) and GOVMAN gives only the count. Also unresolved: whether the chart's single CIRCUIT box was intended to include the Federal Circuit."
+    },
+    {
+      "occurrence_id": "chart-04:line-486:node-DISTRICT",
+      "source_local_id": "DISTRICT",
+      "source_label": "U.S. District Courts",
+      "parent_subgraph": "",
+      "proposed_disposition": "split",
+      "proposed_entity_type": "Taxon",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:united-states-district-court",
+      "proposed_canonical_name": "United States district court (class of courts)",
+      "proposed_aliases": [
+        "U.S. District Courts",
+        "federal district courts",
+        "federal trial courts of general jurisdiction"
+      ],
+      "rationale": "Like CIRCUIT, one box denoting a class of many separate courts. GOVMAN counts 89 district courts in the 50 States plus one in the District of Columbia and one in the Commonwealth of Puerto Rico, each with its own judgeships, chief judge, clerk and docket. Each is an Organization; the box is a Taxon. The split also matters for correctness downstream: the appellate route is per-district (each state is assigned to one circuit under 28 U.S.C. 41 and 1294), so a class-level appellate edge to a class-level CIRCUIT node would assert something false - that every court of appeals reviews every district court.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"84\" (United States District Courts) > ProgramAndActivities: \"There are 89 district courts in the 50 States, plus one in the District of Columbia and another in the Commonwealth of Puerto Rico.\" ... \"There are 645 permanent district judgeships in the 50 States and 15 in the District of Columbia. There are seven district judgeships in Puerto Rico. District judges hold their offices during good behavior as provided by Article III, section 1, of the Constitution.\" ... \"Cases from the district courts are reviewable on appeal by the applicable court of appeals.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the count of district courts the Manual recognises (89 + D.C. + Puerto Rico = 91), that their judges hold Article III good-behaviour tenure, and that review runs to 'the applicable' court of appeals - i.e. one specific circuit per district, not the class generally. Does NOT enumerate the districts by name and does NOT state which circuit each district belongs to."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"82\" > ProgramAndActivities: \"Each of the 50 States is assigned to one of the circuits. The territories and the Commonwealth of Puerto Rico are assigned variously to the first, third, and ninth circuits.\" (28 U.S.C. 41, 1294)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that district-to-circuit assignment is specific and statutory. Does NOT give the assignment for any named district."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1, first sentence",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\" Establishes that Congress holds the constitutive power over inferior federal courts. Does NOT establish that every federal adjudicative body is an Article III court, and does not name any particular lower court."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Same retyping decision as CIRCUIT. The owner must also decide whether the commonly quoted figure of 94 district courts (91 plus the three territorial courts) is adopted; GOVMAN deliberately keeps the territorial courts as a separate entity, and conflating them would contradict the territorial-court evidence below.",
+      "open_question": "Enumeration of the 91 district courts and their circuit assignments requires 28 U.S.C. 41 and 81-131, which were not retrievable at observation time (uscode.house.gov maintenance page)."
+    },
+    {
+      "occurrence_id": "chart-04:line-496:node-SPECIAL",
+      "source_local_id": "SPECIAL",
+      "source_label": "Other Judicial Courts & Offices",
+      "parent_subgraph": "",
+      "proposed_disposition": "view_only",
+      "proposed_entity_type": null,
+      "proposed_canonical_id": "urn:catalyst:gov-os:view:chart-04:other-judicial-courts-and-offices",
+      "proposed_canonical_name": null,
+      "proposed_aliases": [],
+      "rationale": "A Mermaid `subgraph` container. Its label 'Other Judicial Courts & Offices' is editorial residue - 'other' is defined only relative to what the chart drew above it - and its membership is heterogeneous by the chart's own admission ('Courts & Offices'): six adjudicative courts plus three non-adjudicative bodies (an administrative support agency, a research and education agency, and a policy commission). It is not an institution, has no head, no statute and no jurisdiction, and the two arrows drawn to it (relations 510 and 526) must be decomposed to its members rather than attached to the container. Namespaced as view.* per SPEC 3.4. Note it is not even a faithful mirror of the Government Manual's grouping: GOVMAN's 'Special Courts' (EntityId 88) contains only four of these nine, while the Administrative Office, Federal Judicial Center and Sentencing Commission are three separate top-level entities and the Court of International Trade and Territorial Courts sit under 'Lower Courts' (EntityId 81).",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"88\" (Special Courts) > Childrens contains exactly four SubEntityLevelOne records: 89 United States Court of Federal Claims, 90 United States Court of Appeals for the Armed Forces, 91 United States Tax Court, 92 United States Court of Appeals for Veterans Claims. EntityId 86 (Court of International Trade) and 85 (Territorial Courts) are children of EntityId 81 (Lower Courts) instead. EntityIds 93, 94 and 95 are top-level Entity records with ParentId 0.",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that no published grouping corresponds to this chart's SPECIAL box, and that the Manual itself separates courts from the Administrative Office, the Federal Judicial Center and the Sentencing Commission. Does NOT establish that GOVMAN's own groupings are institutions either - 'Lower Courts' and 'Special Courts' are likewise editorial headings with empty LegalAuthority."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-04:line-497:node-CLAIMS",
+      "source_local_id": "CLAIMS",
+      "source_label": "Federal Claims Court",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-federal-claims",
+      "proposed_canonical_name": "United States Court of Federal Claims",
+      "proposed_aliases": [
+        "Court of Federal Claims",
+        "CFC",
+        "Federal Claims Court (chart label, non-standard)"
+      ],
+      "rationale": "Label corrected: the chart's 'Federal Claims Court' is a non-standard inversion; the statutory name is the United States Court of Federal Claims (28 U.S.C. 171). Classification corrected: this is an ARTICLE I court, not Article III, so the chart's branch-wide 'Article III' label (node JUD) is wrong for it. Its judges are appointed by the President with Senate advice and consent for fixed 15-year terms rather than during good behaviour - a different tenure arrangement from the Article III courts drawn above it. Its predecessor, the United States Court of Claims, was abolished and its appellate function passed to the Federal Circuit in 1982; the present court is not that court and must not be merged with it on name similarity.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title28/html/USCODE-2023-title28-partI-chap7-sec171.htm",
+          "locator": "28 U.S.C. 171 (2023 edition), heading 'Appointment and number of judges; character of court; designation of chief judge'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim \"a court of record known as the United States Court of Federal Claims\", that it is \"a court established under article I of the Constitution of the United States\", and that \"The President shall appoint, by and with the advice and consent of the Senate, sixteen judges\". This section does NOT state the term length (that is 28 U.S.C. 172, not retrieved)."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"88\" > Childrens > SubEntityLevelOne EntityId=\"89\" > ProgramAndActivities: \"The United States Court of Federal Claims has jurisdiction over claims seeking money judgments against the United States. A claim must be founded upon the Constitution, an act of Congress, an Executive order, a contract with the United States, or Federal regulations. Judges are appointed by the President for 15-year terms, subject to Senate confirmation. Appeals are to the U.S. Court of Appeals for the Federal Circuit.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the formal name, the subject-matter jurisdiction, the 15-year term with presidential appointment and Senate confirmation, and that appeal lies to the Federal Circuit. Does NOT state the constitutional Article (supplied by 28 U.S.C. 171 above). Note GOVMAN's judge count is absent while the statute says sixteen."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"83\" > ProgramAndActivities: the Federal Circuit was established \"as successor to the former United States Court of Customs and Patent Appeals and the United States Court of Claims\" and its jurisdiction \"includes ... appeals from final decisions of the U.S. Court of International Trade, the U.S. Court of Federal Claims, and the U.S. Court of Appeals for Veterans Claims\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the former United States Court of Claims is a distinct, superseded body and that appeals from the present Court of Federal Claims run to the Federal Circuit. Does NOT state the date or instrument abolishing the Court of Claims beyond naming the Federal Courts Improvement Act of 1982."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Asserts an Article I classification that contradicts the chart's own 'Article III' branch label, and warns against a namesake merge with the abolished United States Court of Claims. The owner should confirm the intended canonical slug before publication, since the URN segment is immutable after that.",
+      "open_question": "Judge count conflicts between sources: 28 U.S.C. 171 (2023 edition) says sixteen judges; GOVMAN gives no number. Term length (15 years) rests on GOVMAN alone here because 28 U.S.C. 172 was not retrieved."
+    },
+    {
+      "occurrence_id": "chart-04:line-498:node-TAX",
+      "source_local_id": "TAX",
+      "source_label": "U.S. Tax Court",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-tax-court",
+      "proposed_canonical_name": "United States Tax Court",
+      "proposed_aliases": [
+        "U.S. Tax Court",
+        "Tax Court"
+      ],
+      "rationale": "Real court, correct short label, but the chart's classification is wrong twice over. It is an ARTICLE I court of record (26 U.S.C. 7441), not Article III, and its judges serve fixed 15-year terms by presidential appointment with Senate confirmation rather than during good behaviour. Its branch placement is the most contested of any node in this chart: the statute says only what it is NOT ('not an agency of, and shall be independent of, the executive branch'), while the Government Manual's Judicial Branch category is an editorial placement. The spine should record the statutory text and the editorial placement as two separate, separately sourced claims rather than collapsing them into one branch membership. Its appellate route is also distinct: to the regional courts of appeals, not to the Federal Circuit, and small tax cases are not reviewable at all.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleF-chap76-subchapC-partI-sec7441.htm",
+          "locator": "26 U.S.C. 7441 (2023 edition), heading 'Status'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that the court is established \"under article I of the Constitution of the United States\" as a court of record, and that \"The Tax Court is not an agency of, and shall be independent of, the executive branch of the Government.\" Establishes a negative placement only: it does NOT state that the Tax Court is in the judicial branch, and this section does not address tenure or appointment."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"88\" > Childrens > SubEntityLevelOne EntityId=\"91\" > ProgramAndActivities: \"The United States Tax Court is a court of record under Article I of the Constitution of the United States (26 U.S.C. 7441). The court was created as the United States Board of Tax Appeals by the Revenue Act of 1924 (43 Stat. 336). The name was changed to the Tax Court of the United States by the Revenue Act of 1942 (56 Stat. 957). The Tax Reform Act of 1969 (83 Stat. 730) established the court under Article I and then changed its name to the United States Tax Court. The court comprises 19 judges who are appointed by the President to 15-year terms and subject to Senate confirmation.\" ... \"Decisions entered by the court, other than decisions in small tax cases, may be appealed to the regional courts of appeals and, thereafter, upon the granting of a writ of certiorari, to the Supreme Court of the United States. ... Small tax cases are final and not subject to review by any court.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Article I status, the name history (Board of Tax Appeals 1924 -> Tax Court of the United States 1942 -> United States Tax Court 1969), 19 judges on 15-year terms by presidential appointment with Senate confirmation, and the appellate route to the regional courts of appeals with a carve-out for small tax cases. Also establishes that the Manual files it under the Judicial Branch category. Does NOT establish that the 1924/1942/1969 bodies are or are not the same legal entity - that identity/continuity decision is unsourced here."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Branch placement is genuinely contested and the two retrieved authorities say different kinds of thing. A reviewer must also make an explicit identity/continuity decision for the Board of Tax Appeals -> Tax Court of the United States -> United States Tax Court chain, which SPEC 3.1 requires to be sourced rather than assumed.",
+      "open_question": "Whether a renaming plus re-establishment under Article I in 1969 is one continuous organization or a succession. GOVMAN narrates it as one court being renamed, but does not say so in identity terms, and no instrument was retrieved that settles it."
+    },
+    {
+      "occurrence_id": "chart-04:line-499:node-TERRITORIAL",
+      "source_local_id": "TERRITORIAL",
+      "source_label": "Territorial Courts",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "split",
+      "proposed_entity_type": "Taxon",
+      "proposed_canonical_id": "urn:catalyst:gov-os:taxon:us-federal:territorial-district-court",
+      "proposed_canonical_name": "Territorial district court (class of courts)",
+      "proposed_aliases": [
+        "Territorial Courts"
+      ],
+      "rationale": "One box denoting three named courts that rest on a third constitutional basis - neither Article III nor Article I, but Congress's Article IV territorial power. GOVMAN names them individually: district courts in Guam and the Virgin Islands, and a district court in the Northern Mariana Islands. Their judges serve 10-year terms, a fourth distinct tenure arrangement in this chart, which is exactly why the instruction not to infer a single appointment mechanism matters here. The split must also EXCLUDE the District Court of Puerto Rico: GOVMAN states it is established under Article III, classified like other district courts, and is a 'court of the United States' under 28 U.S.C. 451 - so it belongs under the district-court Taxon, not here. The abolished District Court of the Canal Zone is a historical member and must not be carried forward as current.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"85\" (Territorial Courts) > ProgramAndActivities: \"Pursuant to its authority to govern the Territories (Art. IV, sec. 3, clause 2, of the Constitution), Congress has established district courts in the territories of Guam and the Virgin Islands. The District Court of the Canal Zone was abolished on April 1, 1982, pursuant to the Panama Canal Act of 1979 (22 U.S.C. 3601 note). Congress has also established a district court in the Northern Mariana Islands ... These Territorial courts have jurisdiction not only over the subjects described in the judicial article of the Constitution, but also over many local matters that, within the States, are decided in State courts. The District Court of Puerto Rico, by contrast, is established under Article III, is classified like other 'district courts,' and is called a 'court of the United States' (28 U.S.C. 451). There is one judge each in Guam and the Northern Mariana Islands, and two in the Virgin Islands. The judges in these courts are appointed for terms of 10 years.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Article IV basis, the three current member courts by territory, the 10-year judicial terms, the judge counts, that the District Court of Puerto Rico is NOT one of them but an Article III district court, and that the District Court of the Canal Zone was abolished on April 1, 1982 by the Panama Canal Act of 1979. Does NOT state who appoints these judges or whether Senate consent applies, and does NOT state the appellate route from any of them."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article IV, Section 3, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The Congress shall have Power to dispose of and make all needful Rules and Regulations respecting the Territory or other Property belonging to the United States.\" Establishes the constitutional basis GOVMAN cites for territorial courts. Does NOT itself create any court."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"82\" > ProgramAndActivities: \"The territories and the Commonwealth of Puerto Rico are assigned variously to the first, third, and ninth circuits.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the territories are assigned to circuits, which is the only retrieved support for an appellate route out of the territorial courts. Does NOT say which territory maps to which circuit, so no per-court appellate assertion can be made from it."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Retypes a source node to a Taxon, excludes a court a reader might expect to find here (Puerto Rico), and records an abolition date (Canal Zone, 1982-04-01) that the owner may want corroborated against the Panama Canal Act itself rather than the Manual's narration.",
+      "open_question": "Appointment mechanism and appellate route for each of the three territorial courts are unestablished. GOVMAN gives the 10-year term but not the appointing authority; the circuit assignment is stated only in aggregate. 48 U.S.C. (Guam, Virgin Islands, Northern Mariana Islands organic acts) was not retrieved."
+    },
+    {
+      "occurrence_id": "chart-04:line-500:node-CIT",
+      "source_local_id": "CIT",
+      "source_label": "U.S. Court of International Trade",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-international-trade",
+      "proposed_canonical_name": "United States Court of International Trade",
+      "proposed_aliases": [
+        "U.S. Court of International Trade",
+        "CIT",
+        "Court of International Trade"
+      ],
+      "rationale": "Name and existence are right; the chart's PLACEMENT is wrong. This is an ARTICLE III court of record (28 U.S.C. 251), not an 'other' or special court - its judges sit by designation of the Chief Justice as courts-of-appeals or district judges in any circuit, which an Article I judge could not do. The chart grouping it with four Article I courts and three non-courts under 'Other Judicial Courts & Offices' misstates its legal type. GOVMAN correctly files it under Lower Courts, alongside the courts of appeals and district courts, not under Special Courts. Its appellate route is specifically to the Federal Circuit, which is why that court must be added (see CIRCUIT). Identity caution: it is the statutory successor to the Board of United States General Appraisers (1890) and the United States Customs Court (1926); those are not the same entity by assumption.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"86\" > ProgramAndActivities: \"The act of July 14, 1956 (28 U.S.C. 251), established the court as a court of record of the United States under Article III of the Constitution. The Customs Court Act of 1980 (28 U.S.C. 251) constituted the court as the United States Court of International Trade.\" ... \"The court is composed of a chief judge and eight judges, not more than five of whom may belong to any one political party. Any of its judges may be temporarily designated and assigned by the Chief Justice of the United States to sit as a court of appeals or district court judge in any circuit or district.\" ... \"Under the Federal Courts Improvement Act of 1982 (28 U.S.C. 1295), appeals are taken to the U.S. Court of Appeals for the Federal Circuit, and ultimately review may be sought in appropriate cases in the Supreme Court of the United States.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes Article III status under 28 U.S.C. 251, the composition (chief judge plus eight judges, party-balance limit), the designation power of the Chief Justice, the predecessor chain (Board of United States General Appraisers 1890 -> United States Customs Court 1926 -> Court of International Trade 1980), exclusive jurisdiction over civil actions against the United States arising from federal import laws, and the appellate route to the Federal Circuit then to the Supreme Court. Does NOT state judicial tenure explicitly, and does NOT make an identity/continuity determination across the three names."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens: EntityId 86 is a child of Lower Courts (81), NOT of Special Courts (88)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Government Manual places the Court of International Trade with the ordinary Article III lower courts rather than with the special courts, contradicting this chart's grouping. Does NOT by itself prove the legal type - that comes from 28 U.S.C. 251 as quoted above."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Proposes moving a node out of the group the source drew it in, on the basis of an Article III classification quoted from GOVMAN rather than from 28 U.S.C. 251 directly (uscode.house.gov was unavailable at observation time). Also flags an unresolved identity/continuity chain across three historical names.",
+      "open_question": "Whether the 1890 Board of General Appraisers, the 1926 Customs Court and the present court are one continuous organization. GOVMAN's verbs vary ('supersede', 'integrated', 'constituted'), which is suggestive but not a sourced identity decision."
+    },
+    {
+      "occurrence_id": "chart-04:line-502:node-APPEALS_AF",
+      "source_local_id": "APPEALS_AF",
+      "source_label": "Court of Appeals<br/>for the Armed Forces",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-the-armed-forces",
+      "proposed_canonical_name": "United States Court of Appeals for the Armed Forces",
+      "proposed_aliases": [
+        "Court of Appeals for the Armed Forces",
+        "CAAF",
+        "United States Court of Military Appeals (former name)"
+      ],
+      "rationale": "This node is the clearest case in the chart of the four things the chart conflates coming apart. (1) LEGAL TYPE: an Article I court of record (10 U.S.C. 941), not Article III. (2) BRANCH PLACEMENT: GOVMAN files it under Judicial Branch / Special Courts. (3) ADMINISTRATIVE ARRANGEMENT: the same statute says it is 'located for administrative purposes only in the Department of Defense' - and OPM's statutory PLUM register, whose scope is executive-branch positions, in fact lists its Chief Judge, four Associate Judges, Clerk and Chief Deputy Clerk under an executive agency. The 'for administrative purposes only' clause is precisely the kind of arrangement that must not be read as COMPONENT_OF or as command. (4) APPELLATE JURISDICTION: it is the final appellate tribunal for court-martial convictions of all the Armed Forces, subject only to limited certiorari review by the Supreme Court - it does not route through any court of appeals. Name corrected to the full statutory form.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title10/html/USCODE-2023-title10-subtitleA-partII-chap47-subchapXII-sec941.htm",
+          "locator": "10 U.S.C. 941 (2023 edition), Uniform Code of Military Justice Art. 141, heading 'Status'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the entire section verbatim: \"There is a court of record known as the United States Court of Appeals for the Armed Forces. The court is established under article I of the Constitution. The court is located for administrative purposes only in the Department of Defense.\" Establishes the Article I type and that the Department of Defense placement is administrative ONLY. Does NOT establish any supervisory, command, funding or appellate relationship between the Department and the court, and does NOT address appointment of its judges (that is 10 U.S.C. 942, not retrieved)."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"88\" > Childrens > SubEntityLevelOne EntityId=\"90\" > ProgramAndActivities: \"This court was established under Article I of the Constitution of the United States pursuant to act of May 5, 1950, as amended (10 U.S.C. 867). Subject only to certiorari review by the Supreme Court of the United States in a limited number of cases, the court serves as the final appellate tribunal to review court-martial convictions of all the Armed Forces. It is exclusively an appellate criminal court, consisting of five civilian judges who are appointed for 15-year terms by the President with the advice and consent of the Senate.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Article I status, the establishing act of May 5, 1950, that it is exclusively an appellate criminal court of five civilian judges on 15-year terms appointed by the President with Senate advice and consent, and that the only review above it is limited Supreme Court certiorari. Does NOT mention the Department of Defense administrative placement, and the incumbents are not named."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Rows where Organization = \"UNITED STATES COURT OF APPEALS FOR THE ARMED FORCES\" - 7 rows. Agency column reads \"OFFICE OF THE SECRETARY OF WAR\" on all 7. Position Titles: CHIEF JUDGE (1, Appointment Type PAS), ASSOCIATE JUDGE (4, PAS), CLERK OF THE COURT (1, CA), CHIEF DEPUTY CLERK OF THE COURT (1, CA). Position Status Filled on all 7; Expiration Date empty on all 7.",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes, as a dated observation reported by the agency for OPM's as-of date of 2026-06-15, that the court's judgeships exist as PAS (presidential appointment, Senate confirmation) positions and that OPM's register files them under an executive-branch agency labelled 'OFFICE OF THE SECRETARY OF WAR'. Corroborates the 'administrative purposes only' placement and the five-judge bench (1 chief + 4 associate). Does NOT establish that the court is part of that agency, does NOT establish the current statutory name of the department (10 U.S.C. 941 as of the 2023 Code edition says 'Department of Defense'), and per OPM's own disclaimer accuracy is the agency's responsibility, not OPM's."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two live discrepancies the owner must adjudicate: the department name ('Department of Defense' in the 2023 U.S. Code vs 'OFFICE OF THE SECRETARY OF WAR' in the 2026 PLUM snapshot), and the fact that an Article I judicial-branch court appears inside an executive-branch position register. Neither should be silently resolved, and no renaming instrument was retrieved.",
+      "open_question": "Whether 10 U.S.C. 941 has been amended since the 2023 Code edition to change the named department, or whether the PLUM label reflects an administrative or branding change with no statutory basis. Settling it requires the current prelim U.S. Code text of 10 U.S.C. 941 (uscode.house.gov was in maintenance) or the instrument effecting any rename."
+    },
+    {
+      "occurrence_id": "chart-04:line-503:node-VETERANS",
+      "source_local_id": "VETERANS",
+      "source_label": "Court of Appeals<br/>for Veterans Claims",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-veterans-claims",
+      "proposed_canonical_name": "United States Court of Appeals for Veterans Claims",
+      "proposed_aliases": [
+        "Court of Appeals for Veterans Claims",
+        "CAVC",
+        "United States Court of Veterans Appeals (former name)"
+      ],
+      "rationale": "Name corrected to the statutory form; classification corrected to ARTICLE I (38 U.S.C. 7251). Its distinguishing feature, which the chart's generic grouping erases, is that it reviews the decisions of an EXECUTIVE-branch adjudicative body - the Board of Veterans' Appeals - and is in turn reviewed by the Federal Circuit on questions of law and by the Supreme Court on certiorari. That is a three-level route with two named reviewers, none of which the chart's single 'JUD --> SPECIAL' arrow can express. Its judges serve 15-year terms by presidential appointment with Senate advice and consent, not during good behaviour.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title38/html/USCODE-2023-title38-partV-chap72-subchapI-sec7251.htm",
+          "locator": "38 U.S.C. 7251 (2023 edition), heading 'Status'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the full section verbatim: \"There is hereby established, under Article I of the Constitution of the United States, a court of record to be known as the United States Court of Appeals for Veterans Claims.\" Establishes the Article I type and the statutory name. Does NOT address jurisdiction, composition, tenure or appellate review."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"88\" > Childrens > SubEntityLevelOne EntityId=\"92\" > ProgramAndActivities: \"The United States Court of Appeals for Veterans Claims, a court of record under Article I of the Constitution, was established on November 18, 1988 (38 U.S.C. 7251) and given exclusive jurisdiction to review decisions of the Board of Veterans' Appeals.\" ... \"Decisions of the Court of Appeals for Veterans Claims are subject to review by the United States Court of Appeals for the Federal Circuit on questions of law and on writ of certiorari by the United States Supreme Court. The Court consists of nine judges whom the President appoints with the advice and consent of the Senate for 15-year terms. One of the judges serves as chief judge.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the 1988-11-18 establishment date, Article I status, EXCLUSIVE jurisdiction to review decisions of the Board of Veterans' Appeals, upward review by the Federal Circuit limited to questions of law plus Supreme Court certiorari, nine judges on 15-year terms by presidential appointment with Senate advice and consent, and a chief judge. Does NOT establish where the Board of Veterans' Appeals sits organizationally (it is not a chart-04 node), and does not name any judge."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The REVIEWS_DECISIONS_OF assertion this node supports has an object - the Board of Veterans' Appeals - that has no occurrence in chart-04 and would have to be added or deferred. The owner should decide whether cross-branch appellate objects are in scope for the judicial seed.",
+      "open_question": "Whether the Board of Veterans' Appeals should be seeded so the court's exclusive jurisdiction can be expressed. Also whether the former name 'United States Court of Veterans Appeals' represents the same entity renamed; GOVMAN does not mention the earlier name and no renaming instrument was retrieved."
+    },
+    {
+      "occurrence_id": "chart-04:line-505:node-AO",
+      "source_local_id": "AO",
+      "source_label": "Administrative Office<br/>of the U.S. Courts",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:administrative-office-of-the-united-states-courts",
+      "proposed_canonical_name": "Administrative Office of the United States Courts",
+      "proposed_aliases": [
+        "Administrative Office of United States Courts",
+        "AO",
+        "AOUSC"
+      ],
+      "rationale": "A real judicial-branch organization, but NOT a court, and the chart's 'Other Judicial Courts & Offices' grouping obscures that. It has no jurisdiction, no judges and no docket; it is the central administrative support agency of the judiciary. The correction is therefore one of kind, not of name. Two authorities give the name slightly differently ('of the United States Courts' in GOVMAN, 'of United States Courts' in the Federal Register registry); GOVMAN's form matches the chapter heading it cites (28 U.S.C. ch. 41) and is proposed as canonical with the other as an alias. Its real governance relation, which the chart omits entirely, is to the Judicial Conference of the United States: the Director is appointed by the Chief Justice after consultation with the Conference and serves 'under the supervision and direction of' the Conference.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"93\" (ParentId 0, Category \"Judicial Branch\") > AgencyName \"Administrative Office of the United States Courts\"; MissionStatement: \"The Administrative Office of the United States Courts supports and serves the nonjudicial, administrative business of the United States Courts.\"; ProgramAndActivities: established 1939-11-06 under Public Law 76-299 (53 Stat. 1223); Public Law 80-773 of June 25, 1948 described the Director as \"the administrative officer of the courts, and under the supervision and direction of the Judicial Conference of the United States\" (62 Stat. 914); \"The Chief Justice of the United States, after consultation with the Judicial Conference, appoints the Director and Deputy Director of the AOUSC.\"; statutory authority 28 U.S.C. ch. 41, sections 601-613",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the formal name, the establishing statute and date, judicial-branch placement, that its business is expressly NONJUDICIAL and administrative, that the Director operates under the supervision and direction of the Judicial Conference, and that the Chief Justice appoints the Director - a selection mechanism different from presidential nomination with Senate consent. Does NOT establish any current occupant; the Manual's leadership table reflects its edition and is stale on its face."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Record id 3, name \"Administrative Office of United States Courts\", short_name \"AO\", slug \"administrative-office-of-united-states-courts\", parent_id null, child_ids []. Description: \"Created in 1939 ... The AO is the central support entity for the Judicial Branch. It provides a wide range of administrative, legal, financial, management, program, and information technology services to the federal courts. The AO provides support and staff counsel to the Judicial Conference of the United States and its committees, and implements and executes Judicial Conference policies\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently corroborates the 1939 creation, the judicial-branch placement, the support-agency character, and the relationship to the Judicial Conference. Establishes an alternate official name spelling. Does NOT establish currency - this registry carries no as-of date and includes defunct bodies."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The canonical-name choice between two official spellings is immutable once published. The omitted Judicial Conference governance relation is real and sourced, but adding the Judicial Conference as an entity goes beyond chart-04's occurrences and needs owner approval.",
+      "open_question": "Whether to seed the Judicial Conference of the United States (Federal Register registry id 266; 28 U.S.C. 331) so that the AO's actual supervisory relation and the Federal Judicial Center's board chair can be expressed. Without it, both bodies float unattached."
+    },
+    {
+      "occurrence_id": "chart-04:line-506:node-FJC",
+      "source_local_id": "FJC",
+      "source_label": "Federal Judicial Center",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-judicial-center",
+      "proposed_canonical_name": "Federal Judicial Center",
+      "proposed_aliases": [
+        "FJC"
+      ],
+      "rationale": "Correct name, wrong kind. This is the judiciary's research and continuing-education agency, not a court: no jurisdiction, no judges acting judicially, no appellate route. The correction is the same as for the AO - it must be separated from the courts in the SPECIAL group. Its governance is collegial and distinctive: a nine-member Board chaired ex officio by the Chief Justice of the United States, eight of whose members are elected by the Judicial Conference for four-year terms, with the AO Director serving permanently. None of its members are presidentially appointed, which is a direct counterexample to reading one appointment mechanism across the chart.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"94\" (ParentId 0, Category \"Judicial Branch\") > MissionStatement: \"The Federal Judicial Center is the judicial branch's agency for policy research and continuing education.\"; ProgramAndActivities: established by Public Law 90-219 approved December 20, 1967, \"to further the development and adoption of improved judicial administration in the courts of the United States\" (81 Stat. 664); statutory duties at 28 U.S.C. ch. 42, sections 620-629; \"The Board comprises the Chief Justice of the United States, who permanently chairs of the Board by statute; two circuit judges of the U.S. courts of appeals; three judges of the U.S. district courts; one bankruptcy judge; and one magistrate judge. The Judicial Conference of the United States elects these eight members of the Board for 4-year terms. The ninth member is the Director of the Administrative Office of the United States Courts, who serves on Board in a permanent capacity.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the name, establishing statute and date, judicial-branch placement, research-and-education character (not adjudicative), the chapter of statutory duties, and the Board's exact composition and selection method - Judicial Conference election for eight seats, ex officio chair for the Chief Justice, ex officio membership for the AO Director. Does NOT establish any current occupant; the Manual's leadership table is edition-bound."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "No record in the 473-agency array has a name containing \"Judicial Center\"; verified by scanning every name field",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Federal Judicial Center is absent from the Federal Register agency registry. Per that registry's stated scope this is not evidence of non-existence; recorded so the gap is not later read as a conflict with GOVMAN."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Expressing the Board's composition requires Seat entities and a MEMBER_OF / LEADS structure that has no chart-04 occurrence, and the ex officio chair is a Seat-to-Organization LEADS relation across two institutions. The owner should decide how deep to seed collegial boards in P0.",
+      "open_question": "Whether the FJC Board is itself an Organization with its own Seats or a leadership arrangement of the FJC. SPEC 3.3 says a commission's chair and its members are different seats but does not settle whether the board is a separate entity."
+    },
+    {
+      "occurrence_id": "chart-04:line-507:node-SENTENCING",
+      "source_local_id": "SENTENCING",
+      "source_label": "U.S. Sentencing Commission",
+      "parent_subgraph": "SPECIAL",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-sentencing-commission",
+      "proposed_canonical_name": "United States Sentencing Commission",
+      "proposed_aliases": [
+        "U.S. Sentencing Commission",
+        "USSC",
+        "Sentencing Commission"
+      ],
+      "rationale": "Correct name, wrong kind again: a policy and rulemaking commission, not a court. Its statutory character is unusual and worth recording precisely - 'an independent commission in the judicial branch' whose voting members are appointed by the PRESIDENT with Senate advice and consent, and whose ex officio membership includes the Attorney General or designee, an executive-branch officer. So this is a judicial-branch body with a presidential appointment mechanism and executive ex officio participation: three facts the chart's single grouping box flattens. Its outputs (guidelines and policy statements) are directed AT the federal courts, which is a REGULATES-like relation rather than any kind of containment, and the chart draws no such edge.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title28/html/USCODE-2023-title28-partIII-chap58-sec991.htm",
+          "locator": "28 U.S.C. 991 (2023 edition), heading 'United States Sentencing Commission; establishment and purposes'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that the Commission is \"established as an independent commission in the judicial branch of the United States\"; that \"The President ... shall appoint the voting members of the Commission, by and with the advice and consent of the Senate\"; and that \"The Attorney General, or the Attorney General's designee, shall be an ex officio, nonvoting member of the Commission.\" The retrieved extract does NOT state the term length or the full membership count."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"95\" (ParentId 0, Category \"Judicial Branch\") > MissionStatement and ProgramAndActivities: \"established as an independent agency in the judicial branch of the Federal Government by the Sentencing Reform Act of 1984 (28 U.S.C. 991 et seq. and 18 U.S.C. 3551 et seq.)\" ... \"The Commission comprises seven voting members and two nonvoting members. The President appoints the voting members with the advice and consent of the Senate for 6-year terms. The President also appoints one of the voting members as the Chair and designates three others as Vice Chairs.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the establishing act (Sentencing Reform Act of 1984), judicial-branch placement, the 7 voting / 2 nonvoting composition, 6-year terms, presidential appointment with Senate consent, and that the Chair and three Vice Chairs are presidentially designated from among the voting members - i.e. distinct Seats. Does NOT establish current occupants; the Manual's leadership table is edition-bound and visibly stale (it shows an acting chair and three vacant Vice Chair slots, which is an observation about that edition, not about now)."
+        },
+        {
+          "authority": "federal-register-agencies",
+          "source_url": "https://www.federalregister.gov/api/v1/agencies.json",
+          "locator": "Record id 515, name \"United States Sentencing Commission\", short_name \"USSC\", parent_id null. Description: \"established as an independent agency in the judicial branch of the Federal Government by the Sentencing Reform Act of 1984 (28 U.S.C. 991 et seq. and 18 U.S.C. 3551 et seq.)\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently corroborates the establishing act and judicial-branch placement. Note the registry says 'independent agency' where the statute says 'independent commission' - the statute controls. Does NOT establish currency."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Proposes that a judicial-branch body uses presidential appointment with Senate consent and has an executive-branch ex officio member - a combination that contradicts any single rule a reader might generalise from this chart. Also, GOVMAN's leadership table shows vacancies; those must NOT be carried forward as current vacancy status (SPEC: unknown is not vacancy).",
+      "open_question": "Whether the Chair, the three Vice Chairs, the four remaining voting Commissioner seats and the two ex officio seats should each be seeded as distinct Seats per SPEC 3.3. The 6-year term rests on GOVMAN alone; the retrieved 28 U.S.C. 991 extract did not include it."
+    },
+    {
+      "occurrence_id": "chart-04:line-516:node-POTUS",
+      "source_local_id": "POTUS",
+      "source_label": "President",
+      "parent_subgraph": "",
+      "proposed_disposition": "corrected",
+      "proposed_entity_type": "Seat",
+      "proposed_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+      "proposed_canonical_name": "President of the United States",
+      "proposed_aliases": [
+        "President",
+        "POTUS",
+        "The President"
+      ],
+      "rationale": "In this chart the node's only function is to be the subject of a nomination capability (relation 520) and the object of judicial review (relation 529). The nomination power is vested in the OFFICE by Article II, section 2, clause 2 - it is exercised by whoever holds the office, which is exactly SPEC 3.2's definition of a Seat ('a durable office'). Typing it as a Seat also makes the NOMINATES_FOR domain valid. The label is corrected to the formal title. This is a cross-chart entity and chart-02 line-167 already labels it 'POTUS / President of the United States', so the two occurrences very likely denote the same Seat; that merge is proposed as a cross-chart candidate rather than asserted here.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that the President \"shall nominate, and by and with the Advice and Consent of the Senate, shall appoint ... Judges of the supreme Court.\" Establishes the nomination capability and the Senate consent capability for Supreme Court judgeships. Does NOT establish the mechanism for any non-Article-III judgeship, and does not name any individual."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"96\" (Category \"Executive Branch: The President\") > ProgramAndActivities: \"The U.S. Constitution vests the President with the executive power of the Federal Government. It stipulates that the President will hold his (or her) office for a term of 4 years ... (ART. II, Sec. 1)\"; LeaderShipTables title \"THE PRESIDENT OF THE UNITED STATES\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the formal title of the office and that it is a single constitutional office with a four-year term. Establishes that the Government Manual models it as an office with one titled holder. Does NOT establish any current occupant for seeding purposes - the Manual's named incumbent reflects its edition and SPEC 11.4 forbids seeding current officeholders from this handoff."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Typing 'President' as a Seat rather than an Organization is a modelling choice that must be consistent across charts 00, 01, 02, 04 and 07, which all contain a POTUS node. If another chart's grounding typed it as an Organization the spine will carry two incompatible types for one thing.",
+      "open_question": "Whether the spine also needs a distinct 'Office of the President' / Executive Office of the President Organization separate from the Seat. The Federal Register registry has 'Executive Office of the President' (id 538) but no 'President' record, so the two are not interchangeable."
+    },
+    {
+      "occurrence_id": "chart-04:line-517:node-SENATE",
+      "source_local_id": "SENATE",
+      "source_label": "Senate",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
+      "proposed_canonical_name": "United States Senate",
+      "proposed_aliases": [
+        "Senate",
+        "The Senate"
+      ],
+      "rationale": "A real chamber of Congress, drawn essentially as it exists; only the label is expanded to the formal name. It is an Organization, not a scope: it has members, officers and a presiding officer. In this chart it appears solely as the holder of the advice-and-consent capability (relation 521), which is vested in the Senate as a body by Article II, section 2, clause 2. Its containment in Congress is real (GOVMAN nests it under Congress) but is not drawn in chart-04, so no COMPONENT_OF assertion is proposed from this chart.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"70\" (Congress) > Childrens > SubEntityLevelOne EntityId=\"202\", AgencyName \"The Senate\", Category \"Legislative Branch\". ProgramAndActivities: \"The Senate comprises 100 Members, 2 from each State. Senators are elected to serve for a term of 6 years.\" ... \"The Vice President of the United States is the Presiding Officer of the Senate.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate's existence as a distinct body nested under Congress in the Government Manual, its composition, and that its presiding officer is the Vice President. Does NOT establish current leadership: this edition's leadership table is demonstrably erroneous on its face (it labels the Majority Leader a Democrat and the Minority Leader a Republican), which is independent confirmation that GOVMAN leadership tables must not be used for current officeholders."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that the President \"shall nominate, and by and with the Advice and Consent of the Senate, shall appoint ... Judges of the supreme Court.\" Establishes the nomination capability and the Senate consent capability for Supreme Court judgeships. Does NOT establish the mechanism for any non-Article-III judgeship, and does not name any individual."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "The formal-name choice between 'United States Senate' and the Manual's 'The Senate'. Neither retrieved authority gives a single canonical legal name; Article I, section 1 says only 'a Senate and House of Representatives'."
+    },
+    {
+      "occurrence_id": "chart-04:line-518:node-CONGRESS",
+      "source_local_id": "CONGRESS",
+      "source_label": "Congress",
+      "parent_subgraph": "",
+      "proposed_disposition": "retained",
+      "proposed_entity_type": "Organization",
+      "proposed_canonical_id": "urn:catalyst:gov-os:org:us-federal:congress-of-the-united-states",
+      "proposed_canonical_name": "Congress of the United States",
+      "proposed_aliases": [
+        "Congress",
+        "United States Congress"
+      ],
+      "rationale": "A real bicameral institution, drawn as it exists. Organization rather than InstitutionalScope: it has two named chambers as components, meets in sessions and takes votes - a scope does none of those. Note the distinction this chart blurs: the Legislative Branch is the scope, Congress is the organization within it. In chart-04 Congress appears only as the subject of constitutive and jurisdiction-conferring claims (relations 523, 524, 526) and as the object of judicial review (relation 528).",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"70\", AgencyName \"Congress\", Category \"Legislative Branch\", ParentId 0, with Childrens SubEntityLevelOne EntityId 202 (The Senate) and 72 (The House of Representatives). MissionStatement quotes Article I section 1: \"All legislative Powers herein granted shall be vested in a Congress of the United States, which shall consist of a Senate and House of Representatives.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that Congress is one institution consisting of two chambers, its constitutional creation under Article I section 1, and the formal phrase 'a Congress of the United States'. Establishes that the Manual places it in the Legislative Branch category alongside six separate legislative support agencies, i.e. the branch is broader than Congress. Does NOT establish any current membership or leadership."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1, first sentence",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\" Establishes that Congress holds the constitutive power over inferior federal courts. Does NOT establish that every federal adjudicative body is an Article III court, and does not name any particular lower court."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": "Whether the spine models a particular Congress (e.g. the 119th) as a distinct temporal entity from the institution. Nothing retrieved settles this, and relations 523/524 concern the institution's standing power rather than any one Congress."
+    }
+  ],
+  "relations": [
+    {
+      "occurrence_id": "chart-04:line-488:edge",
+      "source_local_id": "JUD",
+      "target_local_id": "SCOTUS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "corrected",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "Judicial branch of the federal government; membership by Article III vesting",
+            "capacity": "n/a",
+            "condition": "none",
+            "authority_ref": "U.S. Const. art. III, sec. 1; Judiciary Act of September 24, 1789 (1 Stat. 73); GOVMAN Category 'Judicial Branch'"
+          },
+          "temporal_note": "Holds from the Court's organisation on 1790-02-02 (GOVMAN) with no retrieved end; no source suggests change.",
+          "direction_note": "Arrow is drawn scope-to-organization; IN_SCOPE runs Organization -> InstitutionalScope, so this assertion REVERSES the drawn direction."
+        }
+      ],
+      "rationale": "Direction and predicate both corrected. A top-down arrow from a branch to a court reads as containment or a reporting chain, but a branch is an InstitutionalScope and nothing is COMPONENT_OF a scope. The only supported reading is scope membership, which the registry expresses as IN_SCOPE running from the organization to the scope - the opposite direction from the arrow. Unlike the other courts in this chart the Supreme Court's membership is directly constitutional ('one supreme Court' is named in Article III itself), so this is the one judicial-branch membership claim resting on the constitutional text rather than on an editorial category.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1, first sentence",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\" Establishes that Congress holds the constitutive power over inferior federal courts. Does NOT establish that every federal adjudicative body is an Article III court, and does not name any particular lower court."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"80\" > Category = \"Judicial Branch\"; MissionStatement quotes Article III section 1 vesting judicial power in \"one supreme Court\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the publisher of the Government Manual places the Supreme Court in the judicial branch and grounds it in Article III. Does NOT establish any containment or supervisory relation, and no source supports reading this arrow as administrative subordination."
+        }
+      ],
+      "requires_human_review": false,
+      "review_reason": null,
+      "open_question": null
+    },
+    {
+      "occurrence_id": "chart-04:line-489:edge",
+      "source_local_id": "SCOTUS",
+      "target_local_id": "CIRCUIT",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
+          "predicate": "REVIEWS_DECISIONS_OF",
+          "object_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-the-federal-circuit",
+          "qualifiers": {
+            "scope": "Discretionary appellate review of final judgments and decrees, by writ of certiorari, under 28 U.S.C. 1254; not administrative supervision and not a reporting relationship",
+            "capacity": "appellate",
+            "condition": "Only on a granted writ of certiorari in a case properly before the Court; review is discretionary, not of right",
+            "authority_ref": "28 U.S.C. 1254 (cited by GOVMAN EntityId 80 and 82); Federal Courts Improvement Act of 1982"
+          },
+          "temporal_note": "Federal Circuit established 1982 (Federal Courts Improvement Act); relation holds from then, no retrieved end.",
+          "direction_note": "Arrow direction matches: subject is the reviewer."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:supreme-court-of-the-united-states",
+          "predicate": "REVIEWS_DECISIONS_OF",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Discretionary certiorari review under 28 U.S.C. 1254, to be instantiated once per regional court of appeals (twelve of them) rather than once against the class",
+            "capacity": "appellate",
+            "condition": "Blocked on enumerating the twelve regional courts of appeals as individual Organizations; the object is a Taxon today and REVIEWS_DECISIONS_OF requires Organization -> Organization",
+            "authority_ref": "28 U.S.C. 41, 1254; GOVMAN EntityId 82"
+          },
+          "temporal_note": "unknown pending enumeration",
+          "direction_note": "Arrow direction matches: subject is the reviewer."
+        }
+      ],
+      "rationale": "Split for two reasons. (1) PREDICATE: as drawn inside a top-to-bottom flowchart this arrow reads as hierarchy; the real relation is appellate review, and GOVMAN states it narrowly - courts of appeals decisions 'are final except as they are subject to review on writ of certiorari by the Supreme Court'. 'Final except' is the opposite of a reporting chain: the Supreme Court does not supervise, direct, fund or contain any court of appeals. (2) CARDINALITY: the target is a class of thirteen courts, so one class-level edge cannot be a well-typed assertion. One member of the class - the Federal Circuit - can be asserted now because this grounding proposes it as a concrete Organization; the other twelve are deferred until enumerated. Recording the deferral explicitly rather than asserting a class-level edge keeps the ledger honest.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"82\" > ProgramAndActivities: \"The decisions of the courts of appeals are final except as they are subject to review on writ of certiorari by the Supreme Court.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the only route from a court of appeals to the Supreme Court is a discretionary writ of certiorari, and that otherwise courts-of-appeals decisions are final. Establishes that this is review of DECISIONS, not supervision of institutions. Does NOT establish any administrative, budgetary or appointment relation between the two levels."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"80\" > ProgramAndActivities, heading \"Appellate Jurisdiction\": \"The Constitution has given authority to the Congress to pass statutes that confer appellate jurisdiction upon the Supreme Court. The basic statute that is effective at this time, in conferring and controlling jurisdiction of the Supreme Court, may be found in 28 U.S.C. 1251, 1253, 1254, 1257-1259, and various special statutes. Congress has no authority to change the original jurisdiction of this Court.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Supreme Court's APPELLATE jurisdiction is statutory and enumerated by section, which is the jurisdiction qualifier this assertion needs. Also establishes that its ORIGINAL jurisdiction is constitutional and beyond Congress's reach - a distinction the chart does not draw at all. Does NOT reproduce the text of 28 U.S.C. 1254."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"83\": the Federal Circuit is a distinct entity with nationwide subject-matter jurisdiction under 28 U.S.C. 1295",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Federal Circuit exists as a court of appeals distinct from the twelve regional circuits, which is what licenses asserting the certiorari relation against it individually. Does NOT enumerate the regional circuits."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "One assertion has a null object and is explicitly deferred; the other names an Organization (the Federal Circuit) that this grounding proposes adding and that has no chart-04 occurrence. Both need owner acceptance. The owner may instead prefer a single aggregate-level assertion mirroring GOVMAN, at the cost of per-court accuracy.",
+      "open_question": "28 U.S.C. 1254 itself was not retrieved (uscode.house.gov maintenance page), so the certiorari scope rests on GOVMAN's citation of it rather than on the statutory text. Enumeration of the twelve regional circuits awaits 28 U.S.C. 41."
+    },
+    {
+      "occurrence_id": "chart-04:line-490:edge",
+      "source_local_id": "CIRCUIT",
+      "target_local_id": "DISTRICT",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": null,
+          "predicate": "REVIEWS_DECISIONS_OF",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "Appeal of all final decisions and certain interlocutory decisions of a district court under 28 U.S.C. 1291 and 1292 and 18 U.S.C. 3731, to the ONE court of appeals for the circuit to which that district is assigned under 28 U.S.C. 41 and 1294",
+            "capacity": "appellate",
+            "condition": "Must be instantiated per (district court, court of appeals) pair. Blocked on enumerating both classes as Organizations.",
+            "authority_ref": "28 U.S.C. 1291, 1292, 1294, 41; 18 U.S.C. 3731; GOVMAN EntityId 82 and 84"
+          },
+          "temporal_note": "Courts of appeals created by act of March 3, 1891 (GOVMAN); relation holds since, no retrieved end.",
+          "direction_note": "Arrow direction matches: subject is the reviewer."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-the-federal-circuit",
+          "predicate": "REVIEWS_DECISIONS_OF",
+          "object_canonical_id": null,
+          "qualifiers": {
+            "scope": "LIMITED subject-matter appeals from the district courts only - patent cases, and contract and certain other civil actions in which the United States is a defendant - under 28 U.S.C. 1295. The Federal Circuit does NOT have general appellate jurisdiction over district courts.",
+            "capacity": "appellate",
+            "condition": "Recorded to prevent the class-level reading; object instantiation blocked on enumerating the district courts",
+            "authority_ref": "28 U.S.C. 1295; GOVMAN EntityId 83"
+          },
+          "temporal_note": "From 1982 (Federal Courts Improvement Act); no retrieved end.",
+          "direction_note": "Arrow direction matches: subject is the reviewer."
+        }
+      ],
+      "rationale": "Split, and the split exposes a falsehood in the drawn edge. A single arrow between two class boxes asserts, read literally, that the courts of appeals as a class review the district courts as a class - which would license the inference that any court of appeals may review any district court. That is false on two independent grounds: each district is assigned to exactly ONE circuit (28 U.S.C. 41, 1294; GOVMAN says 'the applicable court of appeals' and 'Each of the 50 States is assigned to one of the circuits'), and the Federal Circuit's jurisdiction over district courts is limited to patents and certain actions against the United States. The correct form is a set of per-pair assertions plus a separate, narrower assertion for the Federal Circuit. Also corrected: predicate is REVIEWS_DECISIONS_OF with stated scope, never COMPONENT_OF - a court of appeals does not contain, supervise, fund or staff a district court.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"84\" > ProgramAndActivities, final sentence: \"Cases from the district courts are reviewable on appeal by the applicable court of appeals.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that review runs to ONE specific ('the applicable') court of appeals per district, not to the class. Does NOT give the mapping."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"82\" > ProgramAndActivities: \"They are empowered to review all final decisions and certain interlocutory decisions (18 U.S.C. 3731; 28 U.S.C. 1291, 1292) of district courts. They also are empowered to review and enforce orders of many Federal administrative bodies.\" ... \"Each of the 50 States is assigned to one of the circuits. The territories and the Commonwealth of Puerto Rico are assigned variously to the first, third, and ninth circuits.\" (28 U.S.C. 41, 1294)",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the precise scope of what is reviewable (all final decisions plus certain interlocutory decisions, by named statute) and that district-to-circuit assignment is one-to-one and statutory. Also establishes a relation the chart omits entirely - courts of appeals review and ENFORCE orders of federal administrative bodies, a cross-branch route with no arrow in this chart."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" > Childrens > SubEntityLevelOne EntityId=\"83\" > ProgramAndActivities: \"The jurisdiction of the court is nationwide (as provided by 28 U.S.C. 1295) and includes appeals from the district courts in patent cases; appeals from the district courts in contract, and certain other civil actions in which the United States is a defendant\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Federal Circuit's district-court jurisdiction is subject-matter limited, not geographic and not general. This is what makes the undifferentiated class-level edge false. Does NOT enumerate which district courts."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Both assertions have null endpoints pending enumeration of two large classes, and the row asserts that the edge as drawn is false if read at class level. The owner must decide whether to enumerate the 91 district courts and 13 courts of appeals in P0 or to carry this as a documented deferral.",
+      "open_question": "The district-to-circuit mapping requires 28 U.S.C. 41 and 1294, which were not retrievable at observation time. Also unaddressed by any chart-04 occurrence: the courts of appeals' power to review and enforce orders of federal administrative bodies."
+    },
+    {
+      "occurrence_id": "chart-04:line-510:edge",
+      "source_local_id": "JUD",
+      "target_local_id": "SPECIAL",
+      "arrow_syntax": "-->",
+      "source_edge_label": "",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-international-trade",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "Judicial branch; Article III court of record",
+            "capacity": "n/a",
+            "condition": "none",
+            "authority_ref": "28 U.S.C. 251 (per GOVMAN EntityId 86); GOVMAN Category 'Judicial Branch'"
+          },
+          "temporal_note": "Article III status from the act of July 14, 1956; present name from the Customs Court Act of 1980.",
+          "direction_note": "Arrow drawn scope-to-group; IN_SCOPE runs Organization -> Scope, reversing the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-federal-claims",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "Judicial branch per GOVMAN editorial category; legal type is Article I, not Article III",
+            "capacity": "n/a",
+            "condition": "none",
+            "authority_ref": "28 U.S.C. 171; GOVMAN Category 'Judicial Branch'"
+          },
+          "temporal_note": "unknown start; present court constituted under the Federal Courts Improvement Act of 1982 lineage.",
+          "direction_note": "Reverses the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-veterans-claims",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "Judicial branch per GOVMAN editorial category; legal type is Article I",
+            "capacity": "n/a",
+            "condition": "none",
+            "authority_ref": "38 U.S.C. 7251; GOVMAN Category 'Judicial Branch'"
+          },
+          "temporal_note": "Established 1988-11-18 (GOVMAN).",
+          "direction_note": "Reverses the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:administrative-office-of-the-united-states-courts",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "Judicial branch; central administrative support agency, not a court",
+            "capacity": "n/a",
+            "condition": "none",
+            "authority_ref": "28 U.S.C. ch. 41 (601-613); Pub. L. 76-299, 53 Stat. 1223; GOVMAN Category; Federal Register registry id 3"
+          },
+          "temporal_note": "Established 1939-11-06 (GOVMAN); no retrieved end.",
+          "direction_note": "Reverses the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:federal-judicial-center",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "Judicial branch; research and continuing-education agency, not a court",
+            "capacity": "n/a",
+            "condition": "none",
+            "authority_ref": "28 U.S.C. ch. 42 (620-629); Pub. L. 90-219, 81 Stat. 664; GOVMAN Category and MissionStatement ('the judicial branch's agency for policy research and continuing education')"
+          },
+          "temporal_note": "Established by statute approved 1967-12-20 (GOVMAN); no retrieved end.",
+          "direction_note": "Reverses the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-sentencing-commission",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "Judicial branch, by express statutory text ('an independent commission in the judicial branch of the United States'); a policy and rulemaking commission, not a court",
+            "capacity": "n/a",
+            "condition": "none",
+            "authority_ref": "28 U.S.C. 991; Sentencing Reform Act of 1984"
+          },
+          "temporal_note": "From the Sentencing Reform Act of 1984; no retrieved end.",
+          "direction_note": "Reverses the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-tax-court",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "CONTESTED. GOVMAN's editorial category places it in the judicial branch; 26 U.S.C. 7441 states only that it is an Article I court and 'not an agency of, and shall be independent of, the executive branch' - a negative placement. No retrieved source affirmatively places it in the judicial branch as a matter of law.",
+            "capacity": "n/a",
+            "condition": "Accept only with the contested-placement qualifier attached",
+            "authority_ref": "26 U.S.C. 7441; GOVMAN Category 'Judicial Branch'"
+          },
+          "temporal_note": "Article I status from the Tax Reform Act of 1969 (83 Stat. 730) per GOVMAN.",
+          "direction_note": "Reverses the drawn direction."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-court-of-appeals-for-the-armed-forces",
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "CONTESTED. GOVMAN places it in the judicial branch; 10 U.S.C. 941 makes it an Article I court 'located for administrative purposes only in the Department of Defense', and OPM's executive-branch PLUM register lists its judgeships under an executive agency. Scope membership and administrative location are different claims and must not be merged.",
+            "capacity": "n/a",
+            "condition": "Accept only with the administrative-location claim recorded separately",
+            "authority_ref": "10 U.S.C. 941; GOVMAN Category 'Judicial Branch'; OPM PLUM as of 2026-06-15"
+          },
+          "temporal_note": "Court established by act of May 5, 1950, as amended (GOVMAN).",
+          "direction_note": "Reverses the drawn direction."
+        },
+        {
+          "subject_canonical_id": null,
+          "predicate": "IN_SCOPE",
+          "object_canonical_id": "urn:catalyst:gov-os:scope:us-federal:judicial-branch",
+          "qualifiers": {
+            "scope": "Territorial courts - deferred. The subject is a Taxon (class of three courts) not an Organization, so this must be instantiated once per territorial court (Guam, Virgin Islands, Northern Mariana Islands). Their constitutional basis is Article IV, not Article III or Article I.",
+            "capacity": "n/a",
+            "condition": "Blocked on splitting the TERRITORIAL node into its three member courts",
+            "authority_ref": "U.S. Const. art. IV, sec. 3, cl. 2; GOVMAN EntityId 85"
+          },
+          "temporal_note": "unknown per court",
+          "direction_note": "Reverses the drawn direction."
+        }
+      ],
+      "rationale": "One arrow drawn to a Mermaid subgraph container must decompose to its nine members, because the container is view_only and carries no institutional authority. The decomposition is UNEVEN, which is the substantive finding: the predicate is IN_SCOPE reversed from the drawn direction in every case, but the strength of the claim differs sharply by member. Six are straightforward. Two (Tax Court, Court of Appeals for the Armed Forces) have statutes that place them negatively or administratively elsewhere and rest on GOVMAN's editorial category alone for affirmative judicial-branch membership, so they carry a contested qualifier. One (Territorial Courts) is a class and is deferred. Crucially, this is scope membership and NOT containment: a branch is an InstitutionalScope, nothing is COMPONENT_OF it, and for the three non-court bodies the chart's grouping label ('Courts & Offices') is the only thing distinguishing them from courts - the spine must do so by entity kind and by the absence of any jurisdiction.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity records 85, 86, 89, 90, 91, 92 (under EntityId 81 Lower Courts and EntityId 88 Special Courts) and top-level Entity records 93, 94, 95 - all nine carry Category \"Judicial Branch\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Office of the Federal Register editorially places all nine of this group's members in the judicial branch. Does NOT establish a legal determination of branch membership for any of them, and the Category field has no statutory force."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleF-chap76-subchapC-partI-sec7441.htm",
+          "locator": "26 U.S.C. 7441, heading 'Status'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Tax Court is an Article I court of record and that \"The Tax Court is not an agency of, and shall be independent of, the executive branch of the Government.\" Establishes a NEGATIVE placement only - it does not say the Tax Court is in the judicial branch."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title10/html/USCODE-2023-title10-subtitleA-partII-chap47-subchapXII-sec941.htm",
+          "locator": "10 U.S.C. 941, heading 'Status'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Court of Appeals for the Armed Forces is an Article I court of record \"located for administrative purposes only in the Department of Defense.\" Establishes that the DoD relationship is administrative only; it does NOT establish executive-branch membership and does NOT establish judicial-branch membership either."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title28/html/USCODE-2023-title28-partIII-chap58-sec991.htm",
+          "locator": "28 U.S.C. 991",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the one express statutory judicial-branch placement in this group: the Sentencing Commission is \"established as an independent commission in the judicial branch of the United States.\""
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Rows where Organization = \"UNITED STATES COURT OF APPEALS FOR THE ARMED FORCES\"; Agency = \"OFFICE OF THE SECRETARY OF WAR\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes as a dated observation (OPM as-of 2026-06-15) that an executive-branch position register files this court's judgeships under an executive agency. Corroborates the administrative-location reading. Does NOT establish branch membership, and OPM assigns accuracy responsibility to the reporting agency."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Nine assertions from one arrow, two of them carrying contested-placement qualifiers that rest on an editorial category contradicted in part by statute, and one deferred with a null subject. The owner must also accept that three members of this group are not courts, which the source grouping actively obscures.",
+      "open_question": "No retrieved source affirmatively places the Tax Court or the Court of Appeals for the Armed Forces in the judicial branch as a matter of law. Settling it would require the current prelim U.S. Code text and any judicial construction of these status provisions; uscode.house.gov was in maintenance at observation time and case law was not consulted."
+    },
+    {
+      "occurrence_id": "chart-04:line-520:edge",
+      "source_local_id": "POTUS",
+      "target_local_id": "SCOTUS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "nominates Article III judges",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+          "predicate": "NOMINATES_FOR",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:chief-justice-of-the-united-states",
+          "qualifiers": {
+            "scope": "Nomination of the Chief Justice of the United States; a standing constitutional CAPABILITY of the office, not a nomination event",
+            "capacity": "constitutional appointment power of the President",
+            "condition": "Appointment is completed only with the advice and consent of the Senate; the capability persists regardless of the outcome of any individual nomination",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2 ('Judges of the supreme Court'); 28 U.S.C. 1 (composition of the Court)"
+          },
+          "temporal_note": "Standing capability since 1789; no retrieved end.",
+          "direction_note": "n/a - unidirectional source arrow."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:seat:us-federal:president-of-the-united-states",
+          "predicate": "NOMINATES_FOR",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states",
+          "qualifiers": {
+            "scope": "Nomination to an Associate Justice seat of the Supreme Court of the United States; a standing capability. Number of Associate Justice seats is fixed by Congress and currently eight (28 U.S.C. 1 per GOVMAN).",
+            "capacity": "constitutional appointment power of the President",
+            "condition": "Completed only with Senate advice and consent; capability survives rejection of any individual nominee",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2; 28 U.S.C. 1"
+          },
+          "temporal_note": "Standing capability since 1789; the number of seats has changed by statute over time and is not asserted as fixed.",
+          "direction_note": "n/a - unidirectional source arrow."
+        }
+      ],
+      "rationale": "Three corrections bundled, hence a split. (1) TARGET TYPE: NOMINATES_FOR ranges over Seat, and one does not nominate someone 'to a court'. The target must be retargeted from the Organization to the Supreme Court's seats, which GOVMAN's own leadership table distinguishes ('CHIEF JUSTICE OF THE UNITED STATES' versus 'Associate Justice'). Those two Seats therefore must be added; they have no chart-04 occurrence. (2) THE EDGE LABEL IS WRONG AS A GENERALISATION: 'nominates Article III judges' is narrower than the mechanism and wider than the target. Narrower, because the SAME presidential-nomination-with-Senate-consent mechanism also fills ARTICLE I judgeships - the Court of Federal Claims (28 U.S.C. 171), the Tax Court, the Court of Appeals for the Armed Forces (PLUM records its judges as PAS) and the Court of Appeals for Veterans Claims - so 'Article III' is not what distinguishes it. Wider, because the arrow's only target is the Supreme Court while Article III judgeships also exist on the courts of appeals, the district courts and the Court of International Trade, none of which the arrow reaches. (3) CAPABILITY NOT EVENT: recorded as a standing capability per SPEC 4. Separately, this chart's evidence refutes any one-mechanism generalisation: territorial judges hold 10-year terms, the AO Director is appointed by the Chief Justice, and eight Federal Judicial Center board members are elected by the Judicial Conference.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that the President \"shall nominate, and by and with the Advice and Consent of the Senate, shall appoint ... Judges of the supreme Court.\" Establishes the nomination capability and the Senate consent capability for Supreme Court judgeships. Does NOT establish the mechanism for any non-Article-III judgeship, and does not name any individual."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"80\" > ProgramAndActivities: \"The Supreme Court comprises the Chief Justice of the United States and such number of Associate Justices as may be fixed by Congress (28 U.S.C. 1). Currently, the total number of Associate Justices has been fixed at eight.\" ... \"The President nominates the Justices with the advice and consent of the Senate.\" Entity EntityId=\"80\" > LeaderShipTables title values \"CHIEF JUSTICE OF THE UNITED STATES\" and \"Associate Justice\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Court's membership consists of two distinct titled offices, that the number of Associate Justice seats is set by statute and is currently eight, and that the President nominates Justices with Senate advice and consent. Establishes the existence of the two Seats this assertion needs. Does NOT establish any occupant for seeding; the named incumbents are edition-bound and SPEC 11.4 forbids seeding them."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title28/html/USCODE-2023-title28-partI-chap7-sec171.htm",
+          "locator": "28 U.S.C. 171",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the same mechanism (\"The President shall appoint, by and with the advice and consent of the Senate\") applies to the judges of an ARTICLE I court, the Court of Federal Claims. This is the counterexample that makes the edge label \"nominates Article III judges\" an incorrect characterisation of the mechanism."
+        },
+        {
+          "authority": "opm-plum-all",
+          "source_url": "https://escs.opm.gov/escs-net/api/pbpub/download-data",
+          "locator": "Rows where Organization = \"UNITED STATES COURT OF APPEALS FOR THE ARMED FORCES\": Appointment Type = \"PAS\" on the CHIEF JUDGE row and the four ASSOCIATE JUDGE rows",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes as a dated observation (as-of 2026-06-15) that the judgeships of an Article I court are recorded as presidential-appointment-with-Senate-confirmation positions. Further corroborates that the mechanism is not Article III specific. Does NOT establish tenure or any occupant."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"85\" (Territorial Courts): \"The judges in these courts are appointed for terms of 10 years.\" Entity EntityId=\"93\" (AO): \"The Chief Justice of the United States, after consultation with the Judicial Conference, appoints the Director and Deputy Director.\" Entity EntityId=\"94\" (FJC): \"The Judicial Conference of the United States elects these eight members of the Board for 4-year terms.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes three selection mechanisms in this chart that are NOT presidential nomination with Senate consent, directly supporting the review instruction not to infer one appointment mechanism for every judicial official. Does NOT state who appoints territorial judges."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Requires accepting two added Seat entities (Chief Justice of the United States; Associate Justice of the Supreme Court) that have no chart-04 occurrence, and requires accepting that the source edge label mischaracterises the mechanism. The owner must also decide whether 'Associate Justice' is one Seat with a cardinality policy or eight numbered Seats - SPEC 3.3 warns against manufacturing numbered positions for a collective body without justifiable identity.",
+      "open_question": "Whether the Associate Justice seats are individually identifiable. GOVMAN lists eight undifferentiated 'Associate Justice' rows with no seat numbers, which argues for one Seat with a cardinality policy rather than eight."
+    },
+    {
+      "occurrence_id": "chart-04:line-521:edge",
+      "source_local_id": "SENATE",
+      "target_local_id": "SCOTUS",
+      "arrow_syntax": "-->",
+      "source_edge_label": "advice & consent",
+      "proposed_disposition": "split",
+      "proposed_assertions": [
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
+          "predicate": "CONSENTS_FOR",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:chief-justice-of-the-united-states",
+          "qualifiers": {
+            "scope": "Advice and consent to appointment of the Chief Justice of the United States; a standing constitutional CAPABILITY of the Senate as a body, not a confirmation event",
+            "capacity": "constitutional advice-and-consent power",
+            "condition": "Exercised on a nomination transmitted by the President; the capability persists whether a given nomination is confirmed or rejected",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2"
+          },
+          "temporal_note": "Standing capability since 1789; no retrieved end.",
+          "direction_note": "n/a - unidirectional source arrow."
+        },
+        {
+          "subject_canonical_id": "urn:catalyst:gov-os:org:us-federal:united-states-senate",
+          "predicate": "CONSENTS_FOR",
+          "object_canonical_id": "urn:catalyst:gov-os:seat:us-federal:associate-justice-of-the-supreme-court-of-the-united-states",
+          "qualifiers": {
+            "scope": "Advice and consent to appointment to an Associate Justice seat of the Supreme Court; a standing capability",
+            "capacity": "constitutional advice-and-consent power",
+            "condition": "Exercised on a nomination transmitted by the President; survives rejection of any individual nominee",
+            "authority_ref": "U.S. Const. art. II, sec. 2, cl. 2"
+          },
+          "temporal_note": "Standing capability since 1789; no retrieved end.",
+          "direction_note": "n/a - unidirectional source arrow."
+        }
+      ],
+      "rationale": "Same retargeting as relation 520: CONSENTS_FOR ranges over Seat, so the object moves from the Court to its two Seats. Split because one arrow yields two seat-level capabilities. The capability belongs to the Senate as a body - not to its leadership, not to the Judiciary Committee, and not to any individual Senator - and per SPEC 4 it is a persisting capability distinct from any confirmation occurrence. The chart's placement of this arrow only at the Supreme Court is incomplete in the same way as 520: Senate consent also attaches to the lower Article III judgeships and to the Article I judgeships named above, none of which this arrow reaches.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article II, Section 2, Clause 2",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that the President \"shall nominate, and by and with the Advice and Consent of the Senate, shall appoint ... Judges of the supreme Court.\" Establishes the nomination capability and the Senate consent capability for Supreme Court judgeships. Does NOT establish the mechanism for any non-Article-III judgeship, and does not name any individual."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"80\" > ProgramAndActivities: \"The President nominates the Justices with the advice and consent of the Senate.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently restates the consent requirement for Supreme Court Justices in the Manual's own words. Does NOT describe Senate procedure, committee referral, or any vote threshold."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"70\" > Childrens > SubEntityLevelOne EntityId=\"202\", AgencyName \"The Senate\", Category \"Legislative Branch\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the Senate as the distinct institution holding this capability. Does NOT establish the capability itself, which comes from Article II, section 2, clause 2."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Depends on the same two added Seat entities as relation 520. The owner should also confirm that the Senate, rather than Congress, is the correct subject - the chart draws both institutions separately in this chart, which is correct, but charts 00 and 01 may not.",
+      "open_question": "Whether the spine wants to model the Senate Judiciary Committee's role in the consent process. No chart-04 occurrence requires it and nothing retrieved here establishes it."
+    },
+    {
+      "occurrence_id": "chart-04:line-523:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "CIRCUIT",
+      "arrow_syntax": "-->",
+      "source_edge_label": "creates lower federal courts",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "The underlying FACT is verified and uncontested: Article III, section 1 vests Congress with the power to ordain and establish inferior courts, and GOVMAN states that the courts of appeals were in fact 'created by act of March 3, 1891'. What cannot be resolved is how to express it. The SPEC section 4 registry contains no predicate for constitutive or establishing legislative authority, and every candidate would assert something false: GOVERNS and REGULATES would imply ongoing legislative control over an independent branch's courts, FUNDS is a different relation that happens to be true but is not what this edge says, and OWNS is plainly wrong. Creation is also not a persisting relation of the kind the registry models - it is a completed act whose residue is the court's establishing authority. The gap here is in the registry, not in the evidence. Recorded as unresolved rather than forced into a wrong predicate.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1, first sentence",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\" Establishes that Congress holds the constitutive power over inferior federal courts. Does NOT establish that every federal adjudicative body is an Article III court, and does not name any particular lower court."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" (Lower Courts) > ProgramAndActivities: \"Article III of the Constitution declares, in section 1, that the judicial power of the United States shall be invested in one Supreme Court and in 'such inferior Courts as the Congress may from time to time ordain and establish.'\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently restates the constitutive power. Does NOT identify a relationship type between the legislature and the courts it creates, and nothing in it supports a governance, regulatory, funding or ownership reading."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"82\" > ProgramAndActivities: \"The courts of appeals are intermediate appellate courts created by act of March 3, 1891 (28 U.S.C. ch. 3), to relieve the Supreme Court of considering all appeals in cases originally decided by the Federal trial courts.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes the specific establishing instrument and date for the courts of appeals, which is the datum that should be recorded as the courts' establishing authority. Does NOT establish a relation between Congress and those courts."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "This is a predicate-registry gap, not an evidence gap, and only the owner can close it. Two resolutions are available: (a) record establishment as a sourced authority_ref / establishing-instrument ATTRIBUTE on each court entity - which is what the retrieved evidence directly supports and what SPEC's description of GOVMAN as the authority for 'authority history' implies - or (b) add an ESTABLISHED_BY / CONSTITUTED_BY predicate with domain, range, temporal behaviour, evidence requirements and tests, as SPEC section 4 requires for any new predicate. Option (a) requires no registry change.",
+      "open_question": "Whether the spine will represent constitutive legislative authority as a relation or as entity metadata. Until that is decided, relations 523, 524 and the per-court parts of 526 cannot be expressed."
+    },
+    {
+      "occurrence_id": "chart-04:line-524:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "DISTRICT",
+      "arrow_syntax": "-->",
+      "source_edge_label": "creates lower federal courts",
+      "proposed_disposition": "unresolved",
+      "proposed_assertions": [],
+      "rationale": "Identical predicate-registry gap to relation 523, with the same verified underlying fact (Article III, section 1). One additional precision the chart loses: GOVMAN records that Congress's power over district judgeships is not purely additive - it 'may temporary judgeships for a court with the provision that when a future vacancy occurs in that district, such vacancy shall not be filled' (the Manual's sentence is missing a verb, presumably 'create'). So the legislative relation to the district courts includes creating, and conditionally extinguishing, individual judgeships - a Seat-level power the chart's single institution-level arrow cannot carry.",
+      "evidence": [
+        {
+          "authority": "web",
+          "source_url": "https://www.archives.gov/founding-docs/constitution-transcript",
+          "locator": "Article III, Section 1, first sentence",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes verbatim that \"The judicial Power of the United States, shall be vested in one supreme Court, and in such inferior Courts as the Congress may from time to time ordain and establish.\" Establishes that Congress holds the constitutive power over inferior federal courts. Does NOT establish that every federal adjudicative body is an Article III court, and does not name any particular lower court."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"81\" (Lower Courts) > ProgramAndActivities: \"Article III of the Constitution declares, in section 1, that the judicial power of the United States shall be invested in one Supreme Court and in 'such inferior Courts as the Congress may from time to time ordain and establish.'\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Independently restates the constitutive power. Does NOT identify a relationship type between the legislature and the courts it creates, and nothing in it supports a governance, regulatory, funding or ownership reading."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"84\" > ProgramAndActivities: \"There are 645 permanent district judgeships in the 50 States and 15 in the District of Columbia. There are seven district judgeships in Puerto Rico. District judges hold their offices during good behavior as provided by Article III, section 1, of the Constitution. However, Congress may temporary judgeships for a court with the provision that when a future vacancy occurs in that district, such vacancy shall not be filled.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that judgeships are created in statutory numbers per district and that Congress can create temporary judgeships whose future vacancies are not to be filled - i.e. legislative power reaches individual Seats, not only institutions. The sentence as published is grammatically incomplete (a verb is missing after 'may'), so it is quoted rather than paraphrased. Does NOT establish a relation type, and does NOT name the statute creating any judgeship."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Same registry gap as 523. Additionally flags that the legislative power described operates on Seats (judgeships) as well as on Organizations (courts), which the registry's Organization-to-Organization predicates could not express even if one were added.",
+      "open_question": "Same as 523. Plus: whether judgeships are to be seeded as Seats at all, which would be required to express temporary-judgeship provisions."
+    },
+    {
+      "occurrence_id": "chart-04:line-526:edge",
+      "source_local_id": "CONGRESS",
+      "target_local_id": "SPECIAL",
+      "arrow_syntax": "-->",
+      "source_edge_label": "statutory jurisdiction",
+      "proposed_disposition": "split",
+      "proposed_assertions": [],
+      "rationale": "Split because the target is a view-only container, and the split shows the group-level claim is partly FALSE. (1) For six members the claim is true but NOT shared: each court's jurisdiction comes from its own distinct statute - 28 U.S.C. 251 and 1581 et seq. for the Court of International Trade, 28 U.S.C. 171 and the Tucker Act line for the Court of Federal Claims, title 26 for the Tax Court, 10 U.S.C. 867 for the Court of Appeals for the Armed Forces, 38 U.S.C. 7251 for the Court of Appeals for Veterans Claims, and the territorial organic acts. One arrow to a container misrepresents six separate conferrals as one. (2) For three members - the Administrative Office, the Federal Judicial Center and the Sentencing Commission - the claim is FALSE: none of them has jurisdiction of any kind. They have statutory duties and authorities, which is a different thing; they adjudicate nothing. (3) No assertions are proposed, for the same registry reason as relations 523 and 524: 'statutory jurisdiction' is the court's own sourced attribute (its jurisdictional authority_ref), not an Organization-to-Organization relation, and no registry predicate expresses conferral of jurisdiction.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"86\" (CIT): jurisdiction established by the act of July 14, 1956 (28 U.S.C. 251) and the Customs Court Act of 1980. Entity EntityId=\"91\" (Tax Court): \"The court's jurisdiction is set forth in various sections of title 26 of the U.S. Code.\" Entity EntityId=\"90\" (CAAF): \"pursuant to act of May 5, 1950, as amended (10 U.S.C. 867)\". Entity EntityId=\"92\" (CAVC): \"established on November 18, 1988 (38 U.S.C. 7251) and given exclusive jurisdiction to review decisions of the Board of Veterans' Appeals\". Entity EntityId=\"89\" (CFC): \"jurisdiction over claims seeking money judgments against the United States ... founded upon the Constitution, an act of Congress, an Executive order, a contract with the United States, or Federal regulations\".",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that each court's jurisdiction rests on its own named statute or title, with different subject matter and different grants. Establishes that there is no single statute conferring jurisdiction on this group. Does NOT provide the full jurisdictional sections for any of them."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"93\" (AO) MissionStatement: \"supports and serves the nonjudicial, administrative business of the United States Courts.\" Entity EntityId=\"94\" (FJC) MissionStatement: \"the judicial branch's agency for policy research and continuing education.\" Entity EntityId=\"95\" (USSC) MissionStatement: \"develops sentencing guidelines and policies for the Federal court system.\" None of the three has any jurisdictional statement anywhere in its record.",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that these three bodies are administrative, research/education, and policy bodies respectively, with no adjudicative jurisdiction. Establishes that the group-level 'statutory jurisdiction' claim is false for them. Does NOT mean they lack statutory authority - all three have statutory duties (28 U.S.C. ch. 41, ch. 42, and 991 et seq. respectively), which is a different claim."
+        },
+        {
+          "authority": "web",
+          "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title28/html/USCODE-2023-title28-partIII-chap58-sec991.htm",
+          "locator": "28 U.S.C. 991, 'establishment and purposes'",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Sentencing Commission's statutory charge is to establish sentencing policies and guidelines, not to adjudicate. Confirms it has purposes and duties, not jurisdiction."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "The row asserts the source edge is false for three of its nine targets, and proposes no assertions at all because of the same registry gap flagged at 523/524. Both conclusions need owner acceptance. If the owner adopts an establishing/conferring predicate, this row becomes six per-court assertions with six distinct authority_refs and three explicit rejections.",
+      "open_question": "Same registry gap as 523/524. Also: the full jurisdictional statutes were not retrieved for any of the six courts (uscode.house.gov was in maintenance), so the authority_refs above are as cited by GOVMAN rather than read from the Code."
+    },
+    {
+      "occurrence_id": "chart-04:line-528:edge",
+      "source_local_id": "SCOTUS",
+      "target_local_id": "CONGRESS",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "judicial review",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Judicial review is a real power but it is a capability exercised through a process - adjudication of a case properly before the Court - and not an organizational relation, so no assertion is proposed. Three specific reasons REVIEWS_DECISIONS_OF cannot carry it. (1) WRONG OBJECT: the Court does not review 'Congress'; it decides the constitutionality of a STATUTE, and a statute is not an Organization. Congress's legislative output is not a 'decision' of the kind that predicate contemplates. (2) WRONG SHAPE: the power is exercisable only incidentally to deciding a live case, which the registry's standing Organization-to-Organization relations cannot condition on. (3) NO AUTHORITY RETRIEVED: neither GOVMAN's judicial-branch records nor the constitutional text I retrieved asserts a judicial-review power - it rests on case law (Marbury v. Madison) that I did not retrieve and will not cite from memory. Dispositioned process_only rather than rejected, because the power is real; rather than retained, because there is nothing well-typed to retain.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"80\" > ProgramAndActivities, heading \"Appellate Jurisdiction\": \"The Constitution has given authority to the Congress to pass statutes that confer appellate jurisdiction upon the Supreme Court. ... Congress has no authority to change the original jurisdiction of this Court.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Supreme Court's jurisdiction is divided into a statutory appellate component and a constitutional original component. Establishes nothing about judicial review of statutes or of executive action: the word 'review' in the Manual's judicial-branch records refers to appellate review of lower-court decisions and of federal administrative orders, not to constitutional invalidation. The Manual's judicial-branch records contain NO statement of a judicial-review power over Congress or the President."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"82\" > ProgramAndActivities: \"They also are empowered to review and enforce orders of many Federal administrative bodies.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that review of EXECUTIVE-branch administrative orders is exercised by the courts of appeals, not only by the Supreme Court - so even the closest analogue to this arrow has a different subject than the one drawn. Does NOT establish review of the President personally or of statutes."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Two owner decisions. First, whether judicial review belongs in the spine at all and in what form - candidates are an InstitutionalAction type for individual exercises, a new predicate with a non-Organization object range (statute or action), or exclusion from the institutional graph as a process. Second, whether 'process_only' or 'unresolved' is the right ledger value here; process_only is proposed because the obstacle is categorial (a capability, not structure) rather than evidentiary, but the owner may prefer unresolved since no retrieved authority states the power.",
+      "open_question": "No retrieved source establishes the judicial-review power. Settling it would require Marbury v. Madison, 5 U.S. 137 (1803), or a primary secondary source such as the Constitution Annotated at constitution.congress.gov - neither of which was retrieved, so the power is noted as uncited here rather than asserted."
+    },
+    {
+      "occurrence_id": "chart-04:line-529:edge",
+      "source_local_id": "SCOTUS",
+      "target_local_id": "POTUS",
+      "arrow_syntax": "-. .->",
+      "source_edge_label": "judicial review",
+      "proposed_disposition": "process_only",
+      "proposed_assertions": [],
+      "rationale": "Same categorial problem as 528, plus a type error the chart makes worse. REVIEWS_DECISIONS_OF ranges over Organization, and this grounding types POTUS as a Seat, so the assertion is ill-typed before any factual question arises. Substantively, what courts review is a particular executive ACTION or an agency order, not the officeholder and not the office; the nearest well-evidenced relation in the retrieved sources is that the COURTS OF APPEALS 'review and enforce orders of many Federal administrative bodies', which has a different subject and a different object than this arrow. No assertion proposed.",
+      "evidence": [
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"80\" > ProgramAndActivities, heading \"Appellate Jurisdiction\": \"The Constitution has given authority to the Congress to pass statutes that confer appellate jurisdiction upon the Supreme Court. ... Congress has no authority to change the original jurisdiction of this Court.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that the Supreme Court's jurisdiction is divided into a statutory appellate component and a constitutional original component. Establishes nothing about judicial review of statutes or of executive action: the word 'review' in the Manual's judicial-branch records refers to appellate review of lower-court decisions and of federal administrative orders, not to constitutional invalidation. The Manual's judicial-branch records contain NO statement of a judicial-review power over Congress or the President."
+        },
+        {
+          "authority": "us-government-manual",
+          "source_url": "https://www.govinfo.gov/bulkdata/GOVMAN/2025/GOVMAN-2025-12-31.zip",
+          "locator": "Entity EntityId=\"82\" > ProgramAndActivities: \"They also are empowered to review and enforce orders of many Federal administrative bodies.\"",
+          "observed_on": "2026-10-05",
+          "establishes": "Establishes that review of EXECUTIVE-branch administrative orders is exercised by the courts of appeals, not only by the Supreme Court - so even the closest analogue to this arrow has a different subject than the one drawn. Does NOT establish review of the President personally or of statutes."
+        }
+      ],
+      "requires_human_review": true,
+      "review_reason": "Same as 528, with the added point that the drawn object is a Seat, so no Organization-ranged predicate could ever accept it. If the owner adopts an action-reviewing model, the better-evidenced edge to seed is courts of appeals reviewing federal administrative orders, which this chart does not draw at all.",
+      "open_question": "Same as 528. Additionally unresolved: whether the spine distinguishes review of agency action (well documented in the retrieved sources) from constitutional review of presidential action (not documented in anything retrieved)."
+    }
+  ],
+  "proposed_view_groups": [
+    {
+      "view_id": "view.chart-04.other-judicial-courts-and-offices",
+      "label": "Other Judicial Courts & Offices",
+      "members": [
+        "CLAIMS",
+        "TAX",
+        "TERRITORIAL",
+        "CIT",
+        "APPEALS_AF",
+        "VETERANS",
+        "AO",
+        "FJC",
+        "SENTENCING"
+      ],
+      "note": "display grouping only - carries no institutional authority. Heterogeneous by construction: six adjudicative courts of three different constitutional types (Article III: CIT; Article I: CLAIMS, TAX, APPEALS_AF, VETERANS; Article IV: TERRITORIAL) plus three non-adjudicative bodies (AO administrative, FJC research and education, SENTENCING policy). Does not correspond to any published grouping; GOVMAN distributes these nine across 'Lower Courts', 'Special Courts', and three separate top-level entities."
+    }
+  ],
+  "cross_chart_candidates": [
+    {
+      "source_local_id": "SCOTUS",
+      "likely_same_as": "chart-01:line-112:node-SCOTUS ('Supreme Court') and chart-07:line-761:node-SCOTUS ('Supreme Court')",
+      "confidence": "high",
+      "basis": "Not label similarity alone: there is exactly one Supreme Court of the United States, named in Article III, section 1 of the Constitution as 'one supreme Court' and recorded as a single entity in GOVMAN (EntityId 80). No namesake is possible at the federal level, so distinct occurrences cannot denote distinct entities."
+    },
+    {
+      "source_local_id": "JUD",
+      "likely_same_as": "chart-00:line-16:node-JUD ('Judicial Branch / Article III'), chart-01:line-111:node-JUD ('Judicial Branch'), chart-02:line-260:node-JUD ('Federal Judiciary')",
+      "confidence": "high",
+      "basis": "chart-00's label is byte-identical to this one ('Judicial Branch<br/>Article III'), and all four occupy the same structural position as the branch-level scope. chart-02's 'Federal Judiciary' is a documented synonym - the Federal Register registry's own description of the Administrative Office calls it 'the central support entity for the Judicial Branch' while describing it as serving 'the federal Judiciary'. All should resolve to one InstitutionalScope, and the 'Article III' qualifier should be dropped from all of them for the reason given on this node."
+    },
+    {
+      "source_local_id": "POTUS",
+      "likely_same_as": "chart-02:line-167:node-POTUS ('POTUS / President of the United States'), chart-01:line-108:node-POTUS ('President'), chart-07:line-757:node-POTUS ('President')",
+      "confidence": "high",
+      "basis": "chart-02's label spells out the formal title 'President of the United States', which identifies the same single constitutional office (Article II, section 1; GOVMAN EntityId 96). There is one such office, so the occurrences cannot be namesakes. NOTE the open risk: the entity TYPE must be reconciled across charts - this grounding proposes Seat, and a chart that proposed Organization would create an incompatible duplicate."
+    },
+    {
+      "source_local_id": "SENATE",
+      "likely_same_as": "chart-01:line-67:node-SENATE ('Senate'), chart-07:line-755:node-SENATE ('Senate')",
+      "confidence": "high",
+      "basis": "One chamber, constituted by Article I, section 1 and modelled as a single entity nested under Congress in GOVMAN (EntityId 202). chart-01 is the legislative chart where the Senate is drawn with its officers and committees, which is the same institution exercising the consent capability drawn here."
+    },
+    {
+      "source_local_id": "CONGRESS",
+      "likely_same_as": "chart-01:line-64:node-CONGRESS ('Congress'), chart-02:line-259:node-CONGRESS ('Congress')",
+      "confidence": "high",
+      "basis": "One bicameral institution created by Article I, section 1, modelled as a single GOVMAN entity (EntityId 70) with the Senate and House as its two children. chart-01 draws it as the parent of both chambers, matching GOVMAN's structure, so the occurrences denote the same organization."
+    },
+    {
+      "source_local_id": "CIRCUIT",
+      "likely_same_as": "chart-07:line-760:node-COURTS ('Federal Courts')",
+      "confidence": "low",
+      "basis": "Possible overlap in reference only. 'Federal Courts' in chart-07 is broader than any single chart-04 node and may denote the whole court system, the Article III courts, or an unspecified subset. No source establishes a correspondence, and merging a broad label into a narrower class would violate the no-merge-on-similarity rule. Flagged so chart-07's grounding is checked against this chart rather than resolved independently."
+    },
+    {
+      "source_local_id": "AO",
+      "likely_same_as": "Federal Register agency registry id 3, 'Administrative Office of United States Courts'",
+      "confidence": "high",
+      "basis": "Not an in-chart merge but an external-identifier binding. Both GOVMAN EntityId 93 and FR registry id 3 state a 1939 creation, judicial-branch placement, a central administrative-support role for the federal courts, and a support relationship to the Judicial Conference - four corroborating facts, not a name match. The two differ only in whether 'the' precedes 'United States Courts'."
+    },
+    {
+      "source_local_id": "SENTENCING",
+      "likely_same_as": "Federal Register agency registry id 515, 'United States Sentencing Commission'",
+      "confidence": "high",
+      "basis": "External-identifier binding. GOVMAN EntityId 95 and FR registry id 515 cite the same establishing statute by name and section (Sentencing Reform Act of 1984, 28 U.S.C. 991 et seq. and 18 U.S.C. 3551 et seq.) and give the same judicial-branch placement, with GOVMAN's text and the registry description partly verbatim identical."
+    }
+  ]
+}

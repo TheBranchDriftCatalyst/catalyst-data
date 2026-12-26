@@ -1,0 +1,49 @@
+{
+  "input_filename": "Pasted text(20261005-181040).txt",
+  "input_sha256": "e7b20a972d1d073107893b308e2317bfb60392ff650ff7bb2a4fe209c910681b",
+  "source_line_count": 864,
+  "mermaid_chart_count": 8,
+  "node_definition_occurrences": 232,
+  "explicit_arrow_occurrences": 166,
+  "reviewed_occurrences": 0,
+  "status": "unverified_source_inventory_not_canonical_seed",
+  "notes": [
+    "Subgraph containment is retained in source-nodes.csv; it is display grouping, not asserted legal containment.",
+    "A bidirectional arrow remains one source occurrence; grounding may produce multiple separately sourced directed assertions.",
+    "Counts are source occurrences, not unique government entities."
+  ],
+  "charts": {
+    "chart-00": {
+      "node_definitions": 12,
+      "explicit_arrow_occurrences": 14
+    },
+    "chart-01": {
+      "node_definitions": 28,
+      "explicit_arrow_occurrences": 23
+    },
+    "chart-02": {
+      "node_definitions": 33,
+      "explicit_arrow_occurrences": 34
+    },
+    "chart-03": {
+      "node_definitions": 56,
+      "explicit_arrow_occurrences": 45
+    },
+    "chart-04": {
+      "node_definitions": 17,
+      "explicit_arrow_occurrences": 11
+    },
+    "chart-05": {
+      "node_definitions": 45,
+      "explicit_arrow_occurrences": 8
+    },
+    "chart-06": {
+      "node_definitions": 29,
+      "explicit_arrow_occurrences": 7
+    },
+    "chart-07": {
+      "node_definitions": 12,
+      "explicit_arrow_occurrences": 24
+    }
+  }
+}

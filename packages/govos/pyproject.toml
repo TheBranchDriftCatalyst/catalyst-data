@@ -1,0 +1,308 @@
+# gov-os — uv workspace root.
+#
+# This is a WORKSPACE, not a package. It declares no source of its own; the two
+# members are independent distributions that must remain independently
+# installable, because ADR-0013 §5 requires the spine to run with congress-wtf
+# uninstalled and `make test-spine-isolated` proves it.
+
+[tool.uv.workspace]
+members = ["packages/catalyst-spine", "packages/congress-wtf"]
+
+[tool.uv]
+# One lockfile for the workspace. Members still resolve independently at install
+# time, so the isolation check remains meaningful.
+default-groups = ["dev"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.112",
+    "mypy>=1.13",
+    "ruff>=0.8",
+    "httpx>=0.28",            # FastAPI TestClient transport
+    "testcontainers[postgres,neo4j]>=4.9",
+    "import-linter>=2.15",
+    "types-pyyaml>=6.0",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["packages/catalyst-spine/src", "packages/congress-wtf/src"]
+extend-exclude = [".beads", ".local", "catalyst-spine-handoff"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "TID", "ASYNC", "DTZ"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# ADR-0013 §5 — first line of defence for the single-directional dependency.
+# `make check` greps for this too; import-linter is the follow-up (gov_os-iai).
+"congress_wtf".msg = "ADR-0013 §5: the spine must never import the ingestion plane. The dependency is single-directional: congress-wtf -> spine, via a generated OpenAPI client."
+
+# ADR-0005 Verification outcome §1 — THE OWL REASONER DENYLIST, which until now existed
+# only as ADR prose. The ADR itself says prose is insufficient: "a prohibition is the only
+# thing that actually prevents this; neither a subclass hierarchy nor a shape expresses
+# 'do not run a reasoner'."
+#
+# What it prevents, in the ADR's own words: `owlrl` "implements `prp-fp`... then applies
+# `eq-rep-s/p/o`, COPYING EVERY TRIPLE ABOUT ONE PERSON ONTO THE OTHER." Two values of a
+# functional property entail SameIndividual in OWL 2 — the W3C's own worked example — so
+# asserting two occupants of one seat would entail that the two PEOPLE are the same person.
+# The spine must surface a CONFLICT instead. The library is pure-Python, offline and
+# pip-installable, so nothing about it would trip a "no network, no LLM" review. It would
+# simply merge two people.
+#
+# `owlready2` is listed alongside it as the other widely-used Python OWL reasoner. The ban is
+# on RUNNING a reasoner over spine data, not on the names, and a reasoner added under a third
+# name needs this list extended — which is a reviewed diff rather than a silent import.
+"owlrl".msg = "ADR-0005: OWL reasoning must never run over spine data. owlrl's eq-rep rules COPY EVERY TRIPLE ABOUT ONE PERSON ONTO ANOTHER when two values of a functional property are asserted, so two occupants of one seat would entail that the two people are the same person. The spine surfaces a conflict instead. Namesakes never merge."
+"owlready2".msg = "ADR-0005: OWL reasoning must never run over spine data. See the owlrl entry — identity-merging entailment is the hazard, not the library."
+
+[tool.ruff.lint.per-file-ignores]
+# The banned-api rule above is declared at the ROOT, so it applies to the whole
+# repository — including congress-wtf importing ITSELF. Before this exemption,
+# `ruff check .` failed on four lines of the scaffold's own source:
+#
+#   packages/congress-wtf/src/congress_wtf/cli.py:7          from congress_wtf.store import ...
+#   packages/congress-wtf/src/congress_wtf/definitions.py:51 from congress_wtf import __version__
+#   packages/congress-wtf/src/congress_wtf/definitions.py:52 from congress_wtf.layers import Layer
+#   packages/congress-wtf/src/congress_wtf/definitions.py:53 from congress_wtf.store import ...
+#
+# so `make check` could never pass. The ban is about the DIRECTION of the arrow
+# (ADR-0013 §5: spine -X-> congress-wtf), not about the name being untouchable, and
+# a package importing its own modules says nothing about that direction.
+#
+# Scoped by path rather than deleted, so the rule still guards every other file in
+# the repo — catalyst_spine included, which is the only place it was ever for.
+"packages/congress-wtf/**" = ["TID251"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["catalyst_spine", "congress_wtf"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["packages/catalyst-spine/tests", "packages/congress-wtf/tests"]
+# `-m "not integration"` by DEFAULT. SPEC §17.3 requires integration tests against
+# real PostgreSQL and Neo4j containers, so they must exist and be runnable — but a
+# clean checkout with no databases must still pass `pytest`, or the acceptance gate's
+# clean-checkout property is a fiction. Run them with `make test-integration`.
+addopts = '--import-mode=importlib --strict-markers -m "not integration"'
+asyncio_mode = "auto"
+markers = [
+    "integration: requires real PostgreSQL and Neo4j (SPEC §17.3)",
+    "slow: long-running",
+    "repo_tree: inspects the repository rather than the installed distribution; deselected by `make test-spine-isolated`",
+]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+# The spine's domain layer is where strictness earns its keep; generated clients
+# and third-party stubs are not worth fighting.
+[[tool.mypy.overrides]]
+module = ["neo4j.*", "dagster.*"]
+ignore_missing_imports = true
+
+# ──────────────────────────────────────────────────────────────────────────────
+# import-linter — architectural contracts as a build-phase gate (gov_os-iai)
+#
+# `ruff`'s banned-api rule catches a direct `import congress_wtf` in spine code.
+# It cannot see an INDIRECT path: spine -> some_helper -> congress_wtf. These
+# contracts operate on the whole import graph, so a transitive violation fails too.
+#
+# Run: `uv run lint-imports` (wired into `make check`).
+# ──────────────────────────────────────────────────────────────────────────────
+
+[tool.importlinter]
+root_packages = ["catalyst_spine", "congress_wtf"]
+include_external_packages = true
+
+# ── ADR-0013 §5 — the package boundary ────────────────────────────────────────
+[[tool.importlinter.contracts]]
+name = "The two packages never import each other (ADR-0013 §5)"
+type = "independence"
+modules = ["catalyst_spine", "congress_wtf"]
+# INDEPENDENCE, not a one-way `forbidden`, and that is deliberate. The dependency
+# arrow congress-wtf -> spine is real but it lives at the HTTP/contract level: at P1
+# congress-wtf gets a client GENERATED from the spine's OpenAPI schema and commits
+# it. Generated client code does not import catalyst_spine. So at the CODE level the
+# two are independent in both directions, forever — which also forecloses the
+# `packages/contracts` shared-leaf-package shortcut ADR-0002 §3 refused.
+
+# ── ADR-0001 point 3 — the projector may not infer ────────────────────────────
+[[tool.importlinter.contracts]]
+name = "The projector cannot infer, assess, or publish (ADR-0001 point 3)"
+type = "forbidden"
+source_modules = ["catalyst_spine.projection"]
+forbidden_modules = ["catalyst_spine.application"]
+# The highest-value contract here. SPEC §10.3 and ADR-0001 point 3 forbid the
+# projector from inferring a fact, assessing a claim, or writing a canonical domain
+# row. `application/` is where derivation, assessment and publication live — so
+# "the projector cannot reach the derivation layer" is that prohibition expressed as
+# an import graph property instead of a comment someone has to remember.
+#
+# projection/ may import domain/ (it needs the types) and infrastructure/ (it needs
+# the snapshot reader and the graph writer). It may never reach application/.
+
+# ── The domain layer is pure ──────────────────────────────────────────────────
+[[tool.importlinter.contracts]]
+name = "The domain layer has no I/O (SPEC §16)"
+type = "forbidden"
+source_modules = ["catalyst_spine.domain"]
+forbidden_modules = [
+    "catalyst_spine.infrastructure",
+    "catalyst_spine.api",
+    "catalyst_spine.application",
+    "catalyst_spine.projection",
+    "catalyst_spine.adapters",
+    "sqlalchemy",
+    "psycopg",
+    "neo4j",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+]
+# domain/ holds identity, the predicate registry, temporal rules and the state
+# reducers. Those are pure functions over values, and SPEC §17.3 wants them covered
+# by property-based tests — which is only cheap while they need no database. Banning
+# the drivers by name keeps that true under pressure.
+
+# ── SPEC §9.2 — nothing external happens inside the command transaction ───────
+[[tool.importlinter.contracts]]
+name = "The command boundary reaches nothing external (SPEC §9.2)"
+type = "forbidden"
+source_modules = ["catalyst_spine.application"]
+forbidden_modules = ["neo4j", "httpx", "urllib", "urllib3", "requests", "socket"]
+# SPEC §9.2 is explicit: "There is no Neo4j write, HTTP fetch, LLM call, file write, or
+# notification delivery inside this transaction." Three of those are a network client,
+# and the cheapest way to guarantee the whole class is to make the modules unreachable
+# from the layer that owns the transaction — a body cannot fetch what the package
+# cannot import, even indirectly through a helper.
+#
+# This is NOT redundant with the runtime tripwire test. The tripwire proves the ONE
+# command it exercises makes no external call; this proves no command CAN, including
+# ones not written yet. The pair is deliberate: the test catches an accidental call on
+# a path it covers, the contract catches the dependency that would make such a call
+# possible anywhere.
+#
+# `socket` is in the list as the backstop. A future author reaching for a raw socket to
+# dodge the httpx ban trips this instead, and the contract name says why.
+#
+# `urllib` whole rather than `urllib.request`: import-linter rejects a subpackage of an
+# external package as a target, and banning the package is the stronger statement anyway
+# — `urllib.parse` has no business in the transaction either.
+
+# ── infrastructure/intake README, headline claim — intake does not fetch ──────
+[[tool.importlinter.contracts]]
+name = "Intake cannot fetch (ADR-0012 §4, ADR-0013 §5)"
+type = "forbidden"
+source_modules = ["catalyst_spine.infrastructure.intake"]
+forbidden_modules = ["neo4j", "httpx", "urllib", "urllib3", "requests", "socket"]
+# `infrastructure/intake/README.md` opens with this as its headline property: "It does
+# not fetch. There is no HTTP client in it and no dependency that could supply one."
+# Nothing checked it. The contracts above name `application`, `domain`, `projection` and
+# the two packages; none of them covers `catalyst_spine.infrastructure`, so the SPEC §9.2
+# network ban stopped at the layer boundary and `import httpx` in an adapter passed every
+# gate in the repo. That is ADR-0017's failure class verbatim — a document asserting a
+# property the build does not check — and the isolation was holding only because nobody
+# had yet written a second adapter or a fetch.
+#
+# The denylist is the SPEC §9.2 contract's list, deliberately copied unchanged. It is the
+# same prohibition ("no HTTP fetch"), and two independent denylists for one prohibition is
+# how one of them silently falls behind the other. `socket` is the backstop for an author
+# reaching past `httpx`; `urllib` whole rather than `urllib.request`, because import-linter
+# rejects a subpackage of an external package as a target.
+#
+# SCOPED TO `intake`, NOT TO ALL OF `catalyst_spine.infrastructure`. That is a decision,
+# not an oversight. `infrastructure/db/` owns the PostgreSQL engine and the Alembic runner,
+# and the ADR-0001 comment above already names "the graph writer" as an infrastructure
+# module the projector reaches — so the Neo4j bolt driver belongs under `infrastructure`,
+# and a package-wide `neo4j` ban would forbid infrastructure from doing the job it exists
+# for. The first real graph writer would then force this contract to be relaxed, which is
+# how a guard decays into a formality. ADR-0013 §5's boundary is about ACQUISITION, and
+# intake is the subpackage that must never acquire. Narrow and permanent beats broad and
+# due for an exemption.
+
+[[tool.importlinter.contracts]]
+name = "Intake opens no connection and decides nothing (SPEC §5.4, ADR-0012 §4)"
+type = "forbidden"
+source_modules = ["catalyst_spine.infrastructure.intake"]
+forbidden_modules = [
+    "catalyst_spine.application",
+    "catalyst_spine.infrastructure.db",
+    "sqlalchemy",
+    "psycopg",
+    "alembic",
+]
+# The same README's second claim, which was equally unchecked: "It does not decide. An
+# adapter returns values. It writes no row, opens no connection, and records no review
+# decision. Acceptance is a separate act with its own actor and its own policy version
+# (SPEC §5.4)."
+#
+# `infrastructure -> application` was unconstrained in the import graph. The layers
+# contract below constrains `infrastructure` only against `domain`, so an adapter could
+# have imported `application.intake` and called `execute()` itself, collapsing proposal
+# and acceptance into a single act — the inversion ADR-0012 §4 ("`congress-wtf` proposes,
+# the command API decides") exists to prevent. The permitted direction stays permitted:
+# `application/intake.py` writes what an adapter returns, and `cli.py` wires the two.
+#
+# The drivers are banned by name as well as through `infrastructure.db`, because the claim
+# is "opens no connection", not "does not use our connection helper". A future adapter
+# tempted to look up an existing entity before proposing trips this instead of quietly
+# acquiring a second source of truth.
+
+[[tool.importlinter.contracts]]
+name = "Source adapters are reached only through the ADAPTERS registry"
+type = "forbidden"
+source_modules = [
+    "catalyst_spine.api",
+    "catalyst_spine.application",
+    "catalyst_spine.cli",
+    "catalyst_spine.domain",
+    "catalyst_spine.projection",
+]
+forbidden_modules = ["catalyst_spine.infrastructure.intake.*"]
+allow_indirect_imports = true
+# `infrastructure/intake/__init__.py`: "THE REGISTRY IS CLOSED AND KEYED BY NAME ... So
+# `spine intake <source>` resolves a key here and fails with the available names, rather
+# than importing a module path it was handed." This makes the facade the only door.
+#
+# `allow_indirect_imports = true` is what makes the contract expressible at all, and the
+# flag means the opposite of what its name suggests here: it restricts the check to DIRECT
+# imports. Every legitimate caller reaches an adapter INDIRECTLY and must keep doing so —
+# `cli.py` imports `adapter` and `load` from the package, whose `__init__` imports
+# `congress_legislators` to populate `ADAPTERS`. Without the flag the contract would break
+# on that correct import. With it, the rule is exactly: go through the package, never
+# straight at a submodule.
+#
+# `intake.*` is a wildcard over direct submodules rather than a list of adapter names, so
+# the README's "Adding a source" recipe — write `your_source.py`, add one entry to
+# `ADAPTERS` — inherits the guard without anyone remembering to extend this file. It
+# covers `snapshot` too, which is correct: `load` and `LoadedSnapshot` are re-exported
+# from `__init__`, so nothing outside intake needs the submodule either.
+
+# ── Dependency inversion ──────────────────────────────────────────────────────
+[[tool.importlinter.contracts]]
+name = "Layering: api -> application -> domain"
+type = "layers"
+layers = [
+    "catalyst_spine.api",
+    "catalyst_spine.application",
+    "catalyst_spine.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Infrastructure implements domain ports, never the reverse"
+type = "layers"
+layers = [
+    "catalyst_spine.infrastructure",
+    "catalyst_spine.domain",
+]

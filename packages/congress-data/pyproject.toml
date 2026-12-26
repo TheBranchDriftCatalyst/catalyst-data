@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "congress-data"
 version = "0.1.0"
 description = "Congress.gov data pipeline — Dagster code location"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "dagster>=1.13",
     "dagster-k8s>=0.29",
@@ -38,5 +38,19 @@ packages = ["src/congress_data"]
 # same shared packages as libs/dagster-io. Path is relative to this pyproject.toml
 # (packages/congress-data/pyproject.toml → ../../../catalyst-llm/packages/...).
 [tool.uv.sources]
+# dagster-io is a LOCAL library at libs/dagster-io and is not on any index. Without
+# this line `uv run --project` here fails with "dagster-io was not found in the
+# package registry", which is why the Taskfile reached for `mise exec` instead --
+# and mise resolves nothing either (no .mise.toml exists in this repo or globally).
+#
+# `workspace = true` RATHER THAN A PATH, since the repo root gained
+# [tool.uv.workspace] (libs/* + packages/*). The path form is now rejected outright:
+#
+#     cause: `dagster-io` is included as a workspace member, but references a path in
+#            `tool.uv.sources`. Workspace members must be declared as workspace sources
+#
+# Same editable install of the same directory, resolved through the one root lockfile
+# instead of as a standalone path dependency.
+dagster-io = { workspace = true }
 catalyst-contracts-core = { path = "../../../catalyst-llm/packages/catalyst-contracts-core", editable = true }
 catalyst-exgraph = { path = "../../../catalyst-llm/packages/catalyst-exgraph", editable = true }

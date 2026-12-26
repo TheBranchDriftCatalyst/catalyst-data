@@ -1,0 +1,80 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Overlay: talos00, the homelab cluster. Deployed by ArgoCD out of this repo —
+# see ../argocd-application.yaml for the Application that watches this path.
+#
+# NOT APPLIED BY ANY LOCAL WORKFLOW. `make dev` targets k8s/local; this directory is
+# never kubectl-applied by hand. Both CRDs referenced here (db.catalyst.io,
+# net.catalyst.io) are Crossplane composites that exist only on talos00, so applying
+# this to k3d would fail on unknown kinds.
+#
+# `kustomize build k8s/talos00` still succeeds — kustomize does not validate against a
+# cluster — and `make check` builds it, so a YAML or patch-path error is caught here
+# rather than by ArgoCD.
+#
+# THERE IS DELIBERATELY NO k8s/kustomization.yaml. ADR-0006 §4: catalyst-data has one
+# and its own header calls it a back-compat shim that recommends migrating to
+# `path: k8s/talos00`. A new repo has no back-compat consumer, so creating one would
+# reproduce the only reason catalyst-data has the problem.
+
+namespace: gov-os
+
+resources:
+  - ../base
+  - appdb.yaml
+  - ingress.yaml
+
+patches:
+  # ── PostgreSQL: the base StatefulSet is replaced by the CNPG claim ───────────
+  #
+  # Scaled to 0 rather than deleted, because ADR-0006 requires k8s/base to carry no
+  # cluster-only CRD — so the plain StatefulSet has to exist in base for local/CI, and
+  # the overlay is the only place that can stand it down.
+  #
+  # Scale to zero, NOT `$patch: delete`. Deleting the StatefulSet would delete its
+  # volumeClaimTemplate PVC too, and a `replicas: 0` StatefulSet is visibly, auditably
+  # "intentionally not running" in `kubectl get sts` where an absent one is just absent.
+  # The headless Service in base is left alone deliberately: it resolves to no
+  # endpoints, which is a clean "nothing here" rather than a dangling name.
+  - target: { kind: StatefulSet, name: postgres }
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
+
+  # ── wire the spine to the CNPG-minted credentials ───────────────────────────
+  #
+  # ADR-0006 §5: leaving `credentialsSecret` unset on the claim makes CNPG mint
+  # `spine-postgres-app` carrying username, password, dbname, host, port, uri and
+  # jdbc-uri. Reading it by secretKeyRef is what replaces the pattern catalyst-data is
+  # still unwinding — plaintext passwords committed to git in every consumer Deployment.
+  #
+  # These `env` entries OVERRIDE the same keys coming from the spine-config ConfigMap
+  # via envFrom (explicit env wins over envFrom in Kubernetes), so the dev-only values
+  # in base — host `postgres`, password `spine_dev_only` — never reach this cluster.
+  # Without this patch the deployed spine would try to reach the StatefulSet that the
+  # patch above just scaled to zero, using a password that is in git.
+  #
+  # Applied to the projector as well as the API. They need DIFFERENT roles per SPEC §15
+  # (canonical writes vs. reads plus narrow checkpoint writes) and the claim cannot
+  # provision a second role — ADR-0006 records that as the one material gap, to be
+  # closed by an Alembic migration creating the roles. Until then both share the owner
+  # role, which is a recorded deviation, not an oversight.
+  - target: { kind: Deployment, name: spine-api }
+    patch: &spine-pg-credentials |-
+      - op: add
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: SPINE_POSTGRES_HOST
+            valueFrom: { secretKeyRef: { name: spine-postgres-app, key: host } }
+          - name: SPINE_POSTGRES_PORT
+            valueFrom: { secretKeyRef: { name: spine-postgres-app, key: port } }
+          - name: SPINE_POSTGRES_DB
+            valueFrom: { secretKeyRef: { name: spine-postgres-app, key: dbname } }
+          - name: SPINE_POSTGRES_USER
+            valueFrom: { secretKeyRef: { name: spine-postgres-app, key: username } }
+          - name: SPINE_POSTGRES_PASSWORD
+            valueFrom: { secretKeyRef: { name: spine-postgres-app, key: password } }
+  - target: { kind: Deployment, name: spine-projector }
+    patch: *spine-pg-credentials

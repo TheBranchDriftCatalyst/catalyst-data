@@ -1,0 +1,109 @@
+---
+# ╔═══════════════════════════════════════════════════════════════════════════════╗
+# ║  DEPLOY TO TALOS-HOMELAB — THIS FILE IS A REFERENCE COPY, NOT A LIVE MANIFEST ║
+# ║                                                                               ║
+# ║  Copy to:                                                                     ║
+# ║    talos-homelab/infrastructure/base/argocd/applications/gov-os.yaml           ║
+# ║  and add `- gov-os.yaml` to that directory's kustomization.yaml.               ║
+# ║                                                                               ║
+# ║  Flux applies the Application; ArgoCD then watches THIS repo. Nothing in       ║
+# ║  gov-os applies it, and `kustomize build k8s/talos00` deliberately does not    ║
+# ║  include it — an Application that lived inside the tree it manages would be    ║
+# ║  reconciling itself.                                                          ║
+# ║                                                                               ║
+# ║  Convention followed by catalyst-llm, bt-radar and fchat-bouncer. Modelled on  ║
+# ║  infrastructure/base/argocd/applications/catalyst-llm.yaml.                    ║
+# ╚═══════════════════════════════════════════════════════════════════════════════╝
+#
+# BEFORE THIS IS APPLIED, three things outside this repo must be true. Each fails
+# quietly rather than loudly, which is why they are listed here (ADR-0006):
+#
+#   1. The Authentik proxyprovider/application for `spine.talos00` is registered in
+#      authentik's hand-written blueprint. Authentik loads blueprints from a FIXED helm
+#      `configMaps` list with no directory discovery, so this cannot be provisioned
+#      from gov-os. ITS OMISSION FAILS AS A 404, NOT AN ERROR.
+#   2. The `lan-only` middleware exists in the traefik namespace and `authentik` in the
+#      authentik namespace. k8s/talos00/ingress.yaml references both by name; a missing
+#      middleware makes Traefik drop the route rather than serve it unprotected, which
+#      is the safe failure, but it looks like a DNS problem.
+#   3. The CatalystCNPGAppDB and CatalystWebSecureIngress XRDs + Compositions are
+#      reconciled (Flux Kustomizations catalyst-cnpg-appdb, catalyst-websecure-ingress,
+#      both gated on crossplane-demo for provider-kubernetes).
+#
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gov-os
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: gov-os
+    app.kubernetes.io/part-of: catalyst
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/TheBranchDriftCatalyst/gov-os.git
+    targetRevision: main
+    # `k8s/talos00`, NOT `k8s`. ADR-0006 §4: catalyst-data uses `path: k8s` and its own
+    # k8s/kustomization.yaml header calls that a back-compat shim recommending the move
+    # to k8s/talos00. Every other application here already points at the overlay —
+    # catalyst-llm, fchat-bouncer, and bt-radar's reference copy. A new repo has no
+    # back-compat consumer, so there is no k8s/kustomization.yaml to point at and that
+    # absence is deliberate.
+    path: k8s/talos00
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gov-os
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+
+    syncOptions:
+      # CreateNamespace=true is kept for parity with the fleet, but k8s/base ships an
+      # explicit Namespace with the pod-security labels on it, and that is the one that
+      # matters: a namespace ArgoCD creates for itself is UNLABELLED, and this cluster's
+      # baseline policy is Audit-only, so relying on CreateNamespace alone would mean no
+      # enforcement at all (ADR-0006).
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  ignoreDifferences:
+    # Matches the fleet convention: replica counts are allowed to drift (HPA, manual
+    # scaling) without the Application going OutOfSync.
+    #
+    # NOTE what this does NOT cover, because it is the trap ADR-0006 §1 is about:
+    # Crossplane's server-side defaulting of CatalystCNPGAppDB fields. There is no
+    # ignoreDifferences entry for it, on purpose — the fix is to STATE every defaulted
+    # field in k8s/talos00/appdb.yaml, which it does. Papering over it here would hide
+    # real drift in the authoritative database's configuration.
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+    #
+    # ONE KNOWN WART, stated rather than left to be discovered: the entry above is
+    # group-wide, so it also ignores spine-projector's replica count — and that one is
+    # pinned at 1 BY DESIGN. ADR-0004 defers stale-worker fencing, and a second
+    # projector replica is precisely the condition that makes fencing necessary, so
+    # `kubectl scale deploy/spine-projector --replicas=2` is a correctness change that
+    # ArgoCD will silently tolerate and self-heal will not revert.
+    #
+    # Not narrowed here because ignoreDifferences has no name-level exclusion — the fix
+    # is either two entries with `name:` set (verbose, and it must then be kept in step
+    # with every new Deployment) or a PodDisruptionBudget/validating policy asserting
+    # the invariant where it belongs. Recorded as a deviation until the fencing work in
+    # ADR-0004's trigger list comes due, at which point this stops being hypothetical.
