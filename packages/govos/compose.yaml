@@ -24,7 +24,7 @@ services:
   postgres:
     # Pinned by digest-bearing tag. SPEC §2.2: record and pin image versions, no
     # `latest`. 17-alpine matches the postgresql_17 client in the nix devshell.
-    image: postgres:17.6-alpine
+    image: postgres:17.12-alpine
     environment:
       POSTGRES_DB: spine
       POSTGRES_USER: spine
@@ -50,7 +50,7 @@ services:
     # Community Edition. ADR-0003: no Enterprise-only constraints, no multi-database,
     # no fine-grained RBAC — the projection's write confinement comes from not
     # handing credentials to anything but the projector.
-    image: neo4j:5.26.12-community
+    image: neo4j:5.26.35-community
     environment:
       NEO4J_AUTH: neo4j/spine_dev_only
       NEO4J_server_memory_heap_initial__size: 512m
