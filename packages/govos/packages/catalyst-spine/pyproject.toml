@@ -2,19 +2,19 @@
 name = "catalyst-spine"
 version = "0.1.0"
 description = "PostgreSQL-authoritative institutional spine with a disposable Neo4j projection"
-requires-python = ">=3.13"
+requires-python = ">=3.15.3"
 dependencies = [
-    "fastapi>=0.115",
-    "uvicorn[standard]>=0.32",
-    "pydantic>=2.10",
-    "pydantic-settings>=2.6",
-    "sqlalchemy>=2.0.36",
-    "psycopg[binary,pool]>=3.2",
-    "alembic>=1.14",
-    "neo4j>=5.26",
-    "typer>=0.15",
-    "structlog>=24.4",
-    "pyyaml>=6.0",
+    "fastapi>=0.170.8",
+    "uvicorn[standard]>=0.58.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+    "psycopg[binary,pool]>=3.3.11",
+    "alembic>=1.20.1",
+    "neo4j>=6.4.1",
+    "typer>=0.35.0",
+    "structlog>=26.1.0",
+    "pyyaml>=6.0.5",
 ]
 
 # NOTE: no `congress-wtf` dependency, and there must never be one.
@@ -28,9 +28,9 @@ spine = "catalyst_spine.cli:app"
 otel = [
     # SPEC §14: telemetry is OPTIONAL and its absence must not make the app
     # unready or block a commit. Hence an extra, not a hard dependency.
-    "opentelemetry-sdk>=1.28",
-    "opentelemetry-instrumentation-fastapi>=0.49b0",
-    "opentelemetry-exporter-otlp>=1.28",
+    "opentelemetry-sdk>=1.46.2",
+    "opentelemetry-instrumentation-fastapi>=0.49b2",
+    "opentelemetry-exporter-otlp>=1.46.2",
 ]
 
 [build-system]
